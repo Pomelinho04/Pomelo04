@@ -4,7 +4,7 @@ Dos vídeos verticales para TikTok, listos para subir:
 
 | # | Archivo | Duración | Tema |
 |---|---------|----------|------|
-| 1 | `videos/video1_5_anuncios_game_awards.mp4` | 69 s | 5 juegos que se pueden anunciar en la gala (cuenta atrás: Spyro, remake de KOTOR, Star Wars Jedi 3, The Witcher 4 y GHOSTLIGHTS de FromSoftware) + horarios por país |
+| 1 | `videos/video1_5_anuncios_game_awards.mp4` | 68 s | 5 juegos que se pueden anunciar en la gala (cuenta atrás: Spyro, remake de KOTOR, Star Wars Jedi 3, The Witcher 4 y GHOSTLIGHTS de FromSoftware) + horarios por país |
 | 2 | `videos/video2_quien_gana_goty_2026.mp4` | 56 s | ¿Quién gana el GOTY? Los 6 nominados y 4 datos raros (GTA 6 nominado antes de salir, el 95 % en los mercados de predicción, el remake de Zelda y Sony sin nominación) |
 
 Formato: 1080×1920, 30 fps, H.264 + AAC, volumen normalizado a unos −14 LUFS (el estándar de TikTok).
