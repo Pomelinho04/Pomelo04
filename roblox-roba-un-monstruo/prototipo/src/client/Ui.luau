@@ -3,6 +3,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Auras = require(Shared:WaitForChild("Auras"))
 local Bats = require(Shared:WaitForChild("Bats"))
+local Config = require(Shared:WaitForChild("Config"))
+local Economy = require(Shared:WaitForChild("Economy"))
+local MonsterArt = require(Shared:WaitForChild("MonsterArt"))
 local Shapes = require(Shared:WaitForChild("Shapes"))
 
 local Ui = {}
@@ -124,7 +127,7 @@ function Ui.itemColor(kind, id)
 	return Color3.fromHex(if kind == "Bat" then Bats.Rarities[Bats.Items[id].Rarity].Color else Auras.Items[id].Color)
 end
 
--- Dibujo de un bate (en 3D) o de un aura. Con `owned` a false, solo la silueta.
+-- Dibujo de un bate o un monstruo (en 3D), o de un aura. Con `owned` a false, solo la silueta.
 function Ui.picture(properties, parent)
 	local z = properties.ZIndex
 	local holder = make("Frame", with({ BackgroundTransparency = 1 }, properties), parent)
@@ -146,7 +149,7 @@ function Ui.picture(properties, parent)
 
 	local picture = { holder = holder, shown = nil }
 	function picture.set(kind, id, owned)
-		view.Visible = kind == "Bat"
+		view.Visible = kind ~= "Aura"
 		glow.Visible = kind == "Aura"
 		if kind == "Aura" then
 			local item = Auras.Items[id]
@@ -165,9 +168,24 @@ function Ui.picture(properties, parent)
 				old:Destroy()
 			end
 			local model = make("Model", { Name = "Bate" }, nil)
-			for _, piece in Bats.Items[id].Pieces do
+			local pieces, golden, pose = nil, false, CFrame.new(0, -0.15, 0) * CFrame.Angles(0, 0, math.rad(-32))
+			if kind == "Monster" then
+				local rarity
+				rarity, golden = Economy.parse(id)
+				pieces = MonsterArt[Config.Rarities[rarity].Monster]
+				pose = CFrame.new(0, -0.2, 1.6) * CFrame.Angles(math.rad(10), math.pi - 0.45, 0)
+			else
+				pieces = Bats.Items[id].Pieces
+			end
+			for _, piece in pieces do
+				if piece.tag == "brow" then
+					continue -- solo se ven con la Furia
+				end
 				local part = Shapes.make(piece)
-				part.CFrame = CFrame.new(0, -0.15, 0) * CFrame.Angles(0, 0, math.rad(-32)) * Shapes.offset(piece)
+				if golden then
+					Shapes.gild(part, piece)
+				end
+				part.CFrame = pose * Shapes.offset(piece)
 				part.Parent = model
 			end
 			model.Parent = view

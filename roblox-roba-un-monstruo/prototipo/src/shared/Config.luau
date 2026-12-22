@@ -38,9 +38,7 @@ local Config = {
 		BaseCost = 1000000,
 		CostGrowth = 1.5,
 		IncomeBonus = 0.5,
-		ExtraFavoriteAt = { 3, 6 }, -- renaceres que dan otro favorito
 	},
-	FavoriteCooldown = 60, -- para que no se cambie de favorito al ver llegar al ladrón
 	Protect = {
 		ShieldTime = 90, -- escudo tras sufrir un robo
 		MaxLosses = 3, -- por sesión
@@ -54,8 +52,20 @@ local Config = {
 		XpStep = 150, -- el nivel n cuesta n × esto
 		Xp = { Capture = 10, PerRarity = 5, Steal = 40, Rebirth = 150 },
 	},
+	-- Tienda con Robux. Los números se crean en create.roblox.com; con 0 no se vende.
+	Shop = {
+		Packs = { -- productos para desarrolladores
+			{ ProductId = 0, Name = "Bolsa", Icon = "💰", Coins = 10000, Price = 25 },
+			{ ProductId = 0, Name = "Cofre", Icon = "🧰", Coins = 75000, Price = 99 },
+			{ ProductId = 0, Name = "Tesoro", Icon = "💎", Coins = 500000, Price = 299 },
+		},
+		Double = { GamePassId = 0, Price = 149 }, -- pase: ingresos ×2 para siempre
+	},
+	-- Uno de cada Odds salvajes sale dorado, en todas las redes. Income: cuánto más da por segundo.
+	Golden = { Odds = 150, Income = 5, Color = "#FFD21F" },
 	-- Eventos climáticos: uno cada Every segundos, con Warning segundos de aviso.
-	Weather = { Every = 300, Warning = 10 },
+	-- Fade: segundos que tarda en llegar a toda su fuerza, y en irse.
+	Weather = { Every = 300, Warning = 10, Fade = 12 },
 	FuryBlast = { Push = 70, Up = 45, Stun = 0.9 }, -- explosión al llegar la Furia al máximo
 	Lock = { Duration = 60, Cooldown = 120 },
 	SellSeconds = 30, -- vender da estos segundos de ingresos

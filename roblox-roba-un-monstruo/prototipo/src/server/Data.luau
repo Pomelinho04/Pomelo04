@@ -24,8 +24,8 @@ local function getStore()
 	return store
 end
 
-local function isRarity(value)
-	return type(value) == "string" and Config.Rarities[value] ~= nil
+local function isMonster(value)
+	return type(value) == "string" and Config.Rarities[(Economy.parse(value))] ~= nil
 end
 
 local function clean(raw)
@@ -39,7 +39,7 @@ local function clean(raw)
 		DefaultBat = Bats.Default,
 		Auras = Auras.Items,
 		MaxPass = #Prizes.Pass,
-	}, isRarity)
+	}, isMonster)
 end
 
 -- Devuelve: "ok" + datos, "locked" o "error" + mensaje
@@ -116,10 +116,10 @@ function Data.canSave(player)
 	return profile ~= nil and profile.canSave
 end
 
--- Escribe la partida. Con `close`, además suelta el bloqueo.
+-- Escribe la partida. Con `close`, además suelta el bloqueo. Devuelve si se ha guardado.
 local function write(profile, close)
 	if not profile.canSave then
-		return
+		return false
 	end
 	while profile.saving do
 		task.wait(0.1)
@@ -127,6 +127,7 @@ local function write(profile, close)
 	profile.saving = true
 	profile.wantSave = false
 	profile.lastSave = os.clock()
+	local saved = false
 
 	for attempt = 1, Config.Save.SaveAttempts do
 		local lost = false
@@ -143,6 +144,7 @@ local function write(profile, close)
 			end)
 		end)
 		if ok then
+			saved = not lost
 			if lost then
 				profile.canSave = false
 				warn("[Guardado] Otro servidor tiene abierta la partida " .. profile.key)
@@ -155,6 +157,13 @@ local function write(profile, close)
 		end
 	end
 	profile.saving = false
+	return saved
+end
+
+-- Guarda ya y espera. true si ha quedado guardado.
+function Data.saveNow(player)
+	local profile = profiles[player]
+	return profile ~= nil and write(profile, false)
 end
 
 -- Pide guardar pronto (tras un robo o una compra).

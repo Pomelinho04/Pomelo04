@@ -22,12 +22,16 @@ folder.Parent = workspace
 
 function Looks.add(root)
 	local info = Config.Rarities[root:GetAttribute("Rarity")]
+	local golden = root:GetAttribute("Golden") == true
 	local model = Instance.new("Model")
 	model.Name = info.Monster
 
 	local items = {}
 	for _, piece in MonsterArt[info.Monster] do
 		local part = Shapes.make(piece)
+		if golden then
+			Shapes.gild(part, piece)
+		end
 		part.Parent = model
 		table.insert(items, {
 			part = part,
@@ -38,16 +42,22 @@ function Looks.add(root)
 			phase = math.atan2(piece.p[3], piece.p[1]),
 		})
 	end
-	if SPARKLES[root:GetAttribute("Rarity")] then
+	if golden or SPARKLES[root:GetAttribute("Rarity")] then
 		local sparkles = Instance.new("ParticleEmitter")
-		sparkles.Color = ColorSequence.new(Color3.fromHex(info.Color))
+		sparkles.Color = ColorSequence.new(Color3.fromHex(if golden then Config.Golden.Color else info.Color))
 		sparkles.LightEmission = 0.8
-		sparkles.Rate = 8
+		sparkles.Rate = if golden then 24 else 8
 		sparkles.Lifetime = NumberRange.new(0.8, 1.5)
 		sparkles.Speed = NumberRange.new(1, 2)
 		sparkles.SpreadAngle = Vector2.new(180, 180)
 		sparkles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) })
 		sparkles.Parent = root
+	end
+	if golden then
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromHex(Config.Golden.Color)
+		light.Range = 14
+		light.Parent = root
 	end
 	model.Parent = folder
 

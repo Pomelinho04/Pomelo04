@@ -1,4 +1,5 @@
 -- Dibuja los eventos climáticos: cielo, lluvia, rayos, meteoritos y huracán. El daño lo decide el servidor.
+local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -68,8 +69,28 @@ local function lightning(position)
 	TweenService:Create(Lighting, TweenInfo.new(0.35), { ExposureCompensation = 0 }):Play()
 end
 
+-- Altura del suelo contando las colinas, que son puntas de esferas enterradas.
+local function groundAt(x, z)
+	local height = 0
+	for _, hill in CollectionService:GetTagged("Colina") do
+		local dx, dz, radius = x - hill.Position.X, z - hill.Position.Z, hill.Size.X / 2
+		local inside = radius * radius - dx * dx - dz * dz
+		if inside > 0 then
+			height = math.max(height, hill.Position.Y + math.sqrt(inside))
+		end
+	end
+	return height
+end
+
 Remotes.Strike.OnClientEvent:Connect(function(kind, position, at)
 	local rule = Climate.Strikes[kind]
+	-- El círculo se pone a la altura del punto más alto que cubre, para que no lo tape una colina.
+	local top = groundAt(position.X, position.Z)
+	for i = 1, 8 do
+		local angle = i / 8 * math.pi * 2
+		top = math.max(top, groundAt(position.X + math.cos(angle) * rule.Radius, position.Z + math.sin(angle) * rule.Radius))
+	end
+	position = Vector3.new(position.X, top, position.Z)
 	local color = Color3.fromHex(Climate.Kinds[kind].Color)
 	-- Círculo de aviso: el borde marca la zona mortal y el centro se llena hasta el impacto.
 	local ring = part(Enum.PartType.Cylinder, Vector3.new(0.12, rule.Radius * 2, rule.Radius * 2), color, Enum.Material.Neon, 0.65)
@@ -115,8 +136,9 @@ end
 local DROPS, AREA, TALL = 140, 70, 60
 local drops = {}
 
-local function stepRain(active, now)
-	if not active then
+-- `strength` de 0 a 1: cuántas gotas caen.
+local function stepRain(strength, now)
+	if strength <= 0 then
 		for _, drop in drops do
 			drop.part:Destroy()
 		end
@@ -140,6 +162,9 @@ local function stepRain(active, now)
 		local x = eye.X + (drop.x - eye.X) % AREA - AREA / 2
 		local z = eye.Z + (drop.z - eye.Z) % AREA - AREA / 2
 		local y = eye.Y - TALL / 2 + (drop.y - now * 95) % TALL
+		if i > strength * DROPS then
+			y += 5000 -- todavía no toca
+		end
 		parts[i], frames[i] = drop.part, CFrame.new(x, y, z)
 	end
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
@@ -150,7 +175,8 @@ end
 local RINGS, DUST = 16, 36
 local funnel, center = nil, nil
 
-local function stepTornado(source, now, dt)
+-- El tamaño y el tirón crecen con `strength`.
+local function stepTornado(source, strength, now, dt)
 	if not source then
 		if funnel then
 			for _, object in funnel do
@@ -174,25 +200,29 @@ local function stepTornado(source, now, dt)
 		end
 	end
 	center = center:Lerp(source.Position, math.min(dt * 8, 1))
+	local grow = 0.15 + 0.85 * strength
 	local parts, frames = {}, {}
 	for i, object in funnel do
 		if i <= RINGS then
 			-- El embudo se retuerce más cuanto más alto
 			local sway = i / RINGS * 6
 			local offset = Vector3.new(math.sin(now * 2.2 + i * 0.45) * sway, i * 4.2 - 2, math.cos(now * 1.9 + i * 0.45) * sway)
-			frames[i] = CFrame.new(center + offset) * FLAT
+			frames[i] = CFrame.new(center + offset * grow) * FLAT
+			local width = (7 + (i / RINGS) ^ 1.6 * 48) * grow
+			object.Size = Vector3.new(4.6 * grow, width, width)
+			object.Transparency = 1 - 0.5 * math.min(strength * 2, 1)
 		else
 			local n = i - RINGS
 			local height = (n * 7.3 + now * 9) % 62
 			local reach = 6 + (height / 62) ^ 1.4 * 26
 			local angle = now * 4.5 + n * 2.4
-			frames[i] = CFrame.new(center + Vector3.new(math.cos(angle) * reach, height, math.sin(angle) * reach)) * CFrame.Angles(angle, n, 0)
+			frames[i] = CFrame.new(center + Vector3.new(math.cos(angle) * reach, height, math.sin(angle) * reach) * grow) * CFrame.Angles(angle, n, 0)
 		end
 		parts[i] = object
 	end
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 
-	-- Arrastra a tu personaje, más cuanto más cerca. Corriendo se puede escapar.
+	-- Arrastra a tu personaje, más cuanto más cerca. De cerca, solo se escapa corriendo.
 	local rule = Climate.Tornado
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -201,7 +231,7 @@ local function stepTornado(source, now, dt)
 		local position = root.Position
 		local way = Vector3.new(center.X - position.X, 0, center.Z - position.Z)
 		if way.Magnitude < rule.Pull and way.Magnitude > 1 and not Climate.isSafe(position.X, position.Z, Config.Map.Bases, Config.Map.BaseHalfSize, 0) then
-			root.CFrame += way.Unit * rule.PullSpeed * (1 - way.Magnitude / rule.Pull) * dt
+			root.CFrame += way.Unit * rule.PullSpeed * strength * (1 - way.Magnitude / rule.Pull) * dt
 		end
 	end
 end
@@ -209,24 +239,31 @@ end
 ---------------------------------------------------------------- Cielo y cartel
 
 local sky = nil
-local shownKind = ""
+local shownSky = 0
 
-local function setSky(kind)
+-- `level` de 0 (despejado) a 1 (todo el evento).
+local function setSky(kind, level)
 	if not sky then
 		sky = { Brightness = Lighting.Brightness, OutdoorAmbient = Lighting.OutdoorAmbient, FogColor = Lighting.FogColor, FogEnd = Lighting.FogEnd }
 	end
-	local info = Climate.Kinds[kind]
-	local goal = sky
-	if info then
-		local tint = if kind == "Meteoritos" then Color3.fromRGB(150, 80, 60) else Color3.fromRGB(105, 118, 140)
-		goal = {
-			Brightness = sky.Brightness * (1 - info.Dark * 0.6),
-			OutdoorAmbient = sky.OutdoorAmbient:Lerp(tint, info.Dark * 0.7),
-			FogColor = tint,
-			FogEnd = 900 - info.Dark * 400,
-		}
+	if level == shownSky then
+		return
 	end
-	TweenService:Create(Lighting, TweenInfo.new(4), goal):Play()
+	shownSky = level
+	local info = Climate.Kinds[kind]
+	if level <= 0 or not info then
+		for key, value in sky do
+			Lighting[key] = value
+		end
+		return
+	end
+	local dark = info.Dark * level
+	local tint = if kind == "Meteoritos" then Color3.fromRGB(150, 80, 60) else Color3.fromRGB(105, 118, 140)
+	Lighting.Brightness = sky.Brightness * (1 - dark * 0.6)
+	Lighting.OutdoorAmbient = sky.OutdoorAmbient:Lerp(tint, dark * 0.7)
+	Lighting.FogColor = tint
+	-- La niebla se acerca desde muy lejos: cada mitad del camino se nota igual.
+	Lighting.FogEnd = 30000 * ((900 - info.Dark * 400) / 30000) ^ level
 end
 
 function Weather.start(gui)
@@ -249,9 +286,17 @@ function Weather.step(dt)
 	local now = workspace:GetServerTimeNow()
 	local info = Climate.Kinds[kind]
 	local active = info ~= nil and now >= (workspace:GetAttribute("WeatherStart") or 0)
-	if kind ~= shownKind then
-		shownKind = kind
-		setSky(kind)
+	local strength = 0
+	if info then
+		local startAt, endAt = workspace:GetAttribute("WeatherStart"), workspace:GetAttribute("WeatherEnd")
+		local fade = Config.Weather.Fade
+		strength = Climate.strength(now, startAt, endAt, fade)
+		-- El cielo empieza a oscurecerse ya en el aviso.
+		local warning = Config.Weather.Warning
+		local dusk = (now - startAt + warning) / (warning + fade)
+		setSky(kind, math.clamp(math.min(dusk, (endAt - now) / fade), 0, 1))
+	elseif shownSky > 0 then
+		setSky(kind, 0)
 	end
 	banner.Visible = info ~= nil
 	if info then
@@ -261,9 +306,9 @@ function Weather.step(dt)
 		bannerText.TextColor3 = Color3.fromHex(info.Color)
 		bannerTip.Text = info.Tip
 	end
-	stepRain(active and (kind == "Lluvia" or kind == "Tormenta" or kind == "Huracan"), now)
+	stepRain(if kind == "Lluvia" or kind == "Tormenta" or kind == "Huracan" then strength else 0, now)
 	stepStrikes(now)
-	stepTornado(workspace:FindFirstChild("Huracan"), now, dt)
+	stepTornado(workspace:FindFirstChild("Huracan"), strength, now, dt)
 end
 
 return Weather

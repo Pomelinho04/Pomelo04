@@ -54,75 +54,80 @@
       </Item>
       <Item class="RemoteEvent" referent="8">
         <Properties>
-          <string name="Name">CarryChanged</string>
+          <string name="Name">BuyShop</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="9">
         <Properties>
-          <string name="Name">CrateResult</string>
+          <string name="Name">CarryChanged</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="10">
         <Properties>
-          <string name="Name">EquipAura</string>
+          <string name="Name">CrateResult</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="11">
         <Properties>
-          <string name="Name">EquipBat</string>
+          <string name="Name">EquipAura</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="12">
         <Properties>
-          <string name="Name">FuryAnswer</string>
+          <string name="Name">EquipBat</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="13">
         <Properties>
-          <string name="Name">FuryPrompt</string>
+          <string name="Name">FuryAnswer</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="14">
         <Properties>
-          <string name="Name">FuryResult</string>
+          <string name="Name">FuryPrompt</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="15">
         <Properties>
-          <string name="Name">Knock</string>
+          <string name="Name">FuryResult</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="16">
         <Properties>
-          <string name="Name">Notice</string>
+          <string name="Name">Knock</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="17">
         <Properties>
-          <string name="Name">Rebirth</string>
+          <string name="Name">Notice</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="18">
         <Properties>
-          <string name="Name">RebirthOffer</string>
+          <string name="Name">Rebirth</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="19">
         <Properties>
-          <string name="Name">Reward</string>
+          <string name="Name">RebirthOffer</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="20">
+        <Properties>
+          <string name="Name">Reward</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="21">
         <Properties>
           <string name="Name">Strike</string>
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="21">
+    <Item class="Folder" referent="22">
       <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">Auras</string>
           <string name="Source"><![CDATA[--!strict
@@ -155,12 +160,13 @@ aura("Burbujas", { Name = "Aura de burbujas", Source = "Pase 2 premium", Icon = 
 aura("Nieve", { Name = "Aura de nieve", Source = "Pase 4 premium", Icon = "❄️", Color = "#FFFFFF", Color2 = "#9BE8FF", Texture = SPARK, Rate = 26, Size = 0.5, Speed = 5, Rise = -2, Light = 8 })
 aura("Rayos", { Name = "Aura eléctrica", Source = "Pase 6 premium", Icon = "⚡", Color = "#FFE53B", Color2 = "#8B4FE0", Texture = SPARK, Rate = 34, Size = 0.7, Speed = 10, Rise = 0, Light = 14 })
 aura("Cosmos", { Name = "Aura del cosmos", Source = "Pase 7 premium", Icon = "🪐", Color = "#7A5CFF", Color2 = "#FF4BD8", Texture = SMOKE, Rate = 26, Size = 1.8, Speed = 3, Rise = 3, Light = 16 })
+aura("Dorada", { Name = "Aura dorada", Source = "Índice dorado", Icon = "🐲", Color = "#FFD21F", Color2 = "#FFF3B0", Texture = SPARK, Rate = 55, Size = 1.2, Speed = 5, Rise = 5, Light = 22 })
 
 return Auras
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">Bats</string>
           <string name="Source"><![CDATA[--!strict
@@ -181,8 +187,9 @@ Bats.Rarities = {
 	Raro = { Label = "Raro", Color = "#4FA8FF", Trail = 0.18, Particles = 5, Light = 0, Burst = 18, Wave = 0 },
 	Epico = { Label = "Épico", Color = "#C77DFF", Trail = 0.24, Particles = 14, Light = 8, Burst = 32, Wave = 0 },
 	Legendario = { Label = "Legendario", Color = "#FFB52E", Trail = 0.32, Particles = 28, Light = 13, Burst = 55, Wave = 12 },
-	-- No sale en las cajas: solo al renacer o en el pase.
+	-- Estos dos no salen en las cajas: solo al renacer, en el pase o en el índice.
 	Unico = { Label = "Único", Color = "#5CFFE4", Trail = 0.4, Particles = 36, Light = 16, Burst = 75, Wave = 16 },
+	UnicoLegendario = { Label = "Único legendario", Color = "#FFD21F", Trail = 0.55, Particles = 60, Light = 24, Burst = 110, Wave = 26 },
 	Mitico = { Label = "Mítico", Color = "#FF4B8B", Trail = 0.45, Particles = 45, Light = 18, Burst = 90, Wave = 20 },
 } :: { [string]: Rarity }
 
@@ -400,6 +407,20 @@ item("Dragon", "Dragón de neón", "Unico", "#5BFF8A", "#FF4BD8", join(
 		{ k = "ball", s = { 1.3, 0.8, 0.12 }, p = { -0.85, 1.35, 0.1 }, r = { 0, 0, -30 }, c = "#5BFF8A", m = "Neon" } :: Piece,
 	}
 ), "Pase 8 premium")
+item("ReyDragon", "Espada del rey dragón", "UnicoLegendario", "#FFD21F", "#FF4B3A", {
+	{ k = "ball", s = { 0.6, 0.6, 0.6 }, p = { 0, -2, 0 }, c = "#FF3B3B", m = "Neon" },
+	{ k = "cyl", s = { 0.36, 1.2, 0.36 }, p = { 0, -1.35, 0 }, c = "#5A1520", m = "Fabric" },
+	{ k = "ball", s = { 1, 0.8, 0.7 }, p = { 0, -0.55, 0 }, c = "#FFC93C", m = "Metal" }, -- cabeza de dragón en la guarda
+	{ k = "ball", s = { 0.2, 0.24, 0.2 }, p = { 0.24, -0.45, -0.32 }, c = "#FF3B3B", m = "Neon" },
+	{ k = "ball", s = { 0.2, 0.24, 0.2 }, p = { -0.24, -0.45, -0.32 }, c = "#FF3B3B", m = "Neon" },
+	{ k = "ball", s = { 1.5, 0.5, 0.2 }, p = { 0.95, -0.3, 0 }, r = { 0, 0, 28 }, c = "#FFD21F", m = "Metal" }, -- alas
+	{ k = "ball", s = { 1.5, 0.5, 0.2 }, p = { -0.95, -0.3, 0 }, r = { 0, 0, -28 }, c = "#FFD21F", m = "Metal" },
+	{ k = "ball", s = { 1, 0.32, 0.18 }, p = { 0.9, -0.65, 0 }, r = { 0, 0, 5 }, c = "#FF8A2B", m = "Metal" },
+	{ k = "ball", s = { 1, 0.32, 0.18 }, p = { -0.9, -0.65, 0 }, r = { 0, 0, -5 }, c = "#FF8A2B", m = "Metal" },
+	{ k = "block", s = { 0.72, 2.5, 0.16 }, p = { 0, 1, 0 }, c = "#FFE27A", m = "Metal" },
+	{ k = "block", s = { 0.2, 2.6, 0.22 }, p = { 0, 1, 0 }, c = "#FF5A2B", m = "Neon" },
+	{ k = "block", s = { 0.51, 0.51, 0.16 }, p = { 0, 2.25, 0 }, r = { 0, 0, 45 }, c = "#FFE27A", m = "Metal" },
+}, "Índice completo")
 
 -- Weights: % de cada rareza, en el orden de RarityOrder.
 Bats.Crates = {
@@ -444,7 +465,7 @@ return Bats
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">Climate</string>
           <string name="Source"><![CDATA[--!strict
@@ -467,7 +488,12 @@ Climate.Strikes = {
 	Tormenta = { Every = 1.5, Warn = 1.6, Radius = 6, Near = 12, Text = "⚡ Te ha caído un rayo" },
 	Meteoritos = { Every = 0.9, Warn = 2.2, Radius = 8, Near = 16, Text = "☄️ Te ha aplastado un meteorito" },
 }
-Climate.Tornado = { Speed = 13, Kill = 8, Pull = 48, PullSpeed = 13, BaseGap = 50, Text = "🌪️ Te ha tragado el huracán" }
+Climate.Tornado = { Speed = 13, Kill = 8, Pull = 65, PullSpeed = 24, BaseGap = 50, Text = "🌪️ Te ha tragado el huracán" }
+
+-- Fuerza de 0 a 1: crece durante `fade` segundos y mengua antes del final.
+function Climate.strength(now: number, startAt: number, endAt: number, fade: number): number
+	return math.clamp(math.min(now - startAt, endAt - now) / fade, 0, 1)
+end
 
 -- Las bases, con su entrada y sus cajas, son refugio.
 function Climate.isSafe(x: number, z: number, bases: { { number } }, half: number, margin: number): boolean
@@ -484,7 +510,7 @@ return Climate
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[--!strict
@@ -527,9 +553,7 @@ local Config = {
 		BaseCost = 1000000,
 		CostGrowth = 1.5,
 		IncomeBonus = 0.5,
-		ExtraFavoriteAt = { 3, 6 }, -- renaceres que dan otro favorito
 	},
-	FavoriteCooldown = 60, -- para que no se cambie de favorito al ver llegar al ladrón
 	Protect = {
 		ShieldTime = 90, -- escudo tras sufrir un robo
 		MaxLosses = 3, -- por sesión
@@ -543,8 +567,20 @@ local Config = {
 		XpStep = 150, -- el nivel n cuesta n × esto
 		Xp = { Capture = 10, PerRarity = 5, Steal = 40, Rebirth = 150 },
 	},
+	-- Tienda con Robux. Los números se crean en create.roblox.com; con 0 no se vende.
+	Shop = {
+		Packs = { -- productos para desarrolladores
+			{ ProductId = 0, Name = "Bolsa", Icon = "💰", Coins = 10000, Price = 25 },
+			{ ProductId = 0, Name = "Cofre", Icon = "🧰", Coins = 75000, Price = 99 },
+			{ ProductId = 0, Name = "Tesoro", Icon = "💎", Coins = 500000, Price = 299 },
+		},
+		Double = { GamePassId = 0, Price = 149 }, -- pase: ingresos ×2 para siempre
+	},
+	-- Uno de cada Odds salvajes sale dorado, en todas las redes. Income: cuánto más da por segundo.
+	Golden = { Odds = 150, Income = 5, Color = "#FFD21F" },
 	-- Eventos climáticos: uno cada Every segundos, con Warning segundos de aviso.
-	Weather = { Every = 300, Warning = 10 },
+	-- Fade: segundos que tarda en llegar a toda su fuerza, y en irse.
+	Weather = { Every = 300, Warning = 10, Fade = 12 },
 	FuryBlast = { Push = 70, Up = 45, Stun = 0.9 }, -- explosión al llegar la Furia al máximo
 	Lock = { Duration = 60, Cooldown = 120 },
 	SellSeconds = 30, -- vender da estos segundos de ingresos
@@ -613,7 +649,7 @@ return Config
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">Economy</string>
           <string name="Source"><![CDATA[--!strict
@@ -633,10 +669,11 @@ export type Data = {
 	PassXp: number,
 	PassFree: number, -- niveles ya entregados
 	PassPaid: number,
-	Monsters: { string }, -- un texto por hueco posible; "" es vacío
-	Favorites: { number }, -- huecos favoritos, del más antiguo al más nuevo
+	Monsters: { string }, -- uno por hueco posible: "Raro", "Raro*" si es dorado, "" si está vacío
+	Index: { string }, -- los que ha tenido alguna vez, escritos igual
+	Receipts: { string }, -- últimas compras con Robux ya entregadas
 }
-export type RebirthRules = { BaseCost: number, CostGrowth: number, IncomeBonus: number, ExtraFavoriteAt: { number } }
+export type RebirthRules = { BaseCost: number, CostGrowth: number, IncomeBonus: number }
 export type UpgradeRule = { Max: number, BaseCost: number, Growth: number, Step: number }
 export type Limits = {
 	StartSlots: number,
@@ -663,14 +700,33 @@ function Economy.multiplier(rules: RebirthRules, rebirths: number): number
 	return 1 + rules.IncomeBonus * rebirths
 end
 
-function Economy.favoriteLimit(rules: RebirthRules, rebirths: number): number
-	local limit = 1
-	for _, needed in rules.ExtraFavoriteAt do
-		if rebirths >= needed then
-			limit += 1
+-- Cómo se guarda un monstruo: "Raro", o "Raro*" si es dorado.
+function Economy.entry(rarity: string, golden: boolean): string
+	return if golden then rarity .. "*" else rarity
+end
+
+function Economy.parse(entry: string): (string, boolean)
+	local golden = string.sub(entry, -1) == "*"
+	return if golden then string.sub(entry, 1, -2) else entry, golden
+end
+
+function Economy.monsterIncome(config: any, rarity: string, golden: boolean): number
+	return config.Rarities[rarity].Income * (if golden then config.Golden.Income else 1)
+end
+
+function Economy.monsterName(config: any, rarity: string, golden: boolean): string
+	return config.Rarities[rarity].Monster .. (if golden then " dorado" else "")
+end
+
+-- Los dorados salen por igual entre los monstruos de la zona: si no, el secreto sería casi imposible.
+function Economy.pickGolden(order: { string }, weights: { number }, roll: number): string
+	local options = {}
+	for i, weight in weights do
+		if weight > 0 then
+			table.insert(options, order[i])
 		end
 	end
-	return limit
+	return options[math.floor(roll * #options) + 1]
 end
 
 -- Elige una rareza según los pesos de la zona. `roll` va de 0 a 1 (sin incluir el 1).
@@ -691,7 +747,7 @@ end
 
 -- Convierte lo que venga del almacén en una partida válida.
 -- Sirve también para partidas antiguas, sin huecos ni renaceres.
-function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean): Data
+function Economy.sanitize(raw: any, limits: Limits, isMonster: (any) -> boolean): Data
 	local source = if type(raw) == "table" then raw else {}
 	local function whole(value: any, low: number, high: number): number
 		if type(value) ~= "number" or value ~= value then
@@ -703,18 +759,23 @@ function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean):
 	local monsters = {}
 	local slots = whole(source.Slots, limits.StartSlots, limits.MaxSlots)
 	for slot = 1, limits.MaxSlots do
-		monsters[slot] = if isRarity(saved[slot]) then saved[slot] else ""
+		monsters[slot] = if isMonster(saved[slot]) then saved[slot] else ""
 		if monsters[slot] ~= "" then
 			slots = math.max(slots, slot) -- nunca se pierde un monstruo por falta de hueco
 		end
 	end
 
 	local rebirths = whole(source.Rebirths, 0, 1000)
-	local favorites: { number } = {}
-	for _, slot in (if type(source.Favorites) == "table" then source.Favorites else {}) :: { any } do
-		local valid = type(slot) == "number" and monsters[slot] ~= nil and monsters[slot] ~= ""
-		if valid and not table.find(favorites, slot) and #favorites < Economy.favoriteLimit(limits.Rebirth, rebirths) then
-			table.insert(favorites, slot)
+	local index: { string } = {}
+	for _, entry in (if type(source.Index) == "table" then source.Index else {}) :: { any } do
+		if isMonster(entry) and not table.find(index, entry) then
+			table.insert(index, entry)
+		end
+	end
+	local receipts: { string } = {}
+	for _, id in (if type(source.Receipts) == "table" then source.Receipts else {}) :: { any } do
+		if type(id) == "string" then
+			table.insert(receipts, id)
 		end
 	end
 	local function owned(list: { string }, saved: any, known: { [string]: any }): { string }
@@ -741,7 +802,8 @@ function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean):
 		PassFree = whole(source.PassFree, 0, limits.MaxPass),
 		PassPaid = whole(source.PassPaid, 0, limits.MaxPass),
 		Monsters = monsters,
-		Favorites = favorites,
+		Index = index,
+		Receipts = receipts,
 	}
 end
 
@@ -766,7 +828,7 @@ return Economy
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">Fury</string>
           <string name="Source"><![CDATA[--!strict
@@ -857,7 +919,7 @@ return Fury
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">MapArt</string>
           <string name="Source"><![CDATA[--!strict
@@ -875,6 +937,7 @@ type Piece = {
 	solid: boolean?,
 	light: number?,
 	shadow: boolean?,
+	tag: string?,
 }
 type Zone = { Centers: { { number } }, Radius: number, Nests: number }
 
@@ -939,7 +1002,7 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 	local function add(k: string, s: { number }, p: { number }, c: string, m: string?, extra: any?)
 		local e = extra or {}
 		-- Todo choca salvo lo que se marque con solid = false (suelo, flores, humo).
-		table.insert(list, { k = k, s = s, p = p, c = c, m = m, r = e.r, t = e.t, solid = e.solid ~= false, light = e.light, shadow = e.shadow })
+		table.insert(list, { k = k, s = s, p = p, c = c, m = m, r = e.r, t = e.t, solid = e.solid ~= false, light = e.light, shadow = e.shadow, tag = e.tag })
 	end
 
 	---------------------------------------------------------------- Sitio libre
@@ -1034,6 +1097,20 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 		local s = rnd(0.8, 1.3)
 		add("ball", { 3.4 * s, 2.4 * s, 3 * s }, { x, 0.8 * s, z }, color)
 		add("ball", { 2.3 * s, 1.9 * s, 2.3 * s }, { x + 1.4 * s, 0.6 * s, z + 0.5 }, color)
+	end
+	-- La punta de una esfera enorme: así se puede subir andando
+	local function hill(x: number, z: number, wide: number, high: number)
+		local ball = (wide * wide + high * high) / high
+		add("ball", { ball, ball, ball }, { x, high - ball / 2, z }, pick({ "#69B556", "#5AA54B", "#74BF5E" }), "Grass", { shadow = false, tag = "Colina" })
+	end
+	local function puddle(x: number, z: number, size: number)
+		for i = 0, 2 do
+			local a = i * 2.1 + x
+			local d = if i == 0 then 0 else size * 0.34
+			local w = size * (if i == 0 then 1.15 else rnd(0.6, 0.85))
+			add("cyl", { w + 1, 0.1, w + 1 }, { x + math.cos(a) * d, 0.05 + i * 0.004, z + math.sin(a) * d }, "#8A7350", "Ground", { shadow = false, solid = false })
+			add("cyl", { w, 0.1, w }, { x + math.cos(a) * d, 0.1 + i * 0.004, z + math.sin(a) * d }, "#5FB4E8", "Glass", { t = 0.1, shadow = false, solid = false })
+		end
 	end
 	local function mushroom(x: number, z: number, cap: string, glow: boolean)
 		local h, w = rnd(1.8, 4.5), rnd(2.2, 4)
@@ -1222,6 +1299,11 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 			end
 		end
 	end
+	-- Primero lo grande, para que quede sitio
+	for _, size in { 24, 18, 13 } do
+		fill(12, size, function(x, z) hill(x, z, size, size * rnd(0.26, 0.36)) end)
+	end
+	fill(24, 6, function(x, z) puddle(x, z, rnd(6, 10)) end)
 	fill(115, 5.5, function(x, z) tree(x, z, { "#5DBB55", "#4CA84A", "#74CB62", "#8AD15A" }) end)
 	fill(85, 4.8, function(x, z) pine(x, z, pick({ "#2F8F5B", "#3AA067", "#277A4E" })) end)
 	fill(28, 4, function(x, z) rock(x, z, rnd(2, 4.5), "#9A9AA3") end)
@@ -1238,10 +1320,7 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 			clear = clear and math.sqrt((hx - cone[1]) ^ 2 + (hz - cone[2]) ^ 2) > 75
 		end
 		if clear then
-			-- La punta de una esfera enorme: así se puede subir andando
-			local wide, high = rnd(36, 48), rnd(9, 15)
-			local ball = (wide * wide + high * high) / high
-			add("ball", { ball, ball, ball }, { hx, high - ball / 2, hz }, pick({ "#69B556", "#5AA54B" }), "Grass", { shadow = false })
+			hill(hx, hz, rnd(36, 48), rnd(9, 15))
 		end
 	end
 	return list
@@ -1251,7 +1330,7 @@ return MapArt
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">MonsterArt</string>
           <string name="Source"><![CDATA[--!strict
@@ -1520,13 +1599,13 @@ return Art
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">Prizes</string>
           <string name="Source"><![CDATA[--!strict
 -- Premios de renacer y del pase. Cada premio es una de estas tablas: { Coins = n }, { Bat = id } o { Aura = id }.
--- El lado de pago NO debe dar monedas ni cajas: con las monedas se compran cajas al azar,
--- y Roblox limita los premios al azar que se pagan con Robux.
+-- El lado de pago del pase solo da premios fijos: con monedas se compran cajas al azar,
+-- y Roblox limita los premios al azar de pago (la tienda lo comprueba; el pase, no).
 
 export type Prize = { Coins: number?, Bat: string?, Aura: string? }
 local Prizes = {}
@@ -1548,6 +1627,9 @@ Prizes.Pass = {
 	{ Free = { Bat = "Sarten" }, Paid = { Bat = "Dragon" } },
 } :: { { Free: Prize, Paid: Prize } }
 
+-- Por tener alguna vez los siete monstruos normales, y los siete dorados.
+Prizes.Index = { Normal = { Bat = "ReyDragon" } :: Prize, Golden = { Aura = "Dorada" } :: Prize }
+
 -- Nivel del pase, y experiencia ganada y necesaria dentro del nivel siguiente.
 -- `step` es Config.Pass.XpStep.
 function Prizes.level(xp: number, step: number): (number, number, number)
@@ -1567,7 +1649,7 @@ return Prizes
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">PropArt</string>
           <string name="Source"><![CDATA[--!strict
@@ -1691,7 +1773,7 @@ return PropArt
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">Shapes</string>
           <string name="Source"><![CDATA[-- Convierte las piezas de los módulos de arte en Parts.
@@ -1756,21 +1838,29 @@ function Shapes.make(piece)
 	return part
 end
 
+-- Vuelve dorada una pieza de monstruo, salvo ojos, cejas y detalles blancos o negros.
+function Shapes.gild(part, piece)
+	if piece.tag ~= "eye" and piece.tag ~= "brow" and piece.c ~= "#FFFFFF" and piece.c ~= "#1B1622" then
+		part.Color = part.Color:Lerp(Color3.fromRGB(255, 200, 40), 0.8)
+		part.Reflectance = 0.12
+	end
+end
+
 return Shapes
 ]]></string>
         </Properties>
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="33">
+  <Item class="ServerScriptService" referent="34">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="34">
+    <Item class="Folder" referent="35">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">Aura</string>
           <string name="Source"><![CDATA[-- Pone al personaje el aura elegida.
@@ -1822,7 +1912,7 @@ return Aura
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">Bases</string>
           <string name="Source"><![CDATA[-- Bases, huecos y dueños. Una base sin jugador se llena de monstruos de práctica.
@@ -1850,7 +1940,7 @@ local function sync(base)
 		local list = {}
 		for slot in base.slots do
 			local monster = base.monsters[slot]
-			list[slot] = if monster then monster.rarity else ""
+			list[slot] = if monster then Economy.entry(monster.rarity, monster.golden) else ""
 		end
 		data.Monsters = list
 	end
@@ -1893,7 +1983,7 @@ function Bases.slotCount(base)
 	return if data then data.Slots else Config.StartSlots
 end
 
--- Pone al día lo que se ve de la base: huecos, favoritos, dueño y cerrojo.
+-- Pone al día lo que se ve de la base: huecos, dueño y cerrojo.
 function Bases.refresh(base)
 	local count = Bases.slotCount(base)
 	for slot, pad in base.pads do
@@ -1914,50 +2004,8 @@ function Bases.refresh(base)
 		wall.Size = Vector3.new(wall.Size.X, height, wall.Size.Z)
 		wall.Position = Vector3.new(wall.Position.X, height / 2, wall.Position.Z)
 	end
-	local data = base.owner and Data.get(base.owner)
-	for slot, monster in base.monsters do
-		monster.part:SetAttribute("Favorite", data ~= nil and table.find(data.Favorites, slot) ~= nil)
-	end
 	base.floor:SetAttribute("OwnerId", ownerId(base))
 	base.floor:SetAttribute("LockedUntil", base.lockedUntil)
-end
-
-function Bases.isFavorite(monster)
-	local owner = monster.base and monster.base.owner
-	local data = owner and Data.get(owner)
-	return data ~= nil and table.find(data.Favorites, monster.slot) ~= nil
-end
-
-function Bases.toggleFavorite(player, monster)
-	local base, data = Bases.of(player), Data.get(player)
-	if not base or not data or monster.base ~= base or monster.state ~= "Home" then
-		return
-	end
-	local now = workspace:GetServerTimeNow()
-	if monster.revengeFor and now < monster.revengeUntil then
-		-- Si no, bastaría con marcarlo para impedir la venganza.
-		Remotes.Notice:FireClient(player, "Recién robado: su dueño aún puede vengarse", "bad")
-		return
-	end
-	if now < base.favoriteReadyAt then
-		local left = math.ceil(base.favoriteReadyAt - now)
-		Remotes.Notice:FireClient(player, "Podrás cambiar de favorito en " .. left .. " s", "bad")
-		return
-	end
-	base.favoriteReadyAt = now + Config.FavoriteCooldown
-
-	local index = table.find(data.Favorites, monster.slot)
-	if index then
-		table.remove(data.Favorites, index)
-	else
-		table.insert(data.Favorites, monster.slot)
-		if #data.Favorites > Economy.favoriteLimit(Config.Rebirth, data.Rebirths) then
-			table.remove(data.Favorites, 1) -- sale el más antiguo
-		end
-		Remotes.Notice:FireClient(player, "⭐ Protegido: nadie puede robarlo", "good")
-	end
-	Bases.refresh(base)
-	Data.saveSoon(player)
 end
 
 function Bases.isLocked(base)
@@ -1984,7 +2032,6 @@ end
 
 local function resetTimers(base)
 	base.lockedUntil = 0
-	base.favoriteReadyAt = 0
 end
 
 function Bases.init(list)
@@ -2019,10 +2066,11 @@ function Bases.claim(player)
 end
 
 -- Coloca en la base los monstruos guardados.
-function Bases.restore(base, rarities)
-	for slot, rarity in table.clone(rarities) do
-		if rarity ~= "" then
-			Bases.put(base, slot, Monsters.create(rarity, base.slots[slot]))
+function Bases.restore(base, entries)
+	for slot, entry in table.clone(entries) do
+		if entry ~= "" then
+			local rarity, golden = Economy.parse(entry)
+			Bases.put(base, slot, Monsters.create(rarity, base.slots[slot], golden))
 		end
 	end
 	Bases.refresh(base)
@@ -2091,7 +2139,7 @@ return Bases
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">Bat</string>
           <string name="Source"><![CDATA[-- Bate: cada clic lo mueve; si acierta, empuja y sube la Furia de quien esté cargando.
@@ -2258,12 +2306,13 @@ return Bat
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">Carry</string>
           <string name="Source"><![CDATA[-- Cargar, Furia, entrega y escape. El servidor decide todo.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local Economy = require(ReplicatedStorage.Shared.Economy)
 local Fury = require(ReplicatedStorage.Shared.Fury)
 local Bases = require(script.Parent.Bases)
 local Coins = require(script.Parent.Coins)
@@ -2275,7 +2324,7 @@ local Remotes = ReplicatedStorage.Remotes
 
 local Carry = {}
 Carry.onChange = nil -- lo asigna Main: function(player, carrying)
-Carry.onDelivered = nil -- igual: function(player, rareza, robado a otro jugador)
+Carry.onDelivered = nil -- igual: function(player, monster, robado a otro jugador)
 local active = {} -- [Player] = carga en curso
 local stats = { steal = { tries = 0, wins = 0 }, wild = { tries = 0, wins = 0 } }
 local random = Random.new()
@@ -2365,9 +2414,9 @@ local function deliver(carry)
 	Bases.put(base, slot, carry.monster)
 	Monsters.placeHome(carry.monster)
 
-	Carry.onDelivered(carry.player, carry.monster.rarity, victimOwner ~= nil and not carry.revenge)
+	Carry.onDelivered(carry.player, carry.monster, victimOwner ~= nil and not carry.revenge)
 
-	local name = Config.Rarities[carry.monster.rarity].Monster
+	local name = Economy.monsterName(Config, carry.monster.rarity, carry.monster.golden)
 	Remotes.Notice:FireClient(carry.player, "¡" .. name .. " es tuyo!", "good")
 	if victimOwner then
 		-- Las dos partidas se guardan pronto para que no se pierda ni se duplique.
@@ -2397,11 +2446,7 @@ function Carry.interact(player, monster)
 		return
 	end
 	if monster.base == base then
-		if Bases.isFavorite(monster) then
-			Remotes.Notice:FireClient(player, "Es tu favorito: quítale la estrella para venderlo", "bad")
-			return
-		end
-		local price = Coins.salePrice(player, monster.rarity)
+		local price = Coins.salePrice(player, monster)
 		Bases.detach(monster)
 		Monsters.destroy(monster)
 		Coins.add(player, price)
@@ -2410,10 +2455,6 @@ function Carry.interact(player, monster)
 	end
 	if monster.base and Bases.isLocked(monster.base) then
 		Remotes.Notice:FireClient(player, "🔒 La base está cerrada", "bad")
-		return
-	end
-	if Bases.isFavorite(monster) then
-		Remotes.Notice:FireClient(player, "⭐ Es su favorito: no se puede robar", "bad")
 		return
 	end
 	local reason = Protect.blockReason(player, monster)
@@ -2544,7 +2585,7 @@ return Carry
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">Coins</string>
           <string name="Source"><![CDATA[-- Ingresos por segundo, ventas y compra de redes.
@@ -2570,6 +2611,7 @@ function Coins.publish(player)
 	player:SetAttribute("Bats", table.concat(data.Bats, ","))
 	player:SetAttribute("Aura", data.Aura)
 	player:SetAttribute("Auras", table.concat(data.Auras, ","))
+	player:SetAttribute("Index", table.concat(data.Index, ","))
 	player:SetAttribute("PassXp", data.PassXp)
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
@@ -2638,10 +2680,10 @@ function Coins.buySlot(player)
 end
 
 -- Lo que se gana al vender un monstruo.
-function Coins.salePrice(player, rarity)
+function Coins.salePrice(player, monster)
 	local data = Data.get(player)
 	local bonus = Economy.multiplier(Config.Rebirth, if data then data.Rebirths else 0)
-	return math.floor(Config.Rarities[rarity].Income * Config.SellSeconds * bonus)
+	return math.floor(Economy.monsterIncome(Config, monster.rarity, monster.golden) * Config.SellSeconds * bonus)
 end
 
 -- Llamar cada segundo. Un monstruo que está siendo robado no produce.
@@ -2653,10 +2695,10 @@ function Coins.step()
 			local income = 0
 			for _, monster in base.monsters do
 				if monster.state == "Home" then
-					income += Config.Rarities[monster.rarity].Income
+					income += Economy.monsterIncome(Config, monster.rarity, monster.golden)
 				end
 			end
-			income = math.floor(income * Economy.multiplier(Config.Rebirth, data.Rebirths))
+			income = math.floor(income * Economy.multiplier(Config.Rebirth, data.Rebirths) * (if player:GetAttribute("DoubleCoins") then 2 else 1))
 			player:SetAttribute("Income", income)
 			Coins.add(player, income)
 		end
@@ -2667,7 +2709,7 @@ return Coins
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">Crates</string>
           <string name="Source"><![CDATA[-- Cajas y colección: el servidor sortea, cobra y guarda. El cliente solo enseña el resultado.
@@ -2746,7 +2788,7 @@ return Crates
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">Data</string>
           <string name="Source"><![CDATA[-- Guardado con bloqueo de sesión: una partida solo puede estar abierta en un servidor.
@@ -2775,8 +2817,8 @@ local function getStore()
 	return store
 end
 
-local function isRarity(value)
-	return type(value) == "string" and Config.Rarities[value] ~= nil
+local function isMonster(value)
+	return type(value) == "string" and Config.Rarities[(Economy.parse(value))] ~= nil
 end
 
 local function clean(raw)
@@ -2790,7 +2832,7 @@ local function clean(raw)
 		DefaultBat = Bats.Default,
 		Auras = Auras.Items,
 		MaxPass = #Prizes.Pass,
-	}, isRarity)
+	}, isMonster)
 end
 
 -- Devuelve: "ok" + datos, "locked" o "error" + mensaje
@@ -2867,10 +2909,10 @@ function Data.canSave(player)
 	return profile ~= nil and profile.canSave
 end
 
--- Escribe la partida. Con `close`, además suelta el bloqueo.
+-- Escribe la partida. Con `close`, además suelta el bloqueo. Devuelve si se ha guardado.
 local function write(profile, close)
 	if not profile.canSave then
-		return
+		return false
 	end
 	while profile.saving do
 		task.wait(0.1)
@@ -2878,6 +2920,7 @@ local function write(profile, close)
 	profile.saving = true
 	profile.wantSave = false
 	profile.lastSave = os.clock()
+	local saved = false
 
 	for attempt = 1, Config.Save.SaveAttempts do
 		local lost = false
@@ -2894,6 +2937,7 @@ local function write(profile, close)
 			end)
 		end)
 		if ok then
+			saved = not lost
 			if lost then
 				profile.canSave = false
 				warn("[Guardado] Otro servidor tiene abierta la partida " .. profile.key)
@@ -2906,6 +2950,13 @@ local function write(profile, close)
 		end
 	end
 	profile.saving = false
+	return saved
+end
+
+-- Guarda ya y espera. true si ha quedado guardado.
+function Data.saveNow(player)
+	local profile = profiles[player]
+	return profile ~= nil and write(profile, false)
 end
 
 -- Pide guardar pronto (tras un robo o una compra).
@@ -2952,7 +3003,62 @@ return Data
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="42">
+      <Item class="ModuleScript" referent="43">
+        <Properties>
+          <string name="Name">Index</string>
+          <string name="Source"><![CDATA[-- Índice: qué monstruos ha tenido cada jugador, normales y dorados. No se pierde al renacer.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Economy = require(ReplicatedStorage.Shared.Economy)
+local Prizes = require(ReplicatedStorage.Shared.Prizes)
+local Coins = require(script.Parent.Coins)
+local Data = require(script.Parent.Data)
+local Rewards = require(script.Parent.Rewards)
+local Remotes = ReplicatedStorage.Remotes
+
+local Index = {}
+
+local function giveIfComplete(player, golden)
+	local data = Data.get(player)
+	for _, rarity in Config.RarityOrder do
+		if not table.find(data.Index, Economy.entry(rarity, golden)) then
+			return
+		end
+	end
+	Rewards.grant(player, if golden then Prizes.Index.Golden else Prizes.Index.Normal, "¡Índice completo!")
+end
+
+function Index.add(player, monster)
+	local data = Data.get(player)
+	local entry = Economy.entry(monster.rarity, monster.golden)
+	if not data or table.find(data.Index, entry) then
+		return
+	end
+	table.insert(data.Index, entry)
+	Coins.publish(player)
+	Data.saveSoon(player)
+	Remotes.Notice:FireClient(player, "📖 Nuevo en tu índice: " .. Economy.monsterName(Config, monster.rarity, monster.golden), "good")
+	giveIfComplete(player, monster.golden)
+end
+
+-- Al entrar: cuenta lo que ya había en la base, por si se guardó antes de existir el índice.
+function Index.catchUp(player)
+	local data = Data.get(player)
+	for _, entry in data.Monsters do
+		if entry ~= "" and not table.find(data.Index, entry) then
+			table.insert(data.Index, entry)
+		end
+	end
+	giveIfComplete(player, false)
+	giveIfComplete(player, true)
+	Coins.publish(player)
+end
+
+return Index
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="44">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -2969,6 +3075,8 @@ local Coins = require(script.Parent.Coins)
 local Crates = require(script.Parent.Crates)
 local Data = require(script.Parent.Data)
 local Aura = require(script.Parent.Aura)
+local Index = require(script.Parent.Index)
+local Shop = require(script.Parent.Shop)
 local Bat = require(script.Parent.Bat)
 local Pass = require(script.Parent.Pass)
 local Plates = require(script.Parent.Plates)
@@ -2982,9 +3090,11 @@ local Remotes = ReplicatedStorage.Remotes
 Players.CharacterAutoLoads = false
 
 Monsters.onTriggered = Carry.interact
-Monsters.onFavorite = Bases.toggleFavorite
 Bases.beforeClear = Carry.cancelMonster
-Carry.onDelivered = Pass.onDelivered
+Carry.onDelivered = function(player, monster, stolen)
+	Pass.onDelivered(player, monster.rarity, stolen)
+	Index.add(player, monster)
+end
 -- Con un monstruo encima no hay bate, y todos ven los brazos en alto.
 Carry.onChange = function(player, carrying)
 	if player.Character then
@@ -3035,7 +3145,9 @@ local function onPlayer(player)
 		Bases.restore(base, profile.data.Monsters)
 		Coins.setup(player)
 		Rewards.catchUp(player)
+		Index.catchUp(player)
 		task.spawn(Pass.setup, player)
+		task.spawn(Shop.setup, player)
 	end
 	player.CharacterAdded:Connect(function(character)
 		onCharacter(player, character)
@@ -3072,6 +3184,7 @@ end)
 Remotes.EquipBat.OnServerEvent:Connect(Crates.equip)
 Remotes.EquipAura.OnServerEvent:Connect(Crates.equipAura)
 Remotes.BuyPass.OnServerEvent:Connect(Pass.buy)
+Remotes.BuyShop.OnServerEvent:Connect(Shop.buy)
 Remotes.FuryAnswer.OnServerEvent:Connect(Carry.answer)
 Remotes.Rebirth.OnServerEvent:Connect(function(player)
 	if Plates.isOn(player, "Renacer") then
@@ -3094,7 +3207,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">Monsters</string>
           <string name="Source"><![CDATA[-- Crea monstruos y los mueve. Cada monstruo es una tabla única con un solo hogar:
@@ -3106,10 +3219,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
+local Remotes = ReplicatedStorage.Remotes
 
 local Monsters = {}
 Monsters.onTriggered = nil -- lo asigna Main: function(player, monster)
-Monsters.onFavorite = nil -- igual
 
 local folder = Instance.new("Folder")
 folder.Name = "Monstruos"
@@ -3123,13 +3236,15 @@ function Monsters.setState(monster, state)
 	monster.part:SetAttribute("State", state)
 end
 
-function Monsters.create(rarity, position)
+function Monsters.create(rarity, position, golden)
 	nextId += 1
+	golden = golden == true
 	local info = Config.Rarities[rarity]
+	local name = Economy.monsterName(Config, rarity, golden)
 	local size = Config.Map.MonsterSize
 
 	local part = Instance.new("Part")
-	part.Name = info.Monster
+	part.Name = name
 	part.Size = Vector3.new(size, size, size)
 	part.Position = position
 	part.Color = Color3.fromHex(info.Color)
@@ -3139,35 +3254,24 @@ function Monsters.create(rarity, position)
 	part.CanCollide = false
 	part.Massless = true
 	part:SetAttribute("Rarity", rarity)
+	part:SetAttribute("Golden", golden)
 	part:SetAttribute("Fury", 0)
 	part:SetAttribute("OwnerId", 0) -- 0 = salvaje, -1 = base de práctica
 	part:SetAttribute("CarrierId", 0)
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Accion"
-	prompt.ObjectText = info.Monster
+	prompt.ObjectText = name
 	prompt.ActionText = "Capturar"
 	prompt.HoldDuration = 0.2 -- el tiempo de verdad lo pone cada cliente según sus mejoras
 	prompt.MaxActivationDistance = 9
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = part
 
-	-- Segundo botón, que el cliente solo enseña al dueño.
-	local star = Instance.new("ProximityPrompt")
-	star.Name = "Favorito"
-	star.ObjectText = info.Monster
-	star.ActionText = "Favorito"
-	star.HoldDuration = 0.5
-	star.KeyboardKeyCode = Enum.KeyCode.F
-	star.GamepadKeyCode = Enum.KeyCode.ButtonY
-	star.UIOffset = Vector2.new(0, 80)
-	star.MaxActivationDistance = 9
-	star.RequiresLineOfSight = false
-	star.Parent = part
-
 	local monster = {
 		id = nextId,
 		rarity = rarity,
+		golden = golden,
 		part = part,
 		home = position,
 		base = nil,
@@ -3185,12 +3289,6 @@ function Monsters.create(rarity, position)
 		end
 	end)
 
-	star.Triggered:Connect(function(player)
-		if Monsters.onFavorite then
-			Monsters.onFavorite(player, monster)
-		end
-	end)
-
 	part.Parent = folder
 	CollectionService:AddTag(part, "Monstruo")
 	return monster
@@ -3205,8 +3303,13 @@ function Monsters.destroy(monster)
 end
 
 function Monsters.spawnWild(spot)
-	local rarity = Economy.pickRarity(Config.RarityOrder, Config.Nets[spot.zone].Weights, random:NextNumber())
-	local monster = Monsters.create(rarity, spot.position)
+	local net = Config.Nets[spot.zone]
+	local golden = random:NextInteger(1, Config.Golden.Odds) == 1
+	local pick = if golden then Economy.pickGolden else Economy.pickRarity
+	local monster = Monsters.create(pick(Config.RarityOrder, net.Weights, random:NextNumber()), spot.position, golden)
+	if golden then
+		Remotes.Notice:FireAllClients("✨ ¡Ha aparecido un " .. monster.part.Name .. "! Zona: " .. net.Zone, "good")
+	end
 	monster.part:SetAttribute("Zone", spot.zone)
 	monster.spot = spot
 	return monster
@@ -3242,7 +3345,7 @@ return Monsters
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">Pass</string>
           <string name="Source"><![CDATA[-- Pase de batalla: experiencia, niveles y lado premium (un pase de juego de Roblox).
@@ -3298,23 +3401,25 @@ function Pass.onDelivered(player, rarity, fromPlayer)
 	Pass.addXp(player, xp.Capture + (tier - 1) * xp.PerRarity + (if fromPlayer then xp.Steal else 0))
 end
 
--- Pregunta a Roblox si ya lo compró. Puede tardar.
-function Pass.setup(player)
-	deliver(player)
-	if Config.Pass.GamePassId == 0 then
-		return
-	end
+-- Pregunta a Roblox si el jugador tiene un pase de juego. Puede tardar.
+function Pass.owns(player, id)
 	for attempt = 1, 4 do
 		local ok, owned = pcall(function()
-			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, Config.Pass.GamePassId)
+			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, id)
 		end)
 		if ok then
-			if owned and player.Parent then
-				unlock(player)
-			end
-			return
+			return owned
 		end
 		task.wait(attempt * 5)
+	end
+	return false
+end
+
+function Pass.setup(player)
+	deliver(player)
+	local id = Config.Pass.GamePassId
+	if id ~= 0 and Pass.owns(player, id) and player.Parent then
+		unlock(player)
 	end
 end
 
@@ -3342,7 +3447,7 @@ return Pass
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">Plates</string>
           <string name="Source"><![CDATA[-- Placas del suelo de la base: se activan al pisarlas. Hay que salir y volver a pisar para repetir.
@@ -3422,7 +3527,7 @@ return Plates
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="48">
         <Properties>
           <string name="Name">Protect</string>
           <string name="Source"><![CDATA[-- Protecciones contra robos entre jugadores. La base de práctica no usa nada de esto.
@@ -3545,10 +3650,10 @@ return Protect
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="47">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">Rebirth</string>
-          <string name="Source"><![CDATA[-- Renacer: se pierde todo menos el pase, los bates y las auras, a cambio de más ingresos para siempre.
+          <string name="Source"><![CDATA[-- Renacer: se pierde todo menos el pase, el índice, los bates y las auras, a cambio de más ingresos para siempre.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
@@ -3584,7 +3689,6 @@ function Rebirth.request(player)
 	data.Net = 1
 	data.Slots = Config.StartSlots
 	data.Speed = 0
-	data.Favorites = {}
 	data.Monsters = table.create(#base.slots, "")
 	Bases.refresh(base)
 	Upgrades.apply(player)
@@ -3603,7 +3707,7 @@ return Rebirth
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="48">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">Rewards</string>
           <string name="Source"><![CDATA[-- Entrega premios fijos: monedas, bates y auras.
@@ -3665,7 +3769,127 @@ return Rewards
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="51">
+        <Properties>
+          <string name="Name">Shop</string>
+          <string name="Source"><![CDATA[-- Tienda con Robux: bolsas de monedas (productos) e ingresos dobles (pase de juego).
+-- Con monedas se abren cajas al azar: donde Roblox restringe los premios al azar de pago, no se venden.
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Economy = require(ReplicatedStorage.Shared.Economy)
+local Coins = require(script.Parent.Coins)
+local Data = require(script.Parent.Data)
+local Pass = require(script.Parent.Pass)
+local Remotes = ReplicatedStorage.Remotes
+
+local Shop = {}
+local MAX_RECEIPTS = 100
+
+local function allowed(player)
+	for attempt = 1, 3 do
+		local ok, policy = pcall(function()
+			return PolicyService:GetPolicyInfoForPlayerAsync(player)
+		end)
+		if ok then
+			return not policy.ArePaidRandomItemsRestricted
+		end
+		task.wait(attempt * 3)
+	end
+	return RunService:IsStudio() -- ante la duda, no se vende
+end
+
+local function addCoins(player, pack)
+	Coins.add(player, pack.Coins)
+	Remotes.Notice:FireClient(player, "🛒 ¡Gracias! +" .. Economy.format(pack.Coins) .. " monedas", "good")
+end
+
+-- Puede tardar.
+function Shop.setup(player)
+	local ok = allowed(player)
+	if player.Parent then
+		player:SetAttribute("CoinShop", ok)
+	end
+	local id = Config.Shop.Double.GamePassId
+	if id ~= 0 and Pass.owns(player, id) and player.Parent then
+		player:SetAttribute("DoubleCoins", true)
+	end
+end
+
+-- `what`: número de bolsa o "Double".
+function Shop.buy(player, what)
+	if not Data.get(player) then
+		return
+	elseif player:GetAttribute("CoinShop") ~= true then
+		Remotes.Notice:FireClient(player, "La tienda de monedas no está disponible para tu cuenta", "bad")
+		return
+	end
+	local double = what == "Double"
+	local pack = if type(what) == "number" then Config.Shop.Packs[what] else nil
+	if not double and not pack or double and player:GetAttribute("DoubleCoins") then
+		return
+	end
+	local id = if double then Config.Shop.Double.GamePassId else pack.ProductId
+	if id ~= 0 then
+		if double then
+			MarketplaceService:PromptGamePassPurchase(player, id)
+		else
+			MarketplaceService:PromptProductPurchase(player, id)
+		end
+	elseif not RunService:IsStudio() then
+		Remotes.Notice:FireClient(player, "Aún no está a la venta", "bad")
+	elseif double then
+		player:SetAttribute("DoubleCoins", true)
+		Remotes.Notice:FireClient(player, "Prueba en Studio: ingresos ×2 gratis", "good")
+	else
+		addCoins(player, pack)
+	end
+end
+
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, id, purchased)
+	if purchased and id ~= 0 and id == Config.Shop.Double.GamePassId then
+		player:SetAttribute("DoubleCoins", true)
+		Remotes.Notice:FireClient(player, "🛒 ¡Gracias! Ingresos ×2 para siempre", "good")
+	end
+end)
+
+-- Roblox repite el aviso hasta que se confirma. Solo se confirma con la partida ya guardada,
+-- y el número de compra evita dar las monedas dos veces.
+MarketplaceService.ProcessReceipt = function(receipt)
+	local later = Enum.ProductPurchaseDecision.NotProcessedYet
+	local player = Players:GetPlayerByUserId(receipt.PlayerId)
+	local data = player and Data.get(player)
+	if not data then
+		return later
+	end
+	if not table.find(data.Receipts, receipt.PurchaseId) then
+		local pack = nil
+		for _, option in Config.Shop.Packs do
+			if option.ProductId ~= 0 and option.ProductId == receipt.ProductId then
+				pack = option
+			end
+		end
+		if not pack then
+			warn("[Tienda] Producto desconocido: " .. tostring(receipt.ProductId))
+			return later
+		end
+		table.insert(data.Receipts, receipt.PurchaseId)
+		if #data.Receipts > MAX_RECEIPTS then
+			table.remove(data.Receipts, 1)
+		end
+		addCoins(player, pack)
+	end
+	return if Data.saveNow(player) then Enum.ProductPurchaseDecision.PurchaseGranted else later
+end
+
+return Shop
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="52">
         <Properties>
           <string name="Name">Upgrades</string>
           <string name="Source"><![CDATA[-- Mejora de velocidad por niveles. Se pierde al renacer.
@@ -3712,11 +3936,11 @@ return Upgrades
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="53">
         <Properties>
           <string name="Name">Weather</string>
           <string name="Source"><![CDATA[-- Eventos climáticos: uno cada cierto tiempo, nunca dos a la vez. Aquí se decide a quién alcanzan.
--- El cliente lee los atributos Weather, WeatherStart y WeatherEnd de workspace para dibujarlos.
+-- El cliente lee los atributos Weather, WeatherNext, WeatherStart y WeatherEnd de workspace para dibujarlos.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Climate = require(ReplicatedStorage.Shared.Climate)
@@ -3727,6 +3951,7 @@ local Weather = {}
 local random = Random.new()
 local startAt = workspace:GetServerTimeNow() + Config.Weather.Every
 local endAt = 0
+workspace:SetAttribute("WeatherNext", startAt)
 local kind = nil -- anunciado o en curso
 local lastKind = nil
 local nextStrike = 0
@@ -3780,7 +4005,7 @@ local function addStrike(rule, now)
 	Remotes.Strike:FireAllClients(kind, position, now + rule.Warn)
 end
 
-local function moveTornado(dt)
+local function moveTornado(dt, strength)
 	local rule = Climate.Tornado
 	if not tornado then
 		local part = Instance.new("Part")
@@ -3811,7 +4036,7 @@ local function moveTornado(dt)
 		end
 	end
 	tornado.part.Position = position
-	killAround(position, rule.Kill, 60, rule.Text)
+	killAround(position, rule.Kill * strength, 60, rule.Text)
 end
 
 local function clear()
@@ -3855,13 +4080,15 @@ function Weather.step(dt)
 	elseif now >= endAt then
 		clear()
 		startAt += Config.Weather.Every
+		workspace:SetAttribute("WeatherNext", startAt)
 		return
 	elseif now < startAt then
 		return
 	end
+	local strength = Climate.strength(now, startAt, endAt, Config.Weather.Fade)
 	local rule = Climate.Strikes[kind]
 	if rule and now >= nextStrike and now + rule.Warn < endAt then
-		nextStrike = now + rule.Every
+		nextStrike = now + rule.Every / math.max(strength, 0.25) -- pocos al principio y al final
 		addStrike(rule, now)
 	end
 	for i = #strikes, 1, -1 do
@@ -3872,7 +4099,7 @@ function Weather.step(dt)
 		end
 	end
 	if kind == "Huracan" then
-		moveTornado(dt)
+		moveTornado(dt, strength)
 	end
 end
 
@@ -3880,7 +4107,7 @@ return Weather
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="51">
+      <Item class="ModuleScript" referent="54">
         <Properties>
           <string name="Name">World</string>
           <string name="Source"><![CDATA[-- Construye el mapa del prototipo con piezas simples.
@@ -3942,6 +4169,9 @@ function World.build()
 	for _, piece in MapArt.build(Config.Map.Bases, Config.Map.Zones, Config.Map.Radius) do
 		local object = Shapes.make(piece)
 		object.CFrame = Shapes.offset(piece)
+		if piece.tag then
+			CollectionService:AddTag(object, piece.tag) -- las colinas: el cliente mira su altura
+		end
 		object.Parent = scenery
 	end
 	scenery.Parent = map
@@ -4084,7 +4314,6 @@ function World.build()
 			folder = map,
 			plates = plates,
 			lockedUntil = 0,
-			favoriteReadyAt = 0,
 			spawnPad = spawnPad,
 			slots = slots,
 			monsters = {},
@@ -4124,20 +4353,20 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="52">
+  <Item class="StarterPlayer" referent="55">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="53">
+    <Item class="StarterPlayerScripts" referent="56">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="54">
+      <Item class="Folder" referent="57">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">Hands</string>
             <string name="Source"><![CDATA[-- Brazos en alto de quien carga un monstruo. Cada cliente lo dibuja para todos los jugadores.
@@ -4189,7 +4418,7 @@ return Hands
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[-- Tarjeta de monedas y botones de la izquierda.
@@ -4198,6 +4427,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Auras = require(Shared:WaitForChild("Auras"))
 local Bats = require(Shared:WaitForChild("Bats"))
+local Climate = require(Shared:WaitForChild("Climate"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Prizes = require(Shared:WaitForChild("Prizes"))
@@ -4208,13 +4438,18 @@ local Hud = {}
 local refresh = nil
 local shownCoins = 0
 local coinsText = nil
+local eventText, eventEdge = nil, nil
 
 local function count(list)
 	return if list and list ~= "" then #string.split(list, ",") else 0
 end
 
-function Hud.start(gui, onCollection, onPass)
+function Hud.start(gui, open)
 	local left = Enum.TextXAlignment.Left
+	-- Cuánto falta para el siguiente evento
+	local eventFrame = Ui.frame({ Position = UDim2.new(0, 12, 0.16, -34), Size = UDim2.fromOffset(212, 28), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 9, gui)
+	eventEdge = Ui.stroke(eventFrame, Ui.SOFT, 2)
+	eventText = Ui.text({ Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 1, -8) }, 15, eventFrame)
 	local card = Ui.frame({ Position = UDim2.new(0, 12, 0.16, 0), Size = UDim2.fromOffset(212, 96), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 14, gui)
 	Ui.stroke(card, Ui.GOLD, 2)
 	-- Moneda dibujada
@@ -4226,16 +4461,18 @@ function Hud.start(gui, onCollection, onPass)
 	local goal = Ui.text({ Position = UDim2.fromOffset(12, 57), Size = UDim2.new(1, -24, 0, 15), TextXAlignment = left, TextColor3 = Ui.MUTED }, 13, card)
 	local setGoal = Ui.bar({ Position = UDim2.fromOffset(12, 77), Size = UDim2.new(1, -24, 0, 9) }, Ui.GOLD, card)
 
-	local function tile(x, icon, name, color, action)
-		local button = Ui.button({ Position = UDim2.new(0, x, 0.16, 104), Size = UDim2.fromOffset(102, 52), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 12, 18, gui)
+	local function tile(x, y, icon, name, color, action)
+		local button = Ui.button({ Position = UDim2.new(0, x, 0.16, y), Size = UDim2.fromOffset(102, 52), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 12, 18, gui)
 		Ui.stroke(button, color, 2)
 		Ui.text({ Position = UDim2.fromOffset(6, 9), Size = UDim2.fromOffset(32, 34), Text = icon }, 28, button)
 		Ui.text({ Position = UDim2.fromOffset(40, 7), Size = UDim2.new(1, -44, 0, 20), TextXAlignment = left, Text = name }, 15, button)
 		button.Activated:Connect(action)
 		return Ui.text({ Position = UDim2.fromOffset(40, 27), Size = UDim2.new(1, -44, 0, 16), TextXAlignment = left, TextColor3 = Ui.MUTED }, 13, button)
 	end
-	local collection = tile(12, "🏏", "Skins", Color3.fromRGB(92, 200, 255), onCollection)
-	local pass = tile(122, "🎟️", "Pase", Ui.PURPLE, onPass)
+	local collection = tile(12, 104, "🏏", "Skins", Color3.fromRGB(92, 200, 255), open.Skins)
+	local pass = tile(122, 104, "🎟️", "Pase", Ui.PURPLE, open.Pass)
+	tile(12, 164, "🛒", "Tienda", Ui.GREEN, open.Shop).Text = "Robux"
+	local index = tile(122, 164, "📖", "Índice", Color3.fromRGB(255, 140, 80), open.Index)
 
 	refresh = function()
 		local coins = player:GetAttribute("Coins")
@@ -4251,16 +4488,37 @@ function Hud.start(gui, onCollection, onPass)
 			.. (if coins >= cost then ": ¡ya puedes!" else ": " .. Economy.format(coins) .. " / " .. Economy.format(cost))
 		setGoal(coins / cost)
 		collection.Text = count(player:GetAttribute("Bats")) + count(player:GetAttribute("Auras")) .. " / " .. #Bats.Order + #Auras.Order
+		index.Text = count(player:GetAttribute("Index")) .. " / " .. #Config.RarityOrder * 2
 		pass.Text = "Nivel " .. (Prizes.level(player:GetAttribute("PassXp") or 0, Config.Pass.XpStep))
 	end
-	for _, name in { "Coins", "Income", "Net", "Rebirths", "Bats", "Auras", "PassXp" } do
+	for _, name in { "Coins", "Income", "Net", "Rebirths", "Bats", "Auras", "Index", "PassXp" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()
 end
 
+local function stepEvent()
+	local now = workspace:GetServerTimeNow()
+	local info = Climate.Kinds[workspace:GetAttribute("Weather") or ""]
+	local startAt = workspace:GetAttribute(if info then "WeatherStart" else "WeatherNext")
+	if not eventText or not startAt then
+		return
+	end
+	local left = math.max(math.ceil(startAt - now), 0)
+	local text = "⏳ Próximo evento: " .. string.format("%d:%02d", left // 60, left % 60)
+	if info then
+		text = info.Icon .. " " .. info.Label
+			.. (if left > 0 then " en " .. left .. " s" else ": " .. math.max(math.ceil(workspace:GetAttribute("WeatherEnd") - now), 0) .. " s")
+	end
+	if eventText.Text ~= text then
+		eventText.Text = text
+		eventEdge.Color = if info then Color3.fromHex(info.Color) else Ui.SOFT
+	end
+end
+
 -- El número sube o baja contando, en vez de saltar.
 function Hud.step(dt)
+	stepEvent()
 	local coins = player:GetAttribute("Coins")
 	if coins and coinsText and coins ~= shownCoins then
 		shownCoins += (coins - shownCoins) * math.min(dt * 10, 1)
@@ -4275,7 +4533,78 @@ return Hud
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="60">
+          <Properties>
+            <string name="Name">IndexMenu</string>
+            <string name="Source"><![CDATA[-- Ventana del índice: los monstruos que has tenido, normales y dorados.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Economy = require(Shared:WaitForChild("Economy"))
+local Prizes = require(Shared:WaitForChild("Prizes"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
+local player = Players.LocalPlayer
+
+local IndexMenu = {}
+local ORDER = Config.RarityOrder
+local GOLD = Color3.fromHex(Config.Golden.Color)
+
+function IndexMenu.start(gui)
+	local panel, toggle = Ui.window(gui, "📖 Índice")
+	local cards, rows = {}, {}
+	for r, golden in { false, true } do
+		local top = if golden then 0.5 else 0
+		local area = Ui.frame({ Position = UDim2.new(0, 12, top, if golden then 26 else 48), Size = UDim2.new(1, -24, 0.5, -34), BackgroundTransparency = 1, ZIndex = 4 }, nil, panel)
+		-- Cabecera de la fila: progreso y premio
+		local prize = if golden then Prizes.Index.Golden else Prizes.Index.Normal
+		local kind = if prize.Bat then "Bat" else "Aura"
+		local id = prize.Bat or prize.Aura
+		local title = Ui.text({ Position = UDim2.fromOffset(4, 0), Size = UDim2.new(0.4, 0, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = if golden then GOLD else Ui.WHITE, ZIndex = 5 }, 15, area)
+		local reward = Ui.text({ Position = UDim2.new(0.4, 0, 0, 0), Size = UDim2.new(0.6, -4, 0, 18), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Ui.itemColor(kind, id), ZIndex = 5 }, 14, area)
+		rows[r] = { title = title, reward = reward, golden = golden, prize = Ui.item(kind, id).Name }
+		for i, rarity in ORDER do
+			local color = if golden then GOLD else Color3.fromHex(Config.Rarities[rarity].Color)
+			local card = Ui.frame({ Position = UDim2.new((i - 1) / #ORDER, 3, 0, 22), Size = UDim2.new(1 / #ORDER, -6, 1, -26), ZIndex = 4 }, 10, area)
+			local edge = Ui.stroke(card, color, 2)
+			local picture = Ui.picture({ Position = UDim2.fromScale(0.03, 0.02), Size = UDim2.fromScale(0.94, 0.6), ZIndex = 5 }, card)
+			local name = Ui.text({ Position = UDim2.fromScale(0.04, 0.62), Size = UDim2.fromScale(0.92, 0.17), ZIndex = 5 }, 13, card)
+			local note = Ui.text({ Position = UDim2.fromScale(0.04, 0.8), Size = UDim2.fromScale(0.92, 0.15), ZIndex = 5 }, 12, card)
+			table.insert(cards, { row = r, rarity = rarity, golden = golden, color = color, card = card, edge = edge, picture = picture, name = name, note = note })
+		end
+	end
+
+	local function refresh()
+		local list = string.split(player:GetAttribute("Index") or "", ",")
+		local have = { 0, 0 }
+		for _, item in cards do
+			local entry = Economy.entry(item.rarity, item.golden)
+			local owned = table.find(list, entry) ~= nil
+			have[item.row] += if owned then 1 else 0
+			item.picture.set("Monster", entry, owned)
+			item.edge.Color = if owned then item.color else Ui.SOFT
+			item.name.Text = if owned then Config.Rarities[item.rarity].Monster else "???"
+			item.name.TextColor3 = if owned then item.color else Ui.MUTED
+			item.note.Text = if owned
+				then "+" .. Economy.format(Economy.monsterIncome(Config, item.rarity, item.golden)) .. "/s"
+				else Config.Rarities[item.rarity].Label
+			item.note.TextColor3 = if owned then Ui.GREEN else Ui.MUTED
+		end
+		for r, row in rows do
+			row.title.Text = (if row.golden then "✨ Dorados  " else "Normales  ") .. have[r] .. " / " .. #ORDER
+			row.reward.Text = (if have[r] == #ORDER then "✔ " else "🎁 Completa la fila: ") .. row.prize
+		end
+	end
+	player:GetAttributeChangedSignal("Index"):Connect(refresh)
+	refresh()
+	return toggle
+end
+
+return IndexMenu
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">Looks</string>
             <string name="Source"><![CDATA[-- Aspecto y animación de los monstruos. Solo existe en cada cliente:
@@ -4302,12 +4631,16 @@ folder.Parent = workspace
 
 function Looks.add(root)
 	local info = Config.Rarities[root:GetAttribute("Rarity")]
+	local golden = root:GetAttribute("Golden") == true
 	local model = Instance.new("Model")
 	model.Name = info.Monster
 
 	local items = {}
 	for _, piece in MonsterArt[info.Monster] do
 		local part = Shapes.make(piece)
+		if golden then
+			Shapes.gild(part, piece)
+		end
 		part.Parent = model
 		table.insert(items, {
 			part = part,
@@ -4318,16 +4651,22 @@ function Looks.add(root)
 			phase = math.atan2(piece.p[3], piece.p[1]),
 		})
 	end
-	if SPARKLES[root:GetAttribute("Rarity")] then
+	if golden or SPARKLES[root:GetAttribute("Rarity")] then
 		local sparkles = Instance.new("ParticleEmitter")
-		sparkles.Color = ColorSequence.new(Color3.fromHex(info.Color))
+		sparkles.Color = ColorSequence.new(Color3.fromHex(if golden then Config.Golden.Color else info.Color))
 		sparkles.LightEmission = 0.8
-		sparkles.Rate = 8
+		sparkles.Rate = if golden then 24 else 8
 		sparkles.Lifetime = NumberRange.new(0.8, 1.5)
 		sparkles.Speed = NumberRange.new(1, 2)
 		sparkles.SpreadAngle = Vector2.new(180, 180)
 		sparkles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) })
 		sparkles.Parent = root
+	end
+	if golden then
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromHex(Config.Golden.Color)
+		light.Range = 14
+		light.Parent = root
 	end
 	model.Parent = folder
 
@@ -4470,7 +4809,7 @@ return Looks
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="58">
+        <Item class="LocalScript" referent="62">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- Interfaz, controles y efectos. Aquí no se decide nada del juego.
@@ -4488,8 +4827,10 @@ local Prizes = require(ReplicatedStorage.Shared:WaitForChild("Prizes"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Hands = require(script.Parent:WaitForChild("Hands"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
+local IndexMenu = require(script.Parent:WaitForChild("IndexMenu"))
 local Looks = require(script.Parent:WaitForChild("Looks"))
 local PassMenu = require(script.Parent:WaitForChild("PassMenu"))
+local ShopMenu = require(script.Parent:WaitForChild("ShopMenu"))
 local Skins = require(script.Parent:WaitForChild("Skins"))
 local Sprint = require(script.Parent:WaitForChild("Sprint"))
 local Swing = require(script.Parent:WaitForChild("Swing"))
@@ -4764,7 +5105,7 @@ end)
 
 ---------------------------------------------------------------- Monstruos: texto, botón y aspecto
 
-local bars = {} -- [Part] = { frame, fill, star, glow }
+local bars = {} -- [Part] = { frame, fill, glow }
 
 local function myNet()
 	return player:GetAttribute("Net") or 1
@@ -4787,22 +5128,15 @@ local function refresh(part)
 	end
 	local owner = part:GetAttribute("OwnerId")
 	local home = part:GetAttribute("State") == "Home"
-	local favorite = part:GetAttribute("Favorite") == true
 	prompt.Enabled = home
-	local star = part:FindFirstChild("Favorito")
-	if star then
-		star.Enabled = home and owner == player.UserId
-		star.ActionText = if favorite then "Quitar estrella" else "⭐ Favorito"
-	end
 	local revenge = part:GetAttribute("RevengeFor") == player.UserId
 	if bars[part] then
-		bars[part].star.Visible = favorite
 		bars[part].glow.Enabled = revenge
 	end
 	if owner == player.UserId then
 		prompt.ActionText = "Vender por " .. Economy.format(
 			math.floor(
-				Config.Rarities[part:GetAttribute("Rarity")].Income
+				Economy.monsterIncome(Config, part:GetAttribute("Rarity"), part:GetAttribute("Golden") == true)
 					* Config.SellSeconds
 					* Economy.multiplier(Config.Rebirth, player:GetAttribute("Rebirths") or 0)
 			)
@@ -4813,9 +5147,7 @@ local function refresh(part)
 		prompt.ActionText = if zone > myNet() then "🔒 Necesitas la red " .. zone else "Capturar"
 		prompt.HoldDuration = Config.HoldWild
 	else
-		if favorite then
-			prompt.ActionText = "⭐ Protegido"
-		elseif revenge then
+		if revenge then
 			prompt.ActionText = "🔥 Recuperar"
 		elseif shieldOf(owner) ~= "" then
 			prompt.ActionText = "🛡 " .. shieldOf(owner)
@@ -4833,11 +5165,11 @@ local function addMonster(part)
 		return
 	end
 	part:WaitForChild("Accion")
-	part:WaitForChild("Favorito")
 	if bars[part] or part.Parent == nil then
 		return
 	end
-	local info = Config.Rarities[part:GetAttribute("Rarity")]
+	local rarity, golden = part:GetAttribute("Rarity"), part:GetAttribute("Golden") == true
+	local info = Config.Rarities[rarity]
 	local billboard = make("BillboardGui", {
 		Size = UDim2.fromOffset(210, 46),
 		StudsOffset = Vector3.new(0, 3.2, 0),
@@ -4848,9 +5180,9 @@ local function addMonster(part)
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBlack,
 		TextScaled = true,
-		TextColor3 = Color3.fromHex(info.Color),
+		TextColor3 = Color3.fromHex(if golden then Config.Golden.Color else info.Color),
 		TextStrokeTransparency = 0,
-		Text = info.Monster .. " · " .. info.Label .. " · +" .. Economy.format(info.Income) .. "/s",
+		Text = (if golden then "✨ " else "") .. Economy.monsterName(Config, rarity, golden) .. " · " .. info.Label .. " · +" .. Economy.format(Economy.monsterIncome(Config, rarity, golden)) .. "/s",
 	}, billboard)
 	local frame = make("Frame", {
 		Position = UDim2.fromScale(0, 0.68),
@@ -4859,15 +5191,6 @@ local function addMonster(part)
 		Visible = false,
 	}, billboard)
 	local fill = make("Frame", { Size = UDim2.fromScale(0, 1), BorderSizePixel = 0 }, frame)
-	local star = make("TextLabel", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.fromOffset(30, 30),
-		BackgroundTransparency = 1,
-		TextScaled = true,
-		Text = "⭐",
-		Visible = false,
-	}, billboard)
 	local model = Looks.add(part)
 	-- Lo que te acaban de robar se ve a través de las paredes.
 	local glow = make("Highlight", {
@@ -4876,9 +5199,9 @@ local function addMonster(part)
 		DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
 		Enabled = false,
 	}, model)
-	bars[part] = { frame = frame, fill = fill, star = star, glow = glow }
+	bars[part] = { frame = frame, fill = fill, glow = glow }
 
-	for _, name in { "State", "OwnerId", "Favorite", "Zone", "RevengeFor" } do
+	for _, name in { "State", "OwnerId", "Zone", "RevengeFor" } do
 		part:GetAttributeChangedSignal(name):Connect(function()
 			refresh(part)
 		end)
@@ -4918,7 +5241,7 @@ Remotes.RebirthOffer.OnClientEvent:Connect(function(open)
 		local gift = if prize then Ui.item(if prize.Bat then "Bat" else "Aura", prize.Bat or prize.Aura).Name else "Caja legendaria gratis"
 		confirmText.Text = "🎁 " .. gift .. "\nIngresos "
 			.. Economy.times(Config.Rebirth, rebirths + 1)
-			.. " para siempre.\nPierdes TODO: monstruos (también ⭐), monedas, red, huecos, pisos y mejoras.\nConservas el pase, los bates y las auras."
+			.. " para siempre.\nPierdes TODO: monstruos, monedas, red, huecos, pisos y mejoras.\nConservas el pase, el índice, los bates y las auras."
 	end
 	confirm.Visible = open
 end)
@@ -5045,7 +5368,12 @@ local shaking = false
 Swing.start()
 Weather.start(gui)
 Sprint.start(gui)
-Hud.start(gui, Skins.start(gui), PassMenu.start(gui))
+Hud.start(gui, {
+	Skins = Skins.start(gui),
+	Pass = PassMenu.start(gui),
+	Shop = ShopMenu.start(gui),
+	Index = IndexMenu.start(gui),
+})
 Remotes.BatHit.OnClientEvent:Connect(Swing.hit)
 RunService.PreSimulation:Connect(Hands.step)
 RunService.RenderStepped:Connect(function(dt)
@@ -5090,7 +5418,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">PassMenu</string>
             <string name="Source"><![CDATA[-- Ventana del pase de batalla.
@@ -5219,7 +5547,109 @@ return PassMenu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="64">
+          <Properties>
+            <string name="Name">ShopMenu</string>
+            <string name="Source"><![CDATA[-- Ventana de la tienda con Robux. El servidor comprueba y entrega; aquí solo se pide.
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Economy = require(Shared:WaitForChild("Economy"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local player = Players.LocalPlayer
+
+local ShopMenu = {}
+
+function ShopMenu.start(gui)
+	local panel, toggle = Ui.window(gui, "🛒 Tienda")
+	local function card(position, size, color)
+		local frame = Ui.frame({ Position = position, Size = size, ZIndex = 4 }, 12, panel)
+		Ui.stroke(frame, color, 2)
+		return frame
+	end
+	local function price(properties, robux, parent, action)
+		local button = Ui.button(properties, 10, 17, parent)
+		button.BackgroundColor3 = Ui.GREEN
+		button.Text = robux .. " Robux"
+		button.Activated:Connect(action)
+		return button
+	end
+	-- El precio que cobra Roblox manda sobre el de Config.
+	local function realPrice(button, id, kind)
+		if id ~= 0 then
+			task.spawn(function()
+				local ok, info = pcall(function()
+					return MarketplaceService:GetProductInfoAsync(id, kind)
+				end)
+				if ok and info.PriceInRobux then
+					button.Text = info.PriceInRobux .. " Robux"
+				end
+			end)
+		end
+	end
+
+	local coinCards = {}
+	for i, pack in Config.Shop.Packs do
+		local third = 1 / #Config.Shop.Packs
+		local frame = card(UDim2.new((i - 1) * third, 12, 0, 50), UDim2.new(third, -18, 0.55, -40), Ui.GOLD)
+		Ui.text({ Position = UDim2.fromScale(0.05, 0.03), Size = UDim2.fromScale(0.9, 0.38), Text = pack.Icon, ZIndex = 5 }, 72, frame)
+		Ui.text({ Position = UDim2.fromScale(0.05, 0.42), Size = UDim2.fromScale(0.9, 0.18), Text = "+" .. Economy.format(pack.Coins), TextColor3 = Ui.GOLD, ZIndex = 5 }, 28, frame)
+		Ui.text({ Position = UDim2.fromScale(0.05, 0.6), Size = UDim2.fromScale(0.9, 0.11), Text = pack.Name .. " de monedas", TextColor3 = Ui.MUTED, ZIndex = 5 }, 13, frame)
+		local button = price({ Position = UDim2.new(0, 10, 0.75, 0), Size = UDim2.new(1, -20, 0.21, 0), ZIndex = 5 }, pack.Price, frame, function()
+			Remotes.BuyShop:FireServer(i)
+		end)
+		realPrice(button, pack.ProductId, Enum.InfoType.Product)
+		table.insert(coinCards, frame)
+	end
+
+	local function wide(x, icon, title, text, color, robux, action)
+		local frame = card(UDim2.new(x, 12, 0.55, 20), UDim2.new(0.5, -18, 0.45, -32), color)
+		Ui.text({ Position = UDim2.fromScale(0.02, 0.08), Size = UDim2.fromScale(0.24, 0.5), Text = icon, ZIndex = 5 }, 54, frame)
+		Ui.text({ Position = UDim2.fromScale(0.27, 0.08), Size = UDim2.fromScale(0.7, 0.24), Text = title, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5 }, 20, frame)
+		Ui.text({ Position = UDim2.fromScale(0.27, 0.33), Size = UDim2.fromScale(0.7, 0.27), Text = text, TextColor3 = Ui.MUTED, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5 }, 13, frame)
+		return frame, price({ Position = UDim2.new(0, 10, 0.68, 0), Size = UDim2.new(1, -20, 0.26, 0), ZIndex = 5 }, robux, frame, action)
+	end
+	local doubleCard, double = wide(0, "⚡", "Ingresos ×2", "Tus monstruos dan el doble. Para siempre, también al renacer.", Color3.fromRGB(92, 200, 255), Config.Shop.Double.Price, function()
+		Remotes.BuyShop:FireServer("Double")
+	end)
+	realPrice(double, Config.Shop.Double.GamePassId, Enum.InfoType.GamePass)
+	table.insert(coinCards, doubleCard)
+	local _, premium = wide(0.5, "👑", "Pase premium", "4 bates y 4 auras, según subes de nivel en el pase.", Ui.GOLD, Config.Pass.Price, function()
+		Remotes.BuyPass:FireServer()
+	end)
+	realPrice(premium, Config.Pass.GamePassId, Enum.InfoType.GamePass)
+
+	local closed = Ui.text({ Position = UDim2.new(0, 30, 0, 90), Size = UDim2.new(1, -60, 0, 50), Text = "Las monedas no están a la venta para tu cuenta o región", TextColor3 = Ui.MUTED, ZIndex = 5, Visible = false }, 18, panel)
+	local function owned(button, name)
+		if player:GetAttribute(name) == true then
+			button.Text = "✔ Ya lo tienes"
+			button.BackgroundColor3 = Ui.SOFT
+		end
+	end
+	local function refresh()
+		local open = player:GetAttribute("CoinShop") == true
+		for _, frame in coinCards do
+			frame.Visible = open
+		end
+		closed.Visible = not open
+		owned(double, "DoubleCoins")
+		owned(premium, "PassOwned")
+	end
+	for _, name in { "CoinShop", "DoubleCoins", "PassOwned" } do
+		player:GetAttributeChangedSignal(name):Connect(refresh)
+	end
+	refresh()
+	return toggle
+end
+
+return ShopMenu
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">Skins</string>
             <string name="Source"><![CDATA[-- Colección de bates y auras, y ventana de premios. Solo muestra: el servidor decide qué tienes.
@@ -5478,7 +5908,7 @@ return Skins
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">Sprint</string>
             <string name="Source"><![CDATA[-- Correr: Shift en ordenador, L3 en mando y un botón en móvil. Cargando también se puede, algo más despacio.
@@ -5548,7 +5978,7 @@ return Sprint
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">Swing</string>
             <string name="Source"><![CDATA[-- Movimiento del bate. El propio jugador lo ve al instante; los demás, cuando avisa el servidor.
@@ -5700,7 +6130,7 @@ return Swing
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">Ui</string>
             <string name="Source"><![CDATA[-- Piezas comunes de la interfaz.
@@ -5708,6 +6138,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Auras = require(Shared:WaitForChild("Auras"))
 local Bats = require(Shared:WaitForChild("Bats"))
+local Config = require(Shared:WaitForChild("Config"))
+local Economy = require(Shared:WaitForChild("Economy"))
+local MonsterArt = require(Shared:WaitForChild("MonsterArt"))
 local Shapes = require(Shared:WaitForChild("Shapes"))
 
 local Ui = {}
@@ -5829,7 +6262,7 @@ function Ui.itemColor(kind, id)
 	return Color3.fromHex(if kind == "Bat" then Bats.Rarities[Bats.Items[id].Rarity].Color else Auras.Items[id].Color)
 end
 
--- Dibujo de un bate (en 3D) o de un aura. Con `owned` a false, solo la silueta.
+-- Dibujo de un bate o un monstruo (en 3D), o de un aura. Con `owned` a false, solo la silueta.
 function Ui.picture(properties, parent)
 	local z = properties.ZIndex
 	local holder = make("Frame", with({ BackgroundTransparency = 1 }, properties), parent)
@@ -5851,7 +6284,7 @@ function Ui.picture(properties, parent)
 
 	local picture = { holder = holder, shown = nil }
 	function picture.set(kind, id, owned)
-		view.Visible = kind == "Bat"
+		view.Visible = kind ~= "Aura"
 		glow.Visible = kind == "Aura"
 		if kind == "Aura" then
 			local item = Auras.Items[id]
@@ -5870,9 +6303,24 @@ function Ui.picture(properties, parent)
 				old:Destroy()
 			end
 			local model = make("Model", { Name = "Bate" }, nil)
-			for _, piece in Bats.Items[id].Pieces do
+			local pieces, golden, pose = nil, false, CFrame.new(0, -0.15, 0) * CFrame.Angles(0, 0, math.rad(-32))
+			if kind == "Monster" then
+				local rarity
+				rarity, golden = Economy.parse(id)
+				pieces = MonsterArt[Config.Rarities[rarity].Monster]
+				pose = CFrame.new(0, -0.2, 1.6) * CFrame.Angles(math.rad(10), math.pi - 0.45, 0)
+			else
+				pieces = Bats.Items[id].Pieces
+			end
+			for _, piece in pieces do
+				if piece.tag == "brow" then
+					continue -- solo se ven con la Furia
+				end
 				local part = Shapes.make(piece)
-				part.CFrame = CFrame.new(0, -0.15, 0) * CFrame.Angles(0, 0, math.rad(-32)) * Shapes.offset(piece)
+				if golden then
+					Shapes.gild(part, piece)
+				end
+				part.CFrame = pose * Shapes.offset(piece)
 				part.Parent = model
 			end
 			model.Parent = view
@@ -5888,10 +6336,11 @@ return Ui
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- Dibuja los eventos climáticos: cielo, lluvia, rayos, meteoritos y huracán. El daño lo decide el servidor.
+local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -5961,8 +6410,28 @@ local function lightning(position)
 	TweenService:Create(Lighting, TweenInfo.new(0.35), { ExposureCompensation = 0 }):Play()
 end
 
+-- Altura del suelo contando las colinas, que son puntas de esferas enterradas.
+local function groundAt(x, z)
+	local height = 0
+	for _, hill in CollectionService:GetTagged("Colina") do
+		local dx, dz, radius = x - hill.Position.X, z - hill.Position.Z, hill.Size.X / 2
+		local inside = radius * radius - dx * dx - dz * dz
+		if inside > 0 then
+			height = math.max(height, hill.Position.Y + math.sqrt(inside))
+		end
+	end
+	return height
+end
+
 Remotes.Strike.OnClientEvent:Connect(function(kind, position, at)
 	local rule = Climate.Strikes[kind]
+	-- El círculo se pone a la altura del punto más alto que cubre, para que no lo tape una colina.
+	local top = groundAt(position.X, position.Z)
+	for i = 1, 8 do
+		local angle = i / 8 * math.pi * 2
+		top = math.max(top, groundAt(position.X + math.cos(angle) * rule.Radius, position.Z + math.sin(angle) * rule.Radius))
+	end
+	position = Vector3.new(position.X, top, position.Z)
 	local color = Color3.fromHex(Climate.Kinds[kind].Color)
 	-- Círculo de aviso: el borde marca la zona mortal y el centro se llena hasta el impacto.
 	local ring = part(Enum.PartType.Cylinder, Vector3.new(0.12, rule.Radius * 2, rule.Radius * 2), color, Enum.Material.Neon, 0.65)
@@ -6008,8 +6477,9 @@ end
 local DROPS, AREA, TALL = 140, 70, 60
 local drops = {}
 
-local function stepRain(active, now)
-	if not active then
+-- `strength` de 0 a 1: cuántas gotas caen.
+local function stepRain(strength, now)
+	if strength <= 0 then
 		for _, drop in drops do
 			drop.part:Destroy()
 		end
@@ -6033,6 +6503,9 @@ local function stepRain(active, now)
 		local x = eye.X + (drop.x - eye.X) % AREA - AREA / 2
 		local z = eye.Z + (drop.z - eye.Z) % AREA - AREA / 2
 		local y = eye.Y - TALL / 2 + (drop.y - now * 95) % TALL
+		if i > strength * DROPS then
+			y += 5000 -- todavía no toca
+		end
 		parts[i], frames[i] = drop.part, CFrame.new(x, y, z)
 	end
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
@@ -6043,7 +6516,8 @@ end
 local RINGS, DUST = 16, 36
 local funnel, center = nil, nil
 
-local function stepTornado(source, now, dt)
+-- El tamaño y el tirón crecen con `strength`.
+local function stepTornado(source, strength, now, dt)
 	if not source then
 		if funnel then
 			for _, object in funnel do
@@ -6067,25 +6541,29 @@ local function stepTornado(source, now, dt)
 		end
 	end
 	center = center:Lerp(source.Position, math.min(dt * 8, 1))
+	local grow = 0.15 + 0.85 * strength
 	local parts, frames = {}, {}
 	for i, object in funnel do
 		if i <= RINGS then
 			-- El embudo se retuerce más cuanto más alto
 			local sway = i / RINGS * 6
 			local offset = Vector3.new(math.sin(now * 2.2 + i * 0.45) * sway, i * 4.2 - 2, math.cos(now * 1.9 + i * 0.45) * sway)
-			frames[i] = CFrame.new(center + offset) * FLAT
+			frames[i] = CFrame.new(center + offset * grow) * FLAT
+			local width = (7 + (i / RINGS) ^ 1.6 * 48) * grow
+			object.Size = Vector3.new(4.6 * grow, width, width)
+			object.Transparency = 1 - 0.5 * math.min(strength * 2, 1)
 		else
 			local n = i - RINGS
 			local height = (n * 7.3 + now * 9) % 62
 			local reach = 6 + (height / 62) ^ 1.4 * 26
 			local angle = now * 4.5 + n * 2.4
-			frames[i] = CFrame.new(center + Vector3.new(math.cos(angle) * reach, height, math.sin(angle) * reach)) * CFrame.Angles(angle, n, 0)
+			frames[i] = CFrame.new(center + Vector3.new(math.cos(angle) * reach, height, math.sin(angle) * reach) * grow) * CFrame.Angles(angle, n, 0)
 		end
 		parts[i] = object
 	end
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 
-	-- Arrastra a tu personaje, más cuanto más cerca. Corriendo se puede escapar.
+	-- Arrastra a tu personaje, más cuanto más cerca. De cerca, solo se escapa corriendo.
 	local rule = Climate.Tornado
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -6094,7 +6572,7 @@ local function stepTornado(source, now, dt)
 		local position = root.Position
 		local way = Vector3.new(center.X - position.X, 0, center.Z - position.Z)
 		if way.Magnitude < rule.Pull and way.Magnitude > 1 and not Climate.isSafe(position.X, position.Z, Config.Map.Bases, Config.Map.BaseHalfSize, 0) then
-			root.CFrame += way.Unit * rule.PullSpeed * (1 - way.Magnitude / rule.Pull) * dt
+			root.CFrame += way.Unit * rule.PullSpeed * strength * (1 - way.Magnitude / rule.Pull) * dt
 		end
 	end
 end
@@ -6102,24 +6580,31 @@ end
 ---------------------------------------------------------------- Cielo y cartel
 
 local sky = nil
-local shownKind = ""
+local shownSky = 0
 
-local function setSky(kind)
+-- `level` de 0 (despejado) a 1 (todo el evento).
+local function setSky(kind, level)
 	if not sky then
 		sky = { Brightness = Lighting.Brightness, OutdoorAmbient = Lighting.OutdoorAmbient, FogColor = Lighting.FogColor, FogEnd = Lighting.FogEnd }
 	end
-	local info = Climate.Kinds[kind]
-	local goal = sky
-	if info then
-		local tint = if kind == "Meteoritos" then Color3.fromRGB(150, 80, 60) else Color3.fromRGB(105, 118, 140)
-		goal = {
-			Brightness = sky.Brightness * (1 - info.Dark * 0.6),
-			OutdoorAmbient = sky.OutdoorAmbient:Lerp(tint, info.Dark * 0.7),
-			FogColor = tint,
-			FogEnd = 900 - info.Dark * 400,
-		}
+	if level == shownSky then
+		return
 	end
-	TweenService:Create(Lighting, TweenInfo.new(4), goal):Play()
+	shownSky = level
+	local info = Climate.Kinds[kind]
+	if level <= 0 or not info then
+		for key, value in sky do
+			Lighting[key] = value
+		end
+		return
+	end
+	local dark = info.Dark * level
+	local tint = if kind == "Meteoritos" then Color3.fromRGB(150, 80, 60) else Color3.fromRGB(105, 118, 140)
+	Lighting.Brightness = sky.Brightness * (1 - dark * 0.6)
+	Lighting.OutdoorAmbient = sky.OutdoorAmbient:Lerp(tint, dark * 0.7)
+	Lighting.FogColor = tint
+	-- La niebla se acerca desde muy lejos: cada mitad del camino se nota igual.
+	Lighting.FogEnd = 30000 * ((900 - info.Dark * 400) / 30000) ^ level
 end
 
 function Weather.start(gui)
@@ -6142,9 +6627,17 @@ function Weather.step(dt)
 	local now = workspace:GetServerTimeNow()
 	local info = Climate.Kinds[kind]
 	local active = info ~= nil and now >= (workspace:GetAttribute("WeatherStart") or 0)
-	if kind ~= shownKind then
-		shownKind = kind
-		setSky(kind)
+	local strength = 0
+	if info then
+		local startAt, endAt = workspace:GetAttribute("WeatherStart"), workspace:GetAttribute("WeatherEnd")
+		local fade = Config.Weather.Fade
+		strength = Climate.strength(now, startAt, endAt, fade)
+		-- El cielo empieza a oscurecerse ya en el aviso.
+		local warning = Config.Weather.Warning
+		local dusk = (now - startAt + warning) / (warning + fade)
+		setSky(kind, math.clamp(math.min(dusk, (endAt - now) / fade), 0, 1))
+	elseif shownSky > 0 then
+		setSky(kind, 0)
 	end
 	banner.Visible = info ~= nil
 	if info then
@@ -6154,9 +6647,9 @@ function Weather.step(dt)
 		bannerText.TextColor3 = Color3.fromHex(info.Color)
 		bannerTip.Text = info.Tip
 	end
-	stepRain(active and (kind == "Lluvia" or kind == "Tormenta" or kind == "Huracan"), now)
+	stepRain(if kind == "Lluvia" or kind == "Tormenta" or kind == "Huracan" then strength else 0, now)
 	stepStrikes(now)
-	stepTornado(workspace:FindFirstChild("Huracan"), now, dt)
+	stepTornado(workspace:FindFirstChild("Huracan"), strength, now, dt)
 end
 
 return Weather
@@ -6166,7 +6659,7 @@ return Weather
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="65">
+  <Item class="Workspace" referent="70">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

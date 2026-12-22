@@ -20,6 +20,7 @@
         "Rebirth": { "$className": "RemoteEvent" },
         "BatHit": { "$className": "RemoteEvent" },
         "EquipAura": { "$className": "RemoteEvent" },
+        "BuyShop": { "$className": "RemoteEvent" },
         "BuyPass": { "$className": "RemoteEvent" },
         "Strike": { "$className": "RemoteEvent" },
         "Boom": { "$className": "RemoteEvent" },

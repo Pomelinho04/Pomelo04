@@ -16,7 +16,6 @@ Necesitas un ordenador con Roblox Studio.
 |---|---|---|---|
 | Capturar, robar o vender | Mantener E | Mantener el botón | Mantener X |
 | Calmar al monstruo | Pulsar la letra que salga: Q, E o Z | Tocar la letra | Cruceta: izquierda Q, derecha E, abajo Z |
-| Marcar favorito | Mantener F | Mantener el botón | Mantener Y |
 | Correr, también cargando | Mantener Shift | Botón «Correr» | L3 |
 | Bate | 1 y clic | Tocar el bate y la pantalla | Equipar y R2 |
 | Cambiar de bate o aura | B o botón «Skins» | Botón «Skins» | — |
@@ -29,9 +28,29 @@ Las mejoras son **placas en el suelo de tu base**: písalas para usarlas. Brilla
 - **Hueco** (verde): sitio para otro monstruo. Con los 12 de abajo completos, cada compra añade un trozo del piso 2 y luego del 3, hasta 28.
 - **Velocidad** (turquesa): 10 niveles. Cada compra suma 1 a tu velocidad, de 16 a 26. También corres y cargas más rápido.
 - **Cerrojo** (naranja): cierra la base 60 s y tarda 120 s en recargar. **Quien esté dentro y no sea el dueño muere**; si llevaba un monstruo, este vuelve a su sitio.
-- **Renacer** (morada): +50 % de ingresos para siempre y un premio único. Pide confirmación, porque empiezas de cero: solo conservas el pase, los bates y las auras. Cada renacer cuesta un 50 % más que el anterior.
+- **Renacer** (morada): +50 % de ingresos para siempre y un premio único. Pide confirmación, porque empiezas de cero: solo conservas el pase, el índice, los bates y las auras. Cada renacer cuesta un 50 % más que el anterior.
 
-El **favorito** ⭐ no se puede robar, pero sí se pierde al renacer. Empiezas con uno; ganas otro en los renaceres 3 y 6.
+## Dorados e índice
+
+En cualquier red, **1 de cada 150** monstruos salvajes sale dorado. Da **5 veces más** monedas, se avisa a todo el servidor y se puede robar. Los dorados salen por igual entre las especies de la zona.
+
+El **índice** guarda los que has tenido alguna vez, también los robados, y no se pierde al renacer:
+
+- Los 7 normales: **Espada del rey dragón**, el único bate «Único legendario».
+- Los 7 dorados: **Aura dorada**.
+
+## Tienda con Robux
+
+| Artículo | Precio | Tipo en Roblox | Dónde va su número en `Config > Shop` |
+|---|---|---|---|
+| 10.000 monedas | 25 | Producto para desarrolladores | `Packs[1].ProductId` |
+| 75.000 monedas | 99 | Producto para desarrolladores | `Packs[2].ProductId` |
+| 500.000 monedas | 299 | Producto para desarrolladores | `Packs[3].ProductId` |
+| Ingresos ×2 para siempre | 149 | Pase | `Double.GamePassId` |
+
+Con el número a 0 no se vende; en Studio se entrega gratis para probar. Las monedas se confirman a Roblox solo cuando la partida está guardada, así que no se pierden ni se dan dos veces.
+
+Con monedas se abren cajas al azar. Por eso cada caja enseña sus probabilidades, y las monedas y los ingresos ×2 no se venden a las cuentas donde Roblox restringe los premios al azar de pago.
 
 Al cargar, equivocarse de letra o dejar pasar el segundo sube la Furia. Si llega al 100 %, el monstruo explota, te lanza hacia atrás (no te mata) y vuelve a su sitio.
 
@@ -51,14 +70,14 @@ Salen 13 bates distintos. Si sale uno repetido, vuelve el 25 % del precio. Todos
 
 ## Eventos climáticos
 
-Empieza uno cada 5 minutos, con 10 segundos de aviso. Nunca hay dos a la vez ni se repite el anterior. **Tu base y las demás son refugio.**
+Empieza uno cada 5 minutos, con 10 segundos de aviso. Nunca hay dos a la vez ni se repite el anterior. El tiempo que falta sale encima de las monedas. Llegan y se van poco a poco, en unos 12 segundos. **Tu base y las demás son refugio.**
 
 | Evento | Dura | Peligro |
 |---|---|---|
 | Lluvia | 60 s | Ninguno |
 | Tormenta eléctrica | 45 s | Los rayos matan dentro del círculo marcado en el suelo |
 | Lluvia de meteoritos | 45 s | Matan dentro del círculo, que es más grande |
-| Huracán | 50 s | Te arrastra hacia él y mata si lo tocas |
+| Huracán | 50 s | Te arrastra desde 65 studs. De cerca solo se escapa corriendo; tocarlo mata |
 
 El tiempo entre eventos está en `Config > Weather`; todo lo demás, en `Climate`.
 
@@ -82,7 +101,7 @@ Al darle a comprar en Studio sin configurar nada, se activa gratis para probarlo
 3. Copia su número de identificación.
 4. En Studio, abre `ReplicatedStorage > Shared > Config` y cambia `GamePassId = 0` por ese número. Vuelve a publicar.
 
-Los premios se editan en `Prizes`. No pongas monedas ni cajas en el lado premium: las cajas son al azar, y Roblox tiene reglas especiales para los premios al azar que se pagan con Robux, también si se pagan con monedas compradas.
+Los premios se editan en `Prizes`. No pongas monedas ni cajas en el lado premium: a diferencia de la tienda, el pase no comprueba si la cuenta puede comprar premios al azar.
 
 ## Protección contra robos
 
@@ -101,7 +120,7 @@ Al abrir el archivo sin publicar, el juego funciona **sin guardar** y lo avisa a
 2. En la configuración del juego, apartado de seguridad, activa el acceso de Studio a los servicios de API.
 3. Limita el servidor a **6 jugadores**: hay 6 bases, y las que no tienen dueño son de práctica. Un séptimo solo puede mirar.
 
-Se guarda cada minuto, al salir, tras cada robo entre jugadores y al comprar, marcar favorito o renacer. Studio usa los mismos datos que el juego publicado: para empezar de cero, cambia `StoreName` en `Config`.
+Se guarda cada minuto, al salir, tras cada robo entre jugadores y al comprar o renacer. Studio usa los mismos datos que el juego publicado: para empezar de cero, cambia `StoreName` en `Config`.
 
 Si una partida no carga, el juego expulsa al jugador con un aviso en vez de dejarle jugar, para no pisar sus datos. Tras caerse un servidor, puede tardar hasta 3 minutos en dejarle volver.
 
@@ -118,7 +137,7 @@ Todos los números están en `ReplicatedStorage > Shared > Config`. Lo primero q
 
 ## Qué no incluye todavía
 
-Ingresos sin conexión, trampas, Luna Roja, temporadas del pase, tienda y sonido.
+Ingresos sin conexión, trampas, Luna Roja, temporadas del pase y sonido.
 
 ## Para programar
 

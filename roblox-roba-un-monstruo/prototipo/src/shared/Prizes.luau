@@ -1,7 +1,7 @@
 --!strict
 -- Premios de renacer y del pase. Cada premio es una de estas tablas: { Coins = n }, { Bat = id } o { Aura = id }.
--- El lado de pago NO debe dar monedas ni cajas: con las monedas se compran cajas al azar,
--- y Roblox limita los premios al azar que se pagan con Robux.
+-- El lado de pago del pase solo da premios fijos: con monedas se compran cajas al azar,
+-- y Roblox limita los premios al azar de pago (la tienda lo comprueba; el pase, no).
 
 export type Prize = { Coins: number?, Bat: string?, Aura: string? }
 local Prizes = {}
@@ -22,6 +22,9 @@ Prizes.Pass = {
 	{ Free = { Coins = 75000 }, Paid = { Aura = "Cosmos" } },
 	{ Free = { Bat = "Sarten" }, Paid = { Bat = "Dragon" } },
 } :: { { Free: Prize, Paid: Prize } }
+
+-- Por tener alguna vez los siete monstruos normales, y los siete dorados.
+Prizes.Index = { Normal = { Bat = "ReyDragon" } :: Prize, Golden = { Aura = "Dorada" } :: Prize }
 
 -- Nivel del pase, y experiencia ganada y necesaria dentro del nivel siguiente.
 -- `step` es Config.Pass.XpStep.

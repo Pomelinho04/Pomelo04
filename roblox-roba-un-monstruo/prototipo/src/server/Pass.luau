@@ -51,23 +51,25 @@ function Pass.onDelivered(player, rarity, fromPlayer)
 	Pass.addXp(player, xp.Capture + (tier - 1) * xp.PerRarity + (if fromPlayer then xp.Steal else 0))
 end
 
--- Pregunta a Roblox si ya lo compró. Puede tardar.
-function Pass.setup(player)
-	deliver(player)
-	if Config.Pass.GamePassId == 0 then
-		return
-	end
+-- Pregunta a Roblox si el jugador tiene un pase de juego. Puede tardar.
+function Pass.owns(player, id)
 	for attempt = 1, 4 do
 		local ok, owned = pcall(function()
-			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, Config.Pass.GamePassId)
+			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, id)
 		end)
 		if ok then
-			if owned and player.Parent then
-				unlock(player)
-			end
-			return
+			return owned
 		end
 		task.wait(attempt * 5)
+	end
+	return false
+end
+
+function Pass.setup(player)
+	deliver(player)
+	local id = Config.Pass.GamePassId
+	if id ~= 0 and Pass.owns(player, id) and player.Parent then
+		unlock(player)
 	end
 end
 

@@ -18,7 +18,12 @@ Climate.Strikes = {
 	Tormenta = { Every = 1.5, Warn = 1.6, Radius = 6, Near = 12, Text = "⚡ Te ha caído un rayo" },
 	Meteoritos = { Every = 0.9, Warn = 2.2, Radius = 8, Near = 16, Text = "☄️ Te ha aplastado un meteorito" },
 }
-Climate.Tornado = { Speed = 13, Kill = 8, Pull = 48, PullSpeed = 13, BaseGap = 50, Text = "🌪️ Te ha tragado el huracán" }
+Climate.Tornado = { Speed = 13, Kill = 8, Pull = 65, PullSpeed = 24, BaseGap = 50, Text = "🌪️ Te ha tragado el huracán" }
+
+-- Fuerza de 0 a 1: crece durante `fade` segundos y mengua antes del final.
+function Climate.strength(now: number, startAt: number, endAt: number, fade: number): number
+	return math.clamp(math.min(now - startAt, endAt - now) / fade, 0, 1)
+end
 
 -- Las bases, con su entrada y sus cajas, son refugio.
 function Climate.isSafe(x: number, z: number, bases: { { number } }, half: number, margin: number): boolean

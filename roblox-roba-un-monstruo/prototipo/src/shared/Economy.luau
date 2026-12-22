@@ -15,10 +15,11 @@ export type Data = {
 	PassXp: number,
 	PassFree: number, -- niveles ya entregados
 	PassPaid: number,
-	Monsters: { string }, -- un texto por hueco posible; "" es vacío
-	Favorites: { number }, -- huecos favoritos, del más antiguo al más nuevo
+	Monsters: { string }, -- uno por hueco posible: "Raro", "Raro*" si es dorado, "" si está vacío
+	Index: { string }, -- los que ha tenido alguna vez, escritos igual
+	Receipts: { string }, -- últimas compras con Robux ya entregadas
 }
-export type RebirthRules = { BaseCost: number, CostGrowth: number, IncomeBonus: number, ExtraFavoriteAt: { number } }
+export type RebirthRules = { BaseCost: number, CostGrowth: number, IncomeBonus: number }
 export type UpgradeRule = { Max: number, BaseCost: number, Growth: number, Step: number }
 export type Limits = {
 	StartSlots: number,
@@ -45,14 +46,33 @@ function Economy.multiplier(rules: RebirthRules, rebirths: number): number
 	return 1 + rules.IncomeBonus * rebirths
 end
 
-function Economy.favoriteLimit(rules: RebirthRules, rebirths: number): number
-	local limit = 1
-	for _, needed in rules.ExtraFavoriteAt do
-		if rebirths >= needed then
-			limit += 1
+-- Cómo se guarda un monstruo: "Raro", o "Raro*" si es dorado.
+function Economy.entry(rarity: string, golden: boolean): string
+	return if golden then rarity .. "*" else rarity
+end
+
+function Economy.parse(entry: string): (string, boolean)
+	local golden = string.sub(entry, -1) == "*"
+	return if golden then string.sub(entry, 1, -2) else entry, golden
+end
+
+function Economy.monsterIncome(config: any, rarity: string, golden: boolean): number
+	return config.Rarities[rarity].Income * (if golden then config.Golden.Income else 1)
+end
+
+function Economy.monsterName(config: any, rarity: string, golden: boolean): string
+	return config.Rarities[rarity].Monster .. (if golden then " dorado" else "")
+end
+
+-- Los dorados salen por igual entre los monstruos de la zona: si no, el secreto sería casi imposible.
+function Economy.pickGolden(order: { string }, weights: { number }, roll: number): string
+	local options = {}
+	for i, weight in weights do
+		if weight > 0 then
+			table.insert(options, order[i])
 		end
 	end
-	return limit
+	return options[math.floor(roll * #options) + 1]
 end
 
 -- Elige una rareza según los pesos de la zona. `roll` va de 0 a 1 (sin incluir el 1).
@@ -73,7 +93,7 @@ end
 
 -- Convierte lo que venga del almacén en una partida válida.
 -- Sirve también para partidas antiguas, sin huecos ni renaceres.
-function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean): Data
+function Economy.sanitize(raw: any, limits: Limits, isMonster: (any) -> boolean): Data
 	local source = if type(raw) == "table" then raw else {}
 	local function whole(value: any, low: number, high: number): number
 		if type(value) ~= "number" or value ~= value then
@@ -85,18 +105,23 @@ function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean):
 	local monsters = {}
 	local slots = whole(source.Slots, limits.StartSlots, limits.MaxSlots)
 	for slot = 1, limits.MaxSlots do
-		monsters[slot] = if isRarity(saved[slot]) then saved[slot] else ""
+		monsters[slot] = if isMonster(saved[slot]) then saved[slot] else ""
 		if monsters[slot] ~= "" then
 			slots = math.max(slots, slot) -- nunca se pierde un monstruo por falta de hueco
 		end
 	end
 
 	local rebirths = whole(source.Rebirths, 0, 1000)
-	local favorites: { number } = {}
-	for _, slot in (if type(source.Favorites) == "table" then source.Favorites else {}) :: { any } do
-		local valid = type(slot) == "number" and monsters[slot] ~= nil and monsters[slot] ~= ""
-		if valid and not table.find(favorites, slot) and #favorites < Economy.favoriteLimit(limits.Rebirth, rebirths) then
-			table.insert(favorites, slot)
+	local index: { string } = {}
+	for _, entry in (if type(source.Index) == "table" then source.Index else {}) :: { any } do
+		if isMonster(entry) and not table.find(index, entry) then
+			table.insert(index, entry)
+		end
+	end
+	local receipts: { string } = {}
+	for _, id in (if type(source.Receipts) == "table" then source.Receipts else {}) :: { any } do
+		if type(id) == "string" then
+			table.insert(receipts, id)
 		end
 	end
 	local function owned(list: { string }, saved: any, known: { [string]: any }): { string }
@@ -123,7 +148,8 @@ function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean):
 		PassFree = whole(source.PassFree, 0, limits.MaxPass),
 		PassPaid = whole(source.PassPaid, 0, limits.MaxPass),
 		Monsters = monsters,
-		Favorites = favorites,
+		Index = index,
+		Receipts = receipts,
 	}
 end
 

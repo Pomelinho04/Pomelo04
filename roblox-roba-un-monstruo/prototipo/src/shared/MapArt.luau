@@ -13,6 +13,7 @@ type Piece = {
 	solid: boolean?,
 	light: number?,
 	shadow: boolean?,
+	tag: string?,
 }
 type Zone = { Centers: { { number } }, Radius: number, Nests: number }
 
@@ -77,7 +78,7 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 	local function add(k: string, s: { number }, p: { number }, c: string, m: string?, extra: any?)
 		local e = extra or {}
 		-- Todo choca salvo lo que se marque con solid = false (suelo, flores, humo).
-		table.insert(list, { k = k, s = s, p = p, c = c, m = m, r = e.r, t = e.t, solid = e.solid ~= false, light = e.light, shadow = e.shadow })
+		table.insert(list, { k = k, s = s, p = p, c = c, m = m, r = e.r, t = e.t, solid = e.solid ~= false, light = e.light, shadow = e.shadow, tag = e.tag })
 	end
 
 	---------------------------------------------------------------- Sitio libre
@@ -172,6 +173,20 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 		local s = rnd(0.8, 1.3)
 		add("ball", { 3.4 * s, 2.4 * s, 3 * s }, { x, 0.8 * s, z }, color)
 		add("ball", { 2.3 * s, 1.9 * s, 2.3 * s }, { x + 1.4 * s, 0.6 * s, z + 0.5 }, color)
+	end
+	-- La punta de una esfera enorme: así se puede subir andando
+	local function hill(x: number, z: number, wide: number, high: number)
+		local ball = (wide * wide + high * high) / high
+		add("ball", { ball, ball, ball }, { x, high - ball / 2, z }, pick({ "#69B556", "#5AA54B", "#74BF5E" }), "Grass", { shadow = false, tag = "Colina" })
+	end
+	local function puddle(x: number, z: number, size: number)
+		for i = 0, 2 do
+			local a = i * 2.1 + x
+			local d = if i == 0 then 0 else size * 0.34
+			local w = size * (if i == 0 then 1.15 else rnd(0.6, 0.85))
+			add("cyl", { w + 1, 0.1, w + 1 }, { x + math.cos(a) * d, 0.05 + i * 0.004, z + math.sin(a) * d }, "#8A7350", "Ground", { shadow = false, solid = false })
+			add("cyl", { w, 0.1, w }, { x + math.cos(a) * d, 0.1 + i * 0.004, z + math.sin(a) * d }, "#5FB4E8", "Glass", { t = 0.1, shadow = false, solid = false })
+		end
 	end
 	local function mushroom(x: number, z: number, cap: string, glow: boolean)
 		local h, w = rnd(1.8, 4.5), rnd(2.2, 4)
@@ -360,6 +375,11 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 			end
 		end
 	end
+	-- Primero lo grande, para que quede sitio
+	for _, size in { 24, 18, 13 } do
+		fill(12, size, function(x, z) hill(x, z, size, size * rnd(0.26, 0.36)) end)
+	end
+	fill(24, 6, function(x, z) puddle(x, z, rnd(6, 10)) end)
 	fill(115, 5.5, function(x, z) tree(x, z, { "#5DBB55", "#4CA84A", "#74CB62", "#8AD15A" }) end)
 	fill(85, 4.8, function(x, z) pine(x, z, pick({ "#2F8F5B", "#3AA067", "#277A4E" })) end)
 	fill(28, 4, function(x, z) rock(x, z, rnd(2, 4.5), "#9A9AA3") end)
@@ -376,10 +396,7 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 			clear = clear and math.sqrt((hx - cone[1]) ^ 2 + (hz - cone[2]) ^ 2) > 75
 		end
 		if clear then
-			-- La punta de una esfera enorme: así se puede subir andando
-			local wide, high = rnd(36, 48), rnd(9, 15)
-			local ball = (wide * wide + high * high) / high
-			add("ball", { ball, ball, ball }, { hx, high - ball / 2, hz }, pick({ "#69B556", "#5AA54B" }), "Grass", { shadow = false })
+			hill(hx, hz, rnd(36, 48), rnd(9, 15))
 		end
 	end
 	return list

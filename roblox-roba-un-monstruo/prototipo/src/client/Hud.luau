@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Auras = require(Shared:WaitForChild("Auras"))
 local Bats = require(Shared:WaitForChild("Bats"))
+local Climate = require(Shared:WaitForChild("Climate"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Prizes = require(Shared:WaitForChild("Prizes"))
@@ -14,13 +15,18 @@ local Hud = {}
 local refresh = nil
 local shownCoins = 0
 local coinsText = nil
+local eventText, eventEdge = nil, nil
 
 local function count(list)
 	return if list and list ~= "" then #string.split(list, ",") else 0
 end
 
-function Hud.start(gui, onCollection, onPass)
+function Hud.start(gui, open)
 	local left = Enum.TextXAlignment.Left
+	-- Cuánto falta para el siguiente evento
+	local eventFrame = Ui.frame({ Position = UDim2.new(0, 12, 0.16, -34), Size = UDim2.fromOffset(212, 28), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 9, gui)
+	eventEdge = Ui.stroke(eventFrame, Ui.SOFT, 2)
+	eventText = Ui.text({ Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 1, -8) }, 15, eventFrame)
 	local card = Ui.frame({ Position = UDim2.new(0, 12, 0.16, 0), Size = UDim2.fromOffset(212, 96), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 14, gui)
 	Ui.stroke(card, Ui.GOLD, 2)
 	-- Moneda dibujada
@@ -32,16 +38,18 @@ function Hud.start(gui, onCollection, onPass)
 	local goal = Ui.text({ Position = UDim2.fromOffset(12, 57), Size = UDim2.new(1, -24, 0, 15), TextXAlignment = left, TextColor3 = Ui.MUTED }, 13, card)
 	local setGoal = Ui.bar({ Position = UDim2.fromOffset(12, 77), Size = UDim2.new(1, -24, 0, 9) }, Ui.GOLD, card)
 
-	local function tile(x, icon, name, color, action)
-		local button = Ui.button({ Position = UDim2.new(0, x, 0.16, 104), Size = UDim2.fromOffset(102, 52), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 12, 18, gui)
+	local function tile(x, y, icon, name, color, action)
+		local button = Ui.button({ Position = UDim2.new(0, x, 0.16, y), Size = UDim2.fromOffset(102, 52), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 12, 18, gui)
 		Ui.stroke(button, color, 2)
 		Ui.text({ Position = UDim2.fromOffset(6, 9), Size = UDim2.fromOffset(32, 34), Text = icon }, 28, button)
 		Ui.text({ Position = UDim2.fromOffset(40, 7), Size = UDim2.new(1, -44, 0, 20), TextXAlignment = left, Text = name }, 15, button)
 		button.Activated:Connect(action)
 		return Ui.text({ Position = UDim2.fromOffset(40, 27), Size = UDim2.new(1, -44, 0, 16), TextXAlignment = left, TextColor3 = Ui.MUTED }, 13, button)
 	end
-	local collection = tile(12, "🏏", "Skins", Color3.fromRGB(92, 200, 255), onCollection)
-	local pass = tile(122, "🎟️", "Pase", Ui.PURPLE, onPass)
+	local collection = tile(12, 104, "🏏", "Skins", Color3.fromRGB(92, 200, 255), open.Skins)
+	local pass = tile(122, 104, "🎟️", "Pase", Ui.PURPLE, open.Pass)
+	tile(12, 164, "🛒", "Tienda", Ui.GREEN, open.Shop).Text = "Robux"
+	local index = tile(122, 164, "📖", "Índice", Color3.fromRGB(255, 140, 80), open.Index)
 
 	refresh = function()
 		local coins = player:GetAttribute("Coins")
@@ -57,16 +65,37 @@ function Hud.start(gui, onCollection, onPass)
 			.. (if coins >= cost then ": ¡ya puedes!" else ": " .. Economy.format(coins) .. " / " .. Economy.format(cost))
 		setGoal(coins / cost)
 		collection.Text = count(player:GetAttribute("Bats")) + count(player:GetAttribute("Auras")) .. " / " .. #Bats.Order + #Auras.Order
+		index.Text = count(player:GetAttribute("Index")) .. " / " .. #Config.RarityOrder * 2
 		pass.Text = "Nivel " .. (Prizes.level(player:GetAttribute("PassXp") or 0, Config.Pass.XpStep))
 	end
-	for _, name in { "Coins", "Income", "Net", "Rebirths", "Bats", "Auras", "PassXp" } do
+	for _, name in { "Coins", "Income", "Net", "Rebirths", "Bats", "Auras", "Index", "PassXp" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()
 end
 
+local function stepEvent()
+	local now = workspace:GetServerTimeNow()
+	local info = Climate.Kinds[workspace:GetAttribute("Weather") or ""]
+	local startAt = workspace:GetAttribute(if info then "WeatherStart" else "WeatherNext")
+	if not eventText or not startAt then
+		return
+	end
+	local left = math.max(math.ceil(startAt - now), 0)
+	local text = "⏳ Próximo evento: " .. string.format("%d:%02d", left // 60, left % 60)
+	if info then
+		text = info.Icon .. " " .. info.Label
+			.. (if left > 0 then " en " .. left .. " s" else ": " .. math.max(math.ceil(workspace:GetAttribute("WeatherEnd") - now), 0) .. " s")
+	end
+	if eventText.Text ~= text then
+		eventText.Text = text
+		eventEdge.Color = if info then Color3.fromHex(info.Color) else Ui.SOFT
+	end
+end
+
 -- El número sube o baja contando, en vez de saltar.
 function Hud.step(dt)
+	stepEvent()
 	local coins = player:GetAttribute("Coins")
 	if coins and coinsText and coins ~= shownCoins then
 		shownCoins += (coins - shownCoins) * math.min(dt * 10, 1)

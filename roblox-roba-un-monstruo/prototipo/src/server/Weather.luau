@@ -1,5 +1,5 @@
 -- Eventos climáticos: uno cada cierto tiempo, nunca dos a la vez. Aquí se decide a quién alcanzan.
--- El cliente lee los atributos Weather, WeatherStart y WeatherEnd de workspace para dibujarlos.
+-- El cliente lee los atributos Weather, WeatherNext, WeatherStart y WeatherEnd de workspace para dibujarlos.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Climate = require(ReplicatedStorage.Shared.Climate)
@@ -10,6 +10,7 @@ local Weather = {}
 local random = Random.new()
 local startAt = workspace:GetServerTimeNow() + Config.Weather.Every
 local endAt = 0
+workspace:SetAttribute("WeatherNext", startAt)
 local kind = nil -- anunciado o en curso
 local lastKind = nil
 local nextStrike = 0
@@ -63,7 +64,7 @@ local function addStrike(rule, now)
 	Remotes.Strike:FireAllClients(kind, position, now + rule.Warn)
 end
 
-local function moveTornado(dt)
+local function moveTornado(dt, strength)
 	local rule = Climate.Tornado
 	if not tornado then
 		local part = Instance.new("Part")
@@ -94,7 +95,7 @@ local function moveTornado(dt)
 		end
 	end
 	tornado.part.Position = position
-	killAround(position, rule.Kill, 60, rule.Text)
+	killAround(position, rule.Kill * strength, 60, rule.Text)
 end
 
 local function clear()
@@ -138,13 +139,15 @@ function Weather.step(dt)
 	elseif now >= endAt then
 		clear()
 		startAt += Config.Weather.Every
+		workspace:SetAttribute("WeatherNext", startAt)
 		return
 	elseif now < startAt then
 		return
 	end
+	local strength = Climate.strength(now, startAt, endAt, Config.Weather.Fade)
 	local rule = Climate.Strikes[kind]
 	if rule and now >= nextStrike and now + rule.Warn < endAt then
-		nextStrike = now + rule.Every
+		nextStrike = now + rule.Every / math.max(strength, 0.25) -- pocos al principio y al final
 		addStrike(rule, now)
 	end
 	for i = #strikes, 1, -1 do
@@ -155,7 +158,7 @@ function Weather.step(dt)
 		end
 	end
 	if kind == "Huracan" then
-		moveTornado(dt)
+		moveTornado(dt, strength)
 	end
 end
 

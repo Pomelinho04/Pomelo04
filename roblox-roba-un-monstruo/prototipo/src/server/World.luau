@@ -57,6 +57,9 @@ function World.build()
 	for _, piece in MapArt.build(Config.Map.Bases, Config.Map.Zones, Config.Map.Radius) do
 		local object = Shapes.make(piece)
 		object.CFrame = Shapes.offset(piece)
+		if piece.tag then
+			CollectionService:AddTag(object, piece.tag) -- las colinas: el cliente mira su altura
+		end
 		object.Parent = scenery
 	end
 	scenery.Parent = map
@@ -199,7 +202,6 @@ function World.build()
 			folder = map,
 			plates = plates,
 			lockedUntil = 0,
-			favoriteReadyAt = 0,
 			spawnPad = spawnPad,
 			slots = slots,
 			monsters = {},

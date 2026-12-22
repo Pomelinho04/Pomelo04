@@ -13,8 +13,10 @@ local Prizes = require(ReplicatedStorage.Shared:WaitForChild("Prizes"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Hands = require(script.Parent:WaitForChild("Hands"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
+local IndexMenu = require(script.Parent:WaitForChild("IndexMenu"))
 local Looks = require(script.Parent:WaitForChild("Looks"))
 local PassMenu = require(script.Parent:WaitForChild("PassMenu"))
+local ShopMenu = require(script.Parent:WaitForChild("ShopMenu"))
 local Skins = require(script.Parent:WaitForChild("Skins"))
 local Sprint = require(script.Parent:WaitForChild("Sprint"))
 local Swing = require(script.Parent:WaitForChild("Swing"))
@@ -289,7 +291,7 @@ end)
 
 ---------------------------------------------------------------- Monstruos: texto, botón y aspecto
 
-local bars = {} -- [Part] = { frame, fill, star, glow }
+local bars = {} -- [Part] = { frame, fill, glow }
 
 local function myNet()
 	return player:GetAttribute("Net") or 1
@@ -312,22 +314,15 @@ local function refresh(part)
 	end
 	local owner = part:GetAttribute("OwnerId")
 	local home = part:GetAttribute("State") == "Home"
-	local favorite = part:GetAttribute("Favorite") == true
 	prompt.Enabled = home
-	local star = part:FindFirstChild("Favorito")
-	if star then
-		star.Enabled = home and owner == player.UserId
-		star.ActionText = if favorite then "Quitar estrella" else "⭐ Favorito"
-	end
 	local revenge = part:GetAttribute("RevengeFor") == player.UserId
 	if bars[part] then
-		bars[part].star.Visible = favorite
 		bars[part].glow.Enabled = revenge
 	end
 	if owner == player.UserId then
 		prompt.ActionText = "Vender por " .. Economy.format(
 			math.floor(
-				Config.Rarities[part:GetAttribute("Rarity")].Income
+				Economy.monsterIncome(Config, part:GetAttribute("Rarity"), part:GetAttribute("Golden") == true)
 					* Config.SellSeconds
 					* Economy.multiplier(Config.Rebirth, player:GetAttribute("Rebirths") or 0)
 			)
@@ -338,9 +333,7 @@ local function refresh(part)
 		prompt.ActionText = if zone > myNet() then "🔒 Necesitas la red " .. zone else "Capturar"
 		prompt.HoldDuration = Config.HoldWild
 	else
-		if favorite then
-			prompt.ActionText = "⭐ Protegido"
-		elseif revenge then
+		if revenge then
 			prompt.ActionText = "🔥 Recuperar"
 		elseif shieldOf(owner) ~= "" then
 			prompt.ActionText = "🛡 " .. shieldOf(owner)
@@ -358,11 +351,11 @@ local function addMonster(part)
 		return
 	end
 	part:WaitForChild("Accion")
-	part:WaitForChild("Favorito")
 	if bars[part] or part.Parent == nil then
 		return
 	end
-	local info = Config.Rarities[part:GetAttribute("Rarity")]
+	local rarity, golden = part:GetAttribute("Rarity"), part:GetAttribute("Golden") == true
+	local info = Config.Rarities[rarity]
 	local billboard = make("BillboardGui", {
 		Size = UDim2.fromOffset(210, 46),
 		StudsOffset = Vector3.new(0, 3.2, 0),
@@ -373,9 +366,9 @@ local function addMonster(part)
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBlack,
 		TextScaled = true,
-		TextColor3 = Color3.fromHex(info.Color),
+		TextColor3 = Color3.fromHex(if golden then Config.Golden.Color else info.Color),
 		TextStrokeTransparency = 0,
-		Text = info.Monster .. " · " .. info.Label .. " · +" .. Economy.format(info.Income) .. "/s",
+		Text = (if golden then "✨ " else "") .. Economy.monsterName(Config, rarity, golden) .. " · " .. info.Label .. " · +" .. Economy.format(Economy.monsterIncome(Config, rarity, golden)) .. "/s",
 	}, billboard)
 	local frame = make("Frame", {
 		Position = UDim2.fromScale(0, 0.68),
@@ -384,15 +377,6 @@ local function addMonster(part)
 		Visible = false,
 	}, billboard)
 	local fill = make("Frame", { Size = UDim2.fromScale(0, 1), BorderSizePixel = 0 }, frame)
-	local star = make("TextLabel", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.fromOffset(30, 30),
-		BackgroundTransparency = 1,
-		TextScaled = true,
-		Text = "⭐",
-		Visible = false,
-	}, billboard)
 	local model = Looks.add(part)
 	-- Lo que te acaban de robar se ve a través de las paredes.
 	local glow = make("Highlight", {
@@ -401,9 +385,9 @@ local function addMonster(part)
 		DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
 		Enabled = false,
 	}, model)
-	bars[part] = { frame = frame, fill = fill, star = star, glow = glow }
+	bars[part] = { frame = frame, fill = fill, glow = glow }
 
-	for _, name in { "State", "OwnerId", "Favorite", "Zone", "RevengeFor" } do
+	for _, name in { "State", "OwnerId", "Zone", "RevengeFor" } do
 		part:GetAttributeChangedSignal(name):Connect(function()
 			refresh(part)
 		end)
@@ -443,7 +427,7 @@ Remotes.RebirthOffer.OnClientEvent:Connect(function(open)
 		local gift = if prize then Ui.item(if prize.Bat then "Bat" else "Aura", prize.Bat or prize.Aura).Name else "Caja legendaria gratis"
 		confirmText.Text = "🎁 " .. gift .. "\nIngresos "
 			.. Economy.times(Config.Rebirth, rebirths + 1)
-			.. " para siempre.\nPierdes TODO: monstruos (también ⭐), monedas, red, huecos, pisos y mejoras.\nConservas el pase, los bates y las auras."
+			.. " para siempre.\nPierdes TODO: monstruos, monedas, red, huecos, pisos y mejoras.\nConservas el pase, el índice, los bates y las auras."
 	end
 	confirm.Visible = open
 end)
@@ -570,7 +554,12 @@ local shaking = false
 Swing.start()
 Weather.start(gui)
 Sprint.start(gui)
-Hud.start(gui, Skins.start(gui), PassMenu.start(gui))
+Hud.start(gui, {
+	Skins = Skins.start(gui),
+	Pass = PassMenu.start(gui),
+	Shop = ShopMenu.start(gui),
+	Index = IndexMenu.start(gui),
+})
 Remotes.BatHit.OnClientEvent:Connect(Swing.hit)
 RunService.PreSimulation:Connect(Hands.step)
 RunService.RenderStepped:Connect(function(dt)

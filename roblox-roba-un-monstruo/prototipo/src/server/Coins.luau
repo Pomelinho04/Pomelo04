@@ -21,6 +21,7 @@ function Coins.publish(player)
 	player:SetAttribute("Bats", table.concat(data.Bats, ","))
 	player:SetAttribute("Aura", data.Aura)
 	player:SetAttribute("Auras", table.concat(data.Auras, ","))
+	player:SetAttribute("Index", table.concat(data.Index, ","))
 	player:SetAttribute("PassXp", data.PassXp)
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
@@ -89,10 +90,10 @@ function Coins.buySlot(player)
 end
 
 -- Lo que se gana al vender un monstruo.
-function Coins.salePrice(player, rarity)
+function Coins.salePrice(player, monster)
 	local data = Data.get(player)
 	local bonus = Economy.multiplier(Config.Rebirth, if data then data.Rebirths else 0)
-	return math.floor(Config.Rarities[rarity].Income * Config.SellSeconds * bonus)
+	return math.floor(Economy.monsterIncome(Config, monster.rarity, monster.golden) * Config.SellSeconds * bonus)
 end
 
 -- Llamar cada segundo. Un monstruo que está siendo robado no produce.
@@ -104,10 +105,10 @@ function Coins.step()
 			local income = 0
 			for _, monster in base.monsters do
 				if monster.state == "Home" then
-					income += Config.Rarities[monster.rarity].Income
+					income += Economy.monsterIncome(Config, monster.rarity, monster.golden)
 				end
 			end
-			income = math.floor(income * Economy.multiplier(Config.Rebirth, data.Rebirths))
+			income = math.floor(income * Economy.multiplier(Config.Rebirth, data.Rebirths) * (if player:GetAttribute("DoubleCoins") then 2 else 1))
 			player:SetAttribute("Income", income)
 			Coins.add(player, income)
 		end

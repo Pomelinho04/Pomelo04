@@ -1,4 +1,4 @@
--- Renacer: se pierde todo menos el pase, los bates y las auras, a cambio de más ingresos para siempre.
+-- Renacer: se pierde todo menos el pase, el índice, los bates y las auras, a cambio de más ingresos para siempre.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
@@ -34,7 +34,6 @@ function Rebirth.request(player)
 	data.Net = 1
 	data.Slots = Config.StartSlots
 	data.Speed = 0
-	data.Favorites = {}
 	data.Monsters = table.create(#base.slots, "")
 	Bases.refresh(base)
 	Upgrades.apply(player)

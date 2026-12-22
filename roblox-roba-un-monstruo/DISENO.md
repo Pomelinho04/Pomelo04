@@ -56,11 +56,10 @@ Los fallos permitidos salen de `prototipo/tests/furia.luau`: 16 s, reacción de 
 - **Trampas:** hasta 2 en tu base; frenan al ladrón 2 s.
 
 **Para que perder no eche a la gente:**
-- Tu monstruo **favorito** nunca se puede robar. Solo se cambia una vez por minuto, para no hacerlo al ver llegar al ladrón.
 - Tras sufrir un robo, tu base queda protegida 90 s.
 - Máximo 3 monstruos perdidos por sesión.
 - **Quien ataca pierde su protección:** robar a otro jugador quita los 90 s y el límite de 3. Así nadie roba siendo intocable. Vengarse no cuenta como atacar.
-- **Venganza:** durante 5 minutos, recuperar lo tuyo genera la mitad de Furia y se salta las protecciones del ladrón, pero no su cerrojo. Mientras dura, el ladrón no puede marcarlo como favorito. Recuperarlo resta una pérdida y no da venganza al otro.
+- **Venganza:** durante 5 minutos, recuperar lo tuyo genera la mitad de Furia y se salta las protecciones del ladrón, pero no su cerrojo. Recuperarlo resta una pérdida y no da venganza al otro.
 - Desconectado no te roban nada. Si alguien se va a mitad de un robo, el monstruo vuelve a su dueño.
 - Hace falta un hueco libre para robar.
 
@@ -98,7 +97,9 @@ Seis bases en círculo, a 190 studs de sus vecinas. Cada red abre una zona. Prad
 
 Un viaje completo debería durar entre 40 s (Pradera) y 90 s (Abismo).
 
-**Clima, cada 5 minutos:** lluvia (inofensiva), tormenta eléctrica, meteoritos o huracán, de uno en uno y con aviso. Los tres últimos matan fuera de las bases.
+**Clima, cada 5 minutos:** lluvia (inofensiva), tormenta eléctrica, meteoritos o huracán, de uno en uno y con aviso. Crece y mengua poco a poco. Los tres últimos matan fuera de las bases.
+
+**Dorados:** 1 de cada 150 salvajes en todas las redes, con ingresos ×5 y aviso al servidor. El índice premia tener los 7 normales (unas 330 capturas) y los 7 dorados (unas 2.000).
 
 **Evento cada 10 minutos, Luna Roja (pendiente):** durante 90 s aparece un monstruo Legendario o mejor en el centro. Solo hay uno y todo el servidor lo quiere.
 
@@ -114,26 +115,27 @@ Empiezas con 6 huecos y puedes llegar a 28. Precios del 7.º al 12.º: 100, 600,
 
 **Pase de batalla:** 8 niveles, gratis y premium (80 Robux). El premium solo da bates y auras fijos: ni monedas, ni cajas, ni ventajas.
 
+**Tienda:** tres bolsas de monedas (25, 99 y 299 Robux) e ingresos ×2 (149). Se ocultan donde Roblox restringe los premios al azar de pago, porque con monedas se abren cajas.
+
 **Renacer** cuesta 1.000.000 y **un 50 % más** cada vez.
-- Pierdes todo lo demás: monstruos (también favoritos), monedas, red, huecos, pisos y mejoras.
-- Conservas: el pase, los bates y las auras.
+- Pierdes todo lo demás: monstruos, monedas, red, huecos, pisos y mejoras.
+- Conservas: el pase, el índice, los bates y las auras.
 - Ganas: +50 % de ingresos base por renacer (×1,5, ×2, ×2,5...).
 - Cada renacer da un premio único: un bate o un aura hasta el 10, y después una caja legendaria.
-- En los renaceres 3 y 6 ganas otro hueco de favorito.
 
 ### Ritmo medido en el prototipo
 
-Un bot jugó 40 partidas sobre el código real: 70 % de viajes sin fallos en la Furia, siempre el mejor monstruo a la vista y el más valioso como favorito. Medianas de las últimas 16:
+Un bot jugó 40 partidas sobre el código real: 70 % de viajes sin fallos en la Furia y siempre el mejor monstruo a la vista. Medianas de las últimas 12:
 
 | Red 2 | Red 3 | Red 4 | Red 5 | 12 huecos | Primer renacer |
 |---|---|---|---|---|---|
-| min 1 | min 4 | min 8 | min 16 | min 19 | min 26 |
+| min 1 | min 5 | min 9 | min 17 | min 19 | min 26 |
 
-| Renacer | 1 | 2 | 3 | 4 |
-|---|---|---|---|---|
-| Minutos desde el anterior | 26 | 43 | 40 | 45 |
+| Renacer | 1 | 2 | 3 |
+|---|---|---|---|
+| Minutos desde el anterior | 26 | 36 | 36 |
 
-Cada vuelta empieza de cero, con ingresos más altos y un precio mayor. El resultado varía mucho con la suerte (el primero fue de 19 a 50 minutos).
+Cada vuelta empieza de cero, con ingresos más altos y un precio mayor. El resultado varía mucho con la suerte (el primero fue de 20 a 36 minutos).
 
 Las redes subieron de precio porque, con los originales (150, 1.500, 12.000 y 90.000), se llegaba a la red 5 en unos 9 minutos.
 
@@ -168,7 +170,7 @@ Si algún día se añade azar pagado (directamente o con monedas compradas), hab
 
 - **Siempre visible:** monedas, ingresos/s, próximo objetivo y botones de skins y pase. Las mejoras no están en pantalla, sino en las placas de la base.
 - **Al cargar:** solo la barra de Furia, la letra y el camino a casa.
-- **Menús (izquierda):** Tienda, Monstruopedia, Misiones.
+- **Menús (izquierda):** Skins, Pase, Tienda e Índice. Encima de las monedas, el tiempo hasta el siguiente evento.
 - La Furia usa color, icono y vibración, para que no dependa solo del color.
 
 ## 10. Plan técnico (Luau)
@@ -224,7 +226,7 @@ return {
 1. **Prototipo:** 2 bases, cubos como monstruos, captura, Furia y robo. **No seguir hasta que cargar un cubo sea divertido.**
 2. **Bucle completo:** ingresos, redes, huecos, guardado y renacer.
 3. **Contenido:** mapa, 20 monstruos, sonido y tutorial.
-4. **Retención y tienda:** misiones, Monstruopedia, Luna Roja y pases.
+4. **Retención y tienda:** misiones, Luna Roja y temporadas del pase.
 5. **Prueba cerrada** con 20-50 jugadores, ajuste y lanzamiento.
 
 **Fuera de la primera versión:** intercambios, clanes, mascotas y mutaciones.

@@ -16,8 +16,9 @@ Bats.Rarities = {
 	Raro = { Label = "Raro", Color = "#4FA8FF", Trail = 0.18, Particles = 5, Light = 0, Burst = 18, Wave = 0 },
 	Epico = { Label = "Épico", Color = "#C77DFF", Trail = 0.24, Particles = 14, Light = 8, Burst = 32, Wave = 0 },
 	Legendario = { Label = "Legendario", Color = "#FFB52E", Trail = 0.32, Particles = 28, Light = 13, Burst = 55, Wave = 12 },
-	-- No sale en las cajas: solo al renacer o en el pase.
+	-- Estos dos no salen en las cajas: solo al renacer, en el pase o en el índice.
 	Unico = { Label = "Único", Color = "#5CFFE4", Trail = 0.4, Particles = 36, Light = 16, Burst = 75, Wave = 16 },
+	UnicoLegendario = { Label = "Único legendario", Color = "#FFD21F", Trail = 0.55, Particles = 60, Light = 24, Burst = 110, Wave = 26 },
 	Mitico = { Label = "Mítico", Color = "#FF4B8B", Trail = 0.45, Particles = 45, Light = 18, Burst = 90, Wave = 20 },
 } :: { [string]: Rarity }
 
@@ -235,6 +236,20 @@ item("Dragon", "Dragón de neón", "Unico", "#5BFF8A", "#FF4BD8", join(
 		{ k = "ball", s = { 1.3, 0.8, 0.12 }, p = { -0.85, 1.35, 0.1 }, r = { 0, 0, -30 }, c = "#5BFF8A", m = "Neon" } :: Piece,
 	}
 ), "Pase 8 premium")
+item("ReyDragon", "Espada del rey dragón", "UnicoLegendario", "#FFD21F", "#FF4B3A", {
+	{ k = "ball", s = { 0.6, 0.6, 0.6 }, p = { 0, -2, 0 }, c = "#FF3B3B", m = "Neon" },
+	{ k = "cyl", s = { 0.36, 1.2, 0.36 }, p = { 0, -1.35, 0 }, c = "#5A1520", m = "Fabric" },
+	{ k = "ball", s = { 1, 0.8, 0.7 }, p = { 0, -0.55, 0 }, c = "#FFC93C", m = "Metal" }, -- cabeza de dragón en la guarda
+	{ k = "ball", s = { 0.2, 0.24, 0.2 }, p = { 0.24, -0.45, -0.32 }, c = "#FF3B3B", m = "Neon" },
+	{ k = "ball", s = { 0.2, 0.24, 0.2 }, p = { -0.24, -0.45, -0.32 }, c = "#FF3B3B", m = "Neon" },
+	{ k = "ball", s = { 1.5, 0.5, 0.2 }, p = { 0.95, -0.3, 0 }, r = { 0, 0, 28 }, c = "#FFD21F", m = "Metal" }, -- alas
+	{ k = "ball", s = { 1.5, 0.5, 0.2 }, p = { -0.95, -0.3, 0 }, r = { 0, 0, -28 }, c = "#FFD21F", m = "Metal" },
+	{ k = "ball", s = { 1, 0.32, 0.18 }, p = { 0.9, -0.65, 0 }, r = { 0, 0, 5 }, c = "#FF8A2B", m = "Metal" },
+	{ k = "ball", s = { 1, 0.32, 0.18 }, p = { -0.9, -0.65, 0 }, r = { 0, 0, -5 }, c = "#FF8A2B", m = "Metal" },
+	{ k = "block", s = { 0.72, 2.5, 0.16 }, p = { 0, 1, 0 }, c = "#FFE27A", m = "Metal" },
+	{ k = "block", s = { 0.2, 2.6, 0.22 }, p = { 0, 1, 0 }, c = "#FF5A2B", m = "Neon" },
+	{ k = "block", s = { 0.51, 0.51, 0.16 }, p = { 0, 2.25, 0 }, r = { 0, 0, 45 }, c = "#FFE27A", m = "Metal" },
+}, "Índice completo")
 
 -- Weights: % de cada rareza, en el orden de RarityOrder.
 Bats.Crates = {

@@ -60,4 +60,12 @@ function Shapes.make(piece)
 	return part
 end
 
+-- Vuelve dorada una pieza de monstruo, salvo ojos, cejas y detalles blancos o negros.
+function Shapes.gild(part, piece)
+	if piece.tag ~= "eye" and piece.tag ~= "brow" and piece.c ~= "#FFFFFF" and piece.c ~= "#1B1622" then
+		part.Color = part.Color:Lerp(Color3.fromRGB(255, 200, 40), 0.8)
+		part.Reflectance = 0.12
+	end
+end
+
 return Shapes

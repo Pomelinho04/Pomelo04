@@ -7,10 +7,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
+local Remotes = ReplicatedStorage.Remotes
 
 local Monsters = {}
 Monsters.onTriggered = nil -- lo asigna Main: function(player, monster)
-Monsters.onFavorite = nil -- igual
 
 local folder = Instance.new("Folder")
 folder.Name = "Monstruos"
@@ -24,13 +24,15 @@ function Monsters.setState(monster, state)
 	monster.part:SetAttribute("State", state)
 end
 
-function Monsters.create(rarity, position)
+function Monsters.create(rarity, position, golden)
 	nextId += 1
+	golden = golden == true
 	local info = Config.Rarities[rarity]
+	local name = Economy.monsterName(Config, rarity, golden)
 	local size = Config.Map.MonsterSize
 
 	local part = Instance.new("Part")
-	part.Name = info.Monster
+	part.Name = name
 	part.Size = Vector3.new(size, size, size)
 	part.Position = position
 	part.Color = Color3.fromHex(info.Color)
@@ -40,35 +42,24 @@ function Monsters.create(rarity, position)
 	part.CanCollide = false
 	part.Massless = true
 	part:SetAttribute("Rarity", rarity)
+	part:SetAttribute("Golden", golden)
 	part:SetAttribute("Fury", 0)
 	part:SetAttribute("OwnerId", 0) -- 0 = salvaje, -1 = base de práctica
 	part:SetAttribute("CarrierId", 0)
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Accion"
-	prompt.ObjectText = info.Monster
+	prompt.ObjectText = name
 	prompt.ActionText = "Capturar"
 	prompt.HoldDuration = 0.2 -- el tiempo de verdad lo pone cada cliente según sus mejoras
 	prompt.MaxActivationDistance = 9
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = part
 
-	-- Segundo botón, que el cliente solo enseña al dueño.
-	local star = Instance.new("ProximityPrompt")
-	star.Name = "Favorito"
-	star.ObjectText = info.Monster
-	star.ActionText = "Favorito"
-	star.HoldDuration = 0.5
-	star.KeyboardKeyCode = Enum.KeyCode.F
-	star.GamepadKeyCode = Enum.KeyCode.ButtonY
-	star.UIOffset = Vector2.new(0, 80)
-	star.MaxActivationDistance = 9
-	star.RequiresLineOfSight = false
-	star.Parent = part
-
 	local monster = {
 		id = nextId,
 		rarity = rarity,
+		golden = golden,
 		part = part,
 		home = position,
 		base = nil,
@@ -86,12 +77,6 @@ function Monsters.create(rarity, position)
 		end
 	end)
 
-	star.Triggered:Connect(function(player)
-		if Monsters.onFavorite then
-			Monsters.onFavorite(player, monster)
-		end
-	end)
-
 	part.Parent = folder
 	CollectionService:AddTag(part, "Monstruo")
 	return monster
@@ -106,8 +91,13 @@ function Monsters.destroy(monster)
 end
 
 function Monsters.spawnWild(spot)
-	local rarity = Economy.pickRarity(Config.RarityOrder, Config.Nets[spot.zone].Weights, random:NextNumber())
-	local monster = Monsters.create(rarity, spot.position)
+	local net = Config.Nets[spot.zone]
+	local golden = random:NextInteger(1, Config.Golden.Odds) == 1
+	local pick = if golden then Economy.pickGolden else Economy.pickRarity
+	local monster = Monsters.create(pick(Config.RarityOrder, net.Weights, random:NextNumber()), spot.position, golden)
+	if golden then
+		Remotes.Notice:FireAllClients("✨ ¡Ha aparecido un " .. monster.part.Name .. "! Zona: " .. net.Zone, "good")
+	end
 	monster.part:SetAttribute("Zone", spot.zone)
 	monster.spot = spot
 	return monster

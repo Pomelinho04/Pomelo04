@@ -1,6 +1,7 @@
 -- Cargar, Furia, entrega y escape. El servidor decide todo.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local Economy = require(ReplicatedStorage.Shared.Economy)
 local Fury = require(ReplicatedStorage.Shared.Fury)
 local Bases = require(script.Parent.Bases)
 local Coins = require(script.Parent.Coins)
@@ -12,7 +13,7 @@ local Remotes = ReplicatedStorage.Remotes
 
 local Carry = {}
 Carry.onChange = nil -- lo asigna Main: function(player, carrying)
-Carry.onDelivered = nil -- igual: function(player, rareza, robado a otro jugador)
+Carry.onDelivered = nil -- igual: function(player, monster, robado a otro jugador)
 local active = {} -- [Player] = carga en curso
 local stats = { steal = { tries = 0, wins = 0 }, wild = { tries = 0, wins = 0 } }
 local random = Random.new()
@@ -102,9 +103,9 @@ local function deliver(carry)
 	Bases.put(base, slot, carry.monster)
 	Monsters.placeHome(carry.monster)
 
-	Carry.onDelivered(carry.player, carry.monster.rarity, victimOwner ~= nil and not carry.revenge)
+	Carry.onDelivered(carry.player, carry.monster, victimOwner ~= nil and not carry.revenge)
 
-	local name = Config.Rarities[carry.monster.rarity].Monster
+	local name = Economy.monsterName(Config, carry.monster.rarity, carry.monster.golden)
 	Remotes.Notice:FireClient(carry.player, "¡" .. name .. " es tuyo!", "good")
 	if victimOwner then
 		-- Las dos partidas se guardan pronto para que no se pierda ni se duplique.
@@ -134,11 +135,7 @@ function Carry.interact(player, monster)
 		return
 	end
 	if monster.base == base then
-		if Bases.isFavorite(monster) then
-			Remotes.Notice:FireClient(player, "Es tu favorito: quítale la estrella para venderlo", "bad")
-			return
-		end
-		local price = Coins.salePrice(player, monster.rarity)
+		local price = Coins.salePrice(player, monster)
 		Bases.detach(monster)
 		Monsters.destroy(monster)
 		Coins.add(player, price)
@@ -147,10 +144,6 @@ function Carry.interact(player, monster)
 	end
 	if monster.base and Bases.isLocked(monster.base) then
 		Remotes.Notice:FireClient(player, "🔒 La base está cerrada", "bad")
-		return
-	end
-	if Bases.isFavorite(monster) then
-		Remotes.Notice:FireClient(player, "⭐ Es su favorito: no se puede robar", "bad")
 		return
 	end
 	local reason = Protect.blockReason(player, monster)

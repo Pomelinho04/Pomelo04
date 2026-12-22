@@ -28,5 +28,6 @@ aura("Burbujas", { Name = "Aura de burbujas", Source = "Pase 2 premium", Icon = 
 aura("Nieve", { Name = "Aura de nieve", Source = "Pase 4 premium", Icon = "❄️", Color = "#FFFFFF", Color2 = "#9BE8FF", Texture = SPARK, Rate = 26, Size = 0.5, Speed = 5, Rise = -2, Light = 8 })
 aura("Rayos", { Name = "Aura eléctrica", Source = "Pase 6 premium", Icon = "⚡", Color = "#FFE53B", Color2 = "#8B4FE0", Texture = SPARK, Rate = 34, Size = 0.7, Speed = 10, Rise = 0, Light = 14 })
 aura("Cosmos", { Name = "Aura del cosmos", Source = "Pase 7 premium", Icon = "🪐", Color = "#7A5CFF", Color2 = "#FF4BD8", Texture = SMOKE, Rate = 26, Size = 1.8, Speed = 3, Rise = 3, Light = 16 })
+aura("Dorada", { Name = "Aura dorada", Source = "Índice dorado", Icon = "🐲", Color = "#FFD21F", Color2 = "#FFF3B0", Texture = SPARK, Rate = 55, Size = 1.2, Speed = 5, Rise = 5, Light = 22 })
 
 return Auras

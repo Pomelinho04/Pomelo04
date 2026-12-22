@@ -22,19 +22,28 @@ for zone, net in Config.Nets do
 end
 assert(#Config.BotRarities <= Config.StartSlots)
 
-local function isRarity(v) return type(v) == "string" and Config.Rarities[v] ~= nil end
-local function clean(raw) return Economy.sanitize(raw, { StartSlots = 6, MaxSlots = 12, MaxNet = 5, Rebirth = Config.Rebirth, Upgrades = Config.Upgrades, Bats = Bats.Items, DefaultBat = Bats.Default, Auras = Auras.Items, MaxPass = #Prizes.Pass }, isRarity) end
+local function isMonster(v) return type(v) == "string" and Config.Rarities[(Economy.parse(v))] ~= nil end
+local function clean(raw) return Economy.sanitize(raw, { StartSlots = 6, MaxSlots = 12, MaxNet = 5, Rebirth = Config.Rebirth, Upgrades = Config.Upgrades, Bats = Bats.Items, DefaultBat = Bats.Default, Auras = Auras.Items, MaxPass = #Prizes.Pass }, isMonster) end
 local new = clean(nil)
-assert(new.Coins == 0 and new.Net == 1 and #new.Monsters == 12 and new.Slots == 6 and new.Rebirths == 0 and #new.Favorites == 0 and new.Monsters[1] == "")
+assert(new.Coins == 0 and new.Net == 1 and #new.Monsters == 12 and new.Slots == 6 and new.Rebirths == 0 and #new.Index == 0 and new.Monsters[1] == "")
 local bad = clean({ Coins = 0 / 0, Net = 99, Monsters = { "Raro", "NoExiste", 7 } })
 assert(bad.Coins == 0 and bad.Net == 5 and bad.Monsters[1] == "Raro" and bad.Monsters[2] == "" and bad.Monsters[3] == "")
 assert(clean({ Coins = -5, Net = "x" }).Coins == 0)
 
--- Partida antigua (sin huecos ni renaceres) y favoritos manipulados.
+-- Partida antigua (sin huecos ni renaceres).
 local old = clean({ Coins = 70, Net = 3, Monsters = { "Raro", "", "Epico", "", "", "" } })
 assert(old.Coins == 70 and old.Net == 3 and old.Slots == 6 and old.Monsters[3] == "Epico")
-local fav = clean({ Rebirths = 0, Monsters = { "Raro", "", "Epico" }, Favorites = { 2, "x", 99, 3, 3, 1 } })
-assert(#fav.Favorites == 1 and fav.Favorites[1] == 3)
+-- Dorados, índice y compras
+local gold = clean({ Monsters = { "Raro*", "x*", "*" }, Index = { "Raro", "Raro*", "Raro", "x", 3 }, Favorites = { 1 }, Receipts = { "a", 5 } })
+assert(gold.Monsters[1] == "Raro*" and gold.Monsters[2] == "" and gold.Monsters[3] == "" and #gold.Index == 2 and #gold.Receipts == 1)
+assert(Economy.entry("Raro", true) == "Raro*" and select(2, Economy.parse("Raro")) == false)
+assert(Economy.monsterIncome(Config, "Raro", true) == 15 * Config.Golden.Income)
+for _, net in Config.Nets do
+	for i = 0, 99 do
+		local rarity = Economy.pickGolden(Config.RarityOrder, net.Weights, i / 100)
+		assert(net.Weights[table.find(Config.RarityOrder, rarity)] > 0)
+	end
+end
 local list = { "", "", "", "", "", "", "", "", "Mitico" }
 assert(clean({ Slots = 6, Monsters = list }).Slots == 9, "no se pierde un monstruo por falta de hueco")
 
@@ -63,7 +72,7 @@ local function prize(p, source, paid)
 	if id then
 		local item = if p.Bat then Bats.Items[id] else Auras.Items[id]
 		assert(item and not seen[id] and item.Source == source, id .. " " .. source)
-		assert(not p.Bat or item.Rarity == "Unico")
+		assert(not p.Bat or string.sub(item.Rarity, 1, 5) == "Unico")
 		seen[id] = true
 	end
 end
@@ -72,7 +81,9 @@ for i, level in Prizes.Pass do
 	prize(level.Free, "Pase " .. i)
 	prize(level.Paid, "Pase " .. i .. " premium", true)
 end
-for id, item in Bats.Items do assert((item.Rarity == "Unico") == (seen[id] == true), id) end
+prize(Prizes.Index.Normal, "Índice completo")
+prize(Prizes.Index.Golden, "Índice dorado")
+for id, item in Bats.Items do assert((string.sub(item.Rarity, 1, 5) == "Unico") == (seen[id] == true), id) end
 for id in Auras.Items do assert(seen[id], id) end
 local step = Config.Pass.XpStep
 assert(Prizes.level(0, step) == 0 and Prizes.level(step - 1, step) == 0 and Prizes.level(step, step) == 1 and Prizes.level(step * 3, step) == 2 and Prizes.level(1e9, step) == #Prizes.Pass)
@@ -81,7 +92,6 @@ assert(clean({ PassXp = 50, PassFree = 99, Auras = { "Fuego", "Fuego", "x" }, Au
 local R = Config.Rebirth
 assert(Economy.rebirthCost(R, 0) == R.BaseCost and Economy.rebirthCost(R, 1) == 1500000 and Economy.rebirthCost(R, 9) % 1 == 0)
 assert(Economy.multiplier(R, 2) == 2 and Economy.times(R, 1) == "×1,5" and Economy.times(R, 2) == "×2")
-assert(Economy.favoriteLimit(R, 2) == 1 and Economy.favoriteLimit(R, 3) == 2 and Economy.favoriteLimit(R, 9) == 3)
 
 assert(Economy.format(950) == "950" and Economy.format(1500) == "1,5K")
 assert(Economy.format(12000000) == "12M" and Economy.format(999999) == "999,9K")

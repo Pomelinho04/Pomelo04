@@ -23,7 +23,7 @@ local function sync(base)
 		local list = {}
 		for slot in base.slots do
 			local monster = base.monsters[slot]
-			list[slot] = if monster then monster.rarity else ""
+			list[slot] = if monster then Economy.entry(monster.rarity, monster.golden) else ""
 		end
 		data.Monsters = list
 	end
@@ -66,7 +66,7 @@ function Bases.slotCount(base)
 	return if data then data.Slots else Config.StartSlots
 end
 
--- Pone al día lo que se ve de la base: huecos, favoritos, dueño y cerrojo.
+-- Pone al día lo que se ve de la base: huecos, dueño y cerrojo.
 function Bases.refresh(base)
 	local count = Bases.slotCount(base)
 	for slot, pad in base.pads do
@@ -87,50 +87,8 @@ function Bases.refresh(base)
 		wall.Size = Vector3.new(wall.Size.X, height, wall.Size.Z)
 		wall.Position = Vector3.new(wall.Position.X, height / 2, wall.Position.Z)
 	end
-	local data = base.owner and Data.get(base.owner)
-	for slot, monster in base.monsters do
-		monster.part:SetAttribute("Favorite", data ~= nil and table.find(data.Favorites, slot) ~= nil)
-	end
 	base.floor:SetAttribute("OwnerId", ownerId(base))
 	base.floor:SetAttribute("LockedUntil", base.lockedUntil)
-end
-
-function Bases.isFavorite(monster)
-	local owner = monster.base and monster.base.owner
-	local data = owner and Data.get(owner)
-	return data ~= nil and table.find(data.Favorites, monster.slot) ~= nil
-end
-
-function Bases.toggleFavorite(player, monster)
-	local base, data = Bases.of(player), Data.get(player)
-	if not base or not data or monster.base ~= base or monster.state ~= "Home" then
-		return
-	end
-	local now = workspace:GetServerTimeNow()
-	if monster.revengeFor and now < monster.revengeUntil then
-		-- Si no, bastaría con marcarlo para impedir la venganza.
-		Remotes.Notice:FireClient(player, "Recién robado: su dueño aún puede vengarse", "bad")
-		return
-	end
-	if now < base.favoriteReadyAt then
-		local left = math.ceil(base.favoriteReadyAt - now)
-		Remotes.Notice:FireClient(player, "Podrás cambiar de favorito en " .. left .. " s", "bad")
-		return
-	end
-	base.favoriteReadyAt = now + Config.FavoriteCooldown
-
-	local index = table.find(data.Favorites, monster.slot)
-	if index then
-		table.remove(data.Favorites, index)
-	else
-		table.insert(data.Favorites, monster.slot)
-		if #data.Favorites > Economy.favoriteLimit(Config.Rebirth, data.Rebirths) then
-			table.remove(data.Favorites, 1) -- sale el más antiguo
-		end
-		Remotes.Notice:FireClient(player, "⭐ Protegido: nadie puede robarlo", "good")
-	end
-	Bases.refresh(base)
-	Data.saveSoon(player)
 end
 
 function Bases.isLocked(base)
@@ -157,7 +115,6 @@ end
 
 local function resetTimers(base)
 	base.lockedUntil = 0
-	base.favoriteReadyAt = 0
 end
 
 function Bases.init(list)
@@ -192,10 +149,11 @@ function Bases.claim(player)
 end
 
 -- Coloca en la base los monstruos guardados.
-function Bases.restore(base, rarities)
-	for slot, rarity in table.clone(rarities) do
-		if rarity ~= "" then
-			Bases.put(base, slot, Monsters.create(rarity, base.slots[slot]))
+function Bases.restore(base, entries)
+	for slot, entry in table.clone(entries) do
+		if entry ~= "" then
+			local rarity, golden = Economy.parse(entry)
+			Bases.put(base, slot, Monsters.create(rarity, base.slots[slot], golden))
 		end
 	end
 	Bases.refresh(base)
