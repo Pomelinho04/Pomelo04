@@ -155,7 +155,7 @@ Precios orientativos.
 
 | Producto | Tipo | Robux |
 |---|---|---|
-| Ingresos ×2 | Pase | 299 |
+| Ingresos ×2 | Pase | 149 |
 | +2 huecos | Pase | 199 |
 | Bates con aspecto especial | Pase | 99 |
 | Paquete inicial (monedas y adorno) | Una vez | 49 |
