@@ -44,60 +44,113 @@
       </Item>
       <Item class="RemoteEvent" referent="6">
         <Properties>
-          <string name="Name">CarryChanged</string>
+          <string name="Name">BuyPass</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="7">
         <Properties>
-          <string name="Name">CrateResult</string>
+          <string name="Name">CarryChanged</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="8">
         <Properties>
-          <string name="Name">EquipBat</string>
+          <string name="Name">CrateResult</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="9">
         <Properties>
-          <string name="Name">FuryAnswer</string>
+          <string name="Name">EquipAura</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="10">
         <Properties>
-          <string name="Name">FuryPrompt</string>
+          <string name="Name">EquipBat</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="11">
         <Properties>
-          <string name="Name">FuryResult</string>
+          <string name="Name">FuryAnswer</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="12">
         <Properties>
-          <string name="Name">Knock</string>
+          <string name="Name">FuryPrompt</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="13">
         <Properties>
-          <string name="Name">Notice</string>
+          <string name="Name">FuryResult</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="14">
         <Properties>
-          <string name="Name">Rebirth</string>
+          <string name="Name">Knock</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="15">
         <Properties>
+          <string name="Name">Notice</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="16">
+        <Properties>
+          <string name="Name">Rebirth</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="17">
+        <Properties>
           <string name="Name">RebirthOffer</string>
         </Properties>
       </Item>
+      <Item class="RemoteEvent" referent="18">
+        <Properties>
+          <string name="Name">Reward</string>
+        </Properties>
+      </Item>
     </Item>
-    <Item class="Folder" referent="16">
+    <Item class="Folder" referent="19">
       <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="20">
+        <Properties>
+          <string name="Name">Auras</string>
+          <string name="Source"><![CDATA[--!strict
+-- Auras: partículas y luz alrededor del jugador. Solo son decoración.
+export type Aura = {
+	Name: string, Source: string, Icon: string, Color: string, Color2: string,
+	Texture: string, Rate: number, Size: number, Speed: number, Rise: number, Light: number,
+}
+
+local Auras = {}
+Auras.Order = {} :: { string }
+Auras.Items = {} :: { [string]: Aura }
+
+local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
+local FIRE = "rbxasset://textures/particles/fire_main.dds"
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+
+local function aura(id: string, item: Aura)
+	table.insert(Auras.Order, id)
+	Auras.Items[id] = item
+end
+
+aura("Chispas", { Name = "Aura de chispas", Source = "Renacer 2", Icon = "✨", Color = "#FFE066", Color2 = "#FFFFFF", Texture = SPARK, Rate = 14, Size = 0.5, Speed = 3, Rise = 2, Light = 0 })
+aura("Fuego", { Name = "Aura de fuego", Source = "Renacer 4", Icon = "🔥", Color = "#FF6A13", Color2 = "#FFD21F", Texture = FIRE, Rate = 22, Size = 1.4, Speed = 3, Rise = 5, Light = 10 })
+aura("Sombra", { Name = "Aura de sombra", Source = "Renacer 6", Icon = "🌑", Color = "#5B2AA8", Color2 = "#1C1240", Texture = SMOKE, Rate = 16, Size = 2, Speed = 2, Rise = 2, Light = 0 })
+aura("Arcoiris", { Name = "Aura arcoíris", Source = "Renacer 8", Icon = "🌈", Color = "#FF4BD8", Color2 = "#5CFFE4", Texture = SPARK, Rate = 32, Size = 0.8, Speed = 5, Rise = 2, Light = 12 })
+aura("Suprema", { Name = "Aura suprema", Source = "Renacer 10", Icon = "👑", Color = "#FFD21F", Color2 = "#FF8A5C", Texture = SPARK, Rate = 45, Size = 1.1, Speed = 6, Rise = 4, Light = 18 })
+aura("Hojas", { Name = "Aura del bosque", Source = "Pase 6", Icon = "🍃", Color = "#74CB62", Color2 = "#D6F5A0", Texture = SPARK, Rate = 14, Size = 0.6, Speed = 3, Rise = 1, Light = 0 })
+aura("Burbujas", { Name = "Aura de burbujas", Source = "Pase 2 premium", Icon = "🫧", Color = "#8EE3FF", Color2 = "#FFFFFF", Texture = SMOKE, Rate = 14, Size = 0.8, Speed = 2, Rise = 4, Light = 0 })
+aura("Nieve", { Name = "Aura de nieve", Source = "Pase 4 premium", Icon = "❄️", Color = "#FFFFFF", Color2 = "#9BE8FF", Texture = SPARK, Rate = 26, Size = 0.5, Speed = 5, Rise = -2, Light = 8 })
+aura("Rayos", { Name = "Aura eléctrica", Source = "Pase 6 premium", Icon = "⚡", Color = "#FFE53B", Color2 = "#8B4FE0", Texture = SPARK, Rate = 34, Size = 0.7, Speed = 10, Rise = 0, Light = 14 })
+aura("Cosmos", { Name = "Aura del cosmos", Source = "Pase 7 premium", Icon = "🪐", Color = "#7A5CFF", Color2 = "#FF4BD8", Texture = SMOKE, Rate = 26, Size = 1.8, Speed = 3, Rise = 3, Light = 16 })
+
+return Auras
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">Bats</string>
           <string name="Source"><![CDATA[--!strict
@@ -105,7 +158,7 @@
 -- Bate vertical, con la empuñadura abajo. Centro en (0, 0, 0), unos 4 studs de alto.
 
 type Piece = { k: string, s: { number }, p: { number }, r: { number }?, c: string, m: string?, t: number? }
-export type Item = { Name: string, Rarity: string, Color: string, Color2: string, Pieces: { Piece } }
+export type Item = { Name: string, Source: string, Rarity: string, Color: string, Color2: string, Pieces: { Piece } }
 
 type Rarity = { Label: string, Color: string, Trail: number, Particles: number, Light: number, Burst: number, Wave: number }
 
@@ -118,6 +171,8 @@ Bats.Rarities = {
 	Raro = { Label = "Raro", Color = "#4FA8FF", Trail = 0.18, Particles = 5, Light = 0, Burst = 18, Wave = 0 },
 	Epico = { Label = "Épico", Color = "#C77DFF", Trail = 0.24, Particles = 14, Light = 8, Burst = 32, Wave = 0 },
 	Legendario = { Label = "Legendario", Color = "#FFB52E", Trail = 0.32, Particles = 28, Light = 13, Burst = 55, Wave = 12 },
+	-- No sale en las cajas: solo al renacer o en el pase.
+	Unico = { Label = "Único", Color = "#5CFFE4", Trail = 0.4, Particles = 36, Light = 16, Burst = 75, Wave = 16 },
 	Mitico = { Label = "Mítico", Color = "#FF4B8B", Trail = 0.45, Particles = 45, Light = 18, Burst = 90, Wave = 20 },
 } :: { [string]: Rarity }
 
@@ -125,9 +180,9 @@ Bats.Default = "Madera"
 Bats.Order = {} :: { string }
 Bats.Items = {} :: { [string]: Item }
 
-local function item(id: string, name: string, rarity: string, color: string, color2: string, pieces: { Piece })
+local function item(id: string, name: string, rarity: string, color: string, color2: string, pieces: { Piece }, source: string?)
 	table.insert(Bats.Order, id)
-	Bats.Items[id] = { Name = name, Rarity = rarity, Color = color, Color2 = color2, Pieces = pieces }
+	Bats.Items[id] = { Name = name, Source = source or "Cajas", Rarity = rarity, Color = color, Color2 = color2, Pieces = pieces }
 end
 
 -- Bate clásico con los colores y materiales que se pidan, más los adornos extra.
@@ -232,6 +287,110 @@ item("PomeloReal", "Cetro del Pomelo", "Mitico", "#FF8A5C", "#FFD21F", join({
 	{ k = "cyl", s = { 0.14, 0.4, 0.14 }, p = { 0, 2.3, 0 }, c = "#7A4B2A" },
 }, around(6, 1, 0.72, function() return { k = "block", s = { 0.14, 0.75, 0.3 }, p = { 0, 0, 0 }, r = { 0, 0, -10 }, c = "#FFD21F", m = "Metal" } end)))
 
+---------------------------------------------------------------- Únicos: renacer
+item("Piruleta", "Piruleta gigante", "Unico", "#FF5CA8", "#FFFFFF", join({
+	{ k = "cyl", s = { 0.26, 3, 0.26 }, p = { 0, -0.6, 0 }, c = "#FFFFFF" },
+	{ k = "cyl", s = { 2, 0.45, 2 }, r = { 90, 0, 0 }, p = { 0, 1.35, 0 }, c = "#FF5CA8" },
+	{ k = "cyl", s = { 1.5, 0.5, 1.5 }, r = { 90, 0, 0 }, p = { 0, 1.35, 0 }, c = "#FFFFFF" },
+	{ k = "cyl", s = { 1, 0.55, 1 }, r = { 90, 0, 0 }, p = { 0, 1.35, 0 }, c = "#FF5CA8" },
+	{ k = "cyl", s = { 0.5, 0.6, 0.5 }, r = { 90, 0, 0 }, p = { 0, 1.35, 0 }, c = "#FFFFFF" },
+	{ k = "ball", s = { 0.7, 0.34, 0.3 }, p = { 0.32, 0.25, 0 }, r = { 0, 0, 20 }, c = "#5CFFE4" },
+	{ k = "ball", s = { 0.7, 0.34, 0.3 }, p = { -0.32, 0.25, 0 }, r = { 0, 0, -20 }, c = "#5CFFE4" },
+}), "Renacer 1")
+item("Guitarra", "Guitarra eléctrica", "Unico", "#E5484D", "#FFD21F", {
+	{ k = "block", s = { 0.4, 2.9, 0.24 }, p = { 0, -0.6, 0 }, c = "#5E3D22", m = "Wood" },
+	{ k = "block", s = { 0.65, 0.6, 0.26 }, p = { 0, -2.1, 0 }, c = "#E5484D" },
+	{ k = "block", s = { 0.72, 2.3, 0.34 }, p = { 0.5, 1.35, 0 }, r = { 0, 0, -24 }, c = "#E5484D" },
+	{ k = "block", s = { 0.72, 2.3, 0.34 }, p = { -0.5, 1.35, 0 }, r = { 0, 0, 24 }, c = "#E5484D" },
+	{ k = "block", s = { 0.18, 2.1, 0.38 }, p = { 0.62, 1.4, 0 }, r = { 0, 0, -24 }, c = "#FFFFFF" },
+	{ k = "block", s = { 0.18, 2.1, 0.38 }, p = { -0.62, 1.4, 0 }, r = { 0, 0, 24 }, c = "#FFFFFF" },
+	{ k = "block", s = { 0.6, 0.2, 0.46 }, p = { 0, 0.55, 0 }, c = "#1B1622" },
+	{ k = "block", s = { 0.6, 0.2, 0.46 }, p = { 0, 0.95, 0 }, c = "#FFD21F", m = "Metal" },
+	{ k = "block", s = { 0.05, 3, 0.42 }, p = { 0.09, -0.55, 0 }, c = "#FFE066", m = "Neon" },
+	{ k = "block", s = { 0.05, 3, 0.42 }, p = { -0.09, -0.55, 0 }, c = "#FFE066", m = "Neon" },
+}, "Renacer 3")
+item("Martillo", "Martillo de titán", "Unico", "#5CC8FF", "#FFFFFF", {
+	{ k = "cyl", s = { 0.36, 3.2, 0.36 }, p = { 0, -0.5, 0 }, c = "#5E3D22", m = "Wood" },
+	{ k = "ball", s = { 0.55, 0.4, 0.55 }, p = { 0, -2.1, 0 }, c = "#C9A227", m = "Metal" },
+	{ k = "block", s = { 2.2, 1.3, 1.2 }, p = { 0, 1.45, 0 }, c = "#6F7886", m = "Metal" },
+	{ k = "block", s = { 0.3, 1.45, 1.35 }, p = { 0.95, 1.45, 0 }, c = "#C9A227", m = "Metal" },
+	{ k = "block", s = { 0.3, 1.45, 1.35 }, p = { -0.95, 1.45, 0 }, c = "#C9A227", m = "Metal" },
+	{ k = "block", s = { 0.7, 0.7, 1.28 }, p = { 0, 1.45, 0 }, r = { 0, 0, 45 }, c = "#5CC8FF", m = "Neon" },
+}, "Renacer 5")
+item("Sable", "Sable de energía", "Unico", "#5CFFE4", "#7A5CFF", {
+	{ k = "cyl", s = { 0.4, 1.3, 0.4 }, p = { 0, -1.4, 0 }, c = "#3A3F4C", m = "Metal" },
+	{ k = "cyl", s = { 0.48, 0.14, 0.48 }, p = { 0, -1.7, 0 }, c = "#C9CED8", m = "Metal" },
+	{ k = "cyl", s = { 0.48, 0.14, 0.48 }, p = { 0, -1.3, 0 }, c = "#C9CED8", m = "Metal" },
+	{ k = "block", s = { 1.1, 0.22, 0.36 }, p = { 0, -0.72, 0 }, c = "#7A5CFF", m = "Neon" },
+	{ k = "cyl", s = { 0.3, 2.9, 0.3 }, p = { 0, 0.8, 0 }, c = "#5CFFE4", m = "Neon" },
+	{ k = "ball", s = { 0.3, 0.5, 0.3 }, p = { 0, 2.25, 0 }, c = "#5CFFE4", m = "Neon" },
+	{ k = "cyl", s = { 0.6, 2.9, 0.6 }, p = { 0, 0.8, 0 }, c = "#5CFFE4", m = "Glass", t = 0.7 },
+}, "Renacer 7")
+item("Tridente", "Tridente del abismo", "Unico", "#B14BFF", "#FFD21F", {
+	{ k = "cyl", s = { 0.3, 3.4, 0.3 }, p = { 0, -0.5, 0 }, c = "#2D2150", m = "Metal" },
+	{ k = "ball", s = { 0.5, 0.5, 0.5 }, p = { 0, -2.2, 0 }, c = "#B14BFF", m = "Neon" },
+	{ k = "block", s = { 1.8, 0.28, 0.32 }, p = { 0, 1.1, 0 }, c = "#FFD21F", m = "Metal" },
+	{ k = "ball", s = { 0.6, 0.6, 0.6 }, p = { 0, 1.1, 0 }, c = "#B14BFF", m = "Neon" },
+	{ k = "ball", s = { 0.3, 1.8, 0.3 }, p = { 0, 1.95, 0 }, c = "#FFD21F", m = "Metal" },
+	{ k = "ball", s = { 0.28, 1.4, 0.28 }, p = { 0.78, 1.7, 0 }, c = "#FFD21F", m = "Metal" },
+	{ k = "ball", s = { 0.28, 1.4, 0.28 }, p = { -0.78, 1.7, 0 }, c = "#FFD21F", m = "Metal" },
+}, "Renacer 9")
+
+---------------------------------------------------------------- Únicos: pase
+item("Helado", "Cucurucho", "Unico", "#FFB7D5", "#8EE3C8", {
+	{ k = "ball", s = { 0.45, 2, 0.45 }, p = { 0, -1.2, 0 }, c = "#D9A566", m = "Wood" },
+	{ k = "ball", s = { 0.95, 2.2, 0.95 }, p = { 0, -0.2, 0 }, c = "#E0B070", m = "Wood" },
+	{ k = "ball", s = { 1.4, 1.2, 1.4 }, p = { 0, 0.75, 0 }, c = "#FFB7D5" },
+	{ k = "ball", s = { 1.2, 1.05, 1.2 }, p = { 0, 1.45, 0 }, c = "#8EE3C8" },
+	{ k = "ball", s = { 0.95, 0.85, 0.95 }, p = { 0, 2.05, 0 }, c = "#FFF3D6" },
+	{ k = "ball", s = { 0.36, 0.36, 0.36 }, p = { 0, 2.55, 0 }, c = "#E5484D" },
+}, "Pase 3")
+item("Sarten", "Sartén de chef", "Unico", "#FF9B45", "#FFE066", {
+	{ k = "cyl", s = { 0.4, 2.2, 0.4 }, p = { 0, -1.05, 0 }, c = "#E5484D" },
+	{ k = "cyl", s = { 2.2, 0.4, 2.2 }, r = { 90, 0, 0 }, p = { 0, 0.95, 0 }, c = "#33363F", m = "Metal" },
+	{ k = "cyl", s = { 1.8, 0.46, 1.8 }, r = { 90, 0, 0 }, p = { 0, 0.95, 0 }, c = "#50545F", m = "Metal" },
+	{ k = "ball", s = { 1.3, 1.15, 0.64 }, p = { 0.05, 0.95, 0 }, c = "#FFFFFF" },
+	{ k = "ball", s = { 0.55, 0.55, 0.8 }, p = { 0.1, 1, 0 }, c = "#FFC93C" },
+}, "Pase 8")
+item("Llave", "Llave del tesoro", "Unico", "#FFD21F", "#FF8A5C", join({
+	{ k = "cyl", s = { 0.36, 3, 0.36 }, p = { 0, 0.4, 0 }, c = "#FFD21F", m = "Metal" },
+	{ k = "block", s = { 0.8, 0.32, 0.3 }, p = { 0.45, 1.7, 0 }, c = "#FFD21F", m = "Metal" },
+	{ k = "block", s = { 0.6, 0.32, 0.3 }, p = { 0.38, 1.15, 0 }, c = "#FFD21F", m = "Metal" },
+	{ k = "ball", s = { 0.6, 0.6, 0.6 }, p = { 0, -1.6, 0 }, c = "#FF4B8B", m = "Neon" },
+	{ k = "ball", s = { 1.4, 1.4, 0.36 }, p = { 0, -1.6, 0 }, c = "#C9A227", m = "Metal" },
+}), "Pase 1 premium")
+item("Varita", "Varita estelar", "Unico", "#FFE066", "#FF9EC4", {
+	{ k = "cyl", s = { 0.28, 3, 0.28 }, p = { 0, -0.6, 0 }, c = "#FF9EC4" },
+	{ k = "ball", s = { 0.45, 0.45, 0.45 }, p = { 0, -2.1, 0 }, c = "#FFE066", m = "Neon" },
+	{ k = "ball", s = { 0.9, 0.9, 0.5 }, p = { 0, 1.5, 0 }, c = "#FFE066", m = "Neon" },
+	{ k = "ball", s = { 0.42, 1.3, 0.34 }, p = { 0, 2.05, 0 }, c = "#FFE066", m = "Neon" },
+	{ k = "ball", s = { 0.42, 1.3, 0.34 }, p = { 0.52, 1.67, 0 }, r = { 0, 0, -72 }, c = "#FFE066", m = "Neon" },
+	{ k = "ball", s = { 0.42, 1.3, 0.34 }, p = { -0.52, 1.67, 0 }, r = { 0, 0, 72 }, c = "#FFE066", m = "Neon" },
+	{ k = "ball", s = { 0.42, 1.3, 0.34 }, p = { 0.32, 1.06, 0 }, r = { 0, 0, 36 }, c = "#FFE066", m = "Neon" },
+	{ k = "ball", s = { 0.42, 1.3, 0.34 }, p = { -0.32, 1.06, 0 }, r = { 0, 0, -36 }, c = "#FFE066", m = "Neon" },
+}, "Pase 3 premium")
+item("Guadana", "Guadaña lunar", "Unico", "#9BE8FF", "#7A5CFF", {
+	{ k = "cyl", s = { 0.32, 4, 0.32 }, p = { 0, -0.2, 0 }, c = "#2D2150", m = "Wood" },
+	{ k = "ball", s = { 0.6, 0.6, 0.6 }, p = { 0, 1.8, 0 }, c = "#7A5CFF", m = "Neon" },
+	{ k = "ball", s = { 1.3, 0.6, 0.16 }, p = { 0.6, 1.95, 0 }, r = { 0, 0, 5 }, c = "#BDEFFF", m = "Metal" },
+	{ k = "ball", s = { 1.2, 0.5, 0.15 }, p = { 1.25, 1.75, 0 }, r = { 0, 0, -30 }, c = "#BDEFFF", m = "Metal" },
+	{ k = "ball", s = { 1, 0.34, 0.14 }, p = { 1.7, 1.3, 0 }, r = { 0, 0, -58 }, c = "#9BE8FF", m = "Neon" },
+	{ k = "cyl", s = { 0.42, 0.5, 0.42 }, p = { 0, -1.2, 0 }, c = "#9BE8FF", m = "Fabric" },
+}, "Pase 5 premium")
+item("Dragon", "Dragón de neón", "Unico", "#5BFF8A", "#FF4BD8", join(
+	classic("#1B4D36", "#5BFF8A", "#12281E", "SmoothPlastic", "Neon"),
+	{
+		{ k = "ball", s = { 1.1, 1, 1.1 }, p = { 0, 2.1, 0 }, c = "#2BA866" } :: Piece,
+		{ k = "ball", s = { 0.8, 0.5, 0.9 }, p = { 0, 1.95, -0.6 }, c = "#36C278" } :: Piece,
+		{ k = "ball", s = { 0.24, 0.32, 0.24 }, p = { 0.32, 2.35, -0.38 }, c = "#FF4BD8", m = "Neon" } :: Piece,
+		{ k = "ball", s = { 0.24, 0.32, 0.24 }, p = { -0.32, 2.35, -0.38 }, c = "#FF4BD8", m = "Neon" } :: Piece,
+		{ k = "ball", s = { 0.22, 0.9, 0.22 }, p = { 0.4, 2.75, 0.2 }, r = { 25, 0, -20 }, c = "#FFE066", m = "Neon" } :: Piece,
+		{ k = "ball", s = { 0.22, 0.9, 0.22 }, p = { -0.4, 2.75, 0.2 }, r = { 25, 0, 20 }, c = "#FFE066", m = "Neon" } :: Piece,
+		{ k = "ball", s = { 1.3, 0.8, 0.12 }, p = { 0.85, 1.35, 0.1 }, r = { 0, 0, 30 }, c = "#5BFF8A", m = "Neon" } :: Piece,
+		{ k = "ball", s = { 1.3, 0.8, 0.12 }, p = { -0.85, 1.35, 0.1 }, r = { 0, 0, -30 }, c = "#5BFF8A", m = "Neon" } :: Piece,
+	}
+), "Pase 8 premium")
+
 -- Weights: % de cada rareza, en el orden de RarityOrder.
 Bats.Crates = {
 	{ Name = "Caja básica", Cost = 1000, Color = "#A9713F", Trim = "#6B4529", Weights = { 75, 22, 3, 0, 0 } },
@@ -275,7 +434,7 @@ return Bats
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[--!strict
@@ -295,7 +454,7 @@ local Config = {
 	},
 
 	WalkSpeed = 16,
-	SprintFactor = 1.5, -- con Shift; cargando no se corre
+	SprintFactor = 1.5, -- con Shift, también cargando
 	CarrySpeedFactor = 0.8,
 	PickupDistance = 14,
 	HoldWild = 1,
@@ -327,6 +486,13 @@ local Config = {
 		MaxLosses = 3, -- por sesión
 		RevengeTime = 300,
 		RevengeFury = 0.5, -- la Furia sube a la mitad al recuperar lo tuyo
+	},
+	-- El precio de verdad se pone en la web de Roblox; aquí solo se muestra si no se puede consultar.
+	Pass = {
+		GamePassId = 0, -- número del pase creado en create.roblox.com; con 0 no se vende
+		Price = 80,
+		XpStep = 150, -- el nivel n cuesta n × esto
+		Xp = { Capture = 10, PerRarity = 5, Steal = 40, Rebirth = 150 },
 	},
 	Lock = { Duration = 60, Cooldown = 120 },
 	SellSeconds = 30, -- vender da estos segundos de ingresos
@@ -395,7 +561,7 @@ return Config
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">Economy</string>
           <string name="Source"><![CDATA[--!strict
@@ -411,6 +577,11 @@ export type Data = {
 	Steal: number,
 	Bats: { string }, -- bates conseguidos
 	Bat: string, -- el que lleva
+	Auras: { string },
+	Aura: string, -- "" es ninguna
+	PassXp: number,
+	PassFree: number, -- niveles ya entregados
+	PassPaid: number,
 	Monsters: { string }, -- un texto por hueco posible; "" es vacío
 	Favorites: { number }, -- huecos favoritos, del más antiguo al más nuevo
 }
@@ -424,6 +595,8 @@ export type Limits = {
 	Upgrades: { Speed: UpgradeRule, Steal: UpgradeRule },
 	Bats: { [string]: any },
 	DefaultBat: string,
+	Auras: { [string]: any },
+	MaxPass: number,
 }
 
 function Economy.rebirthCost(rules: RebirthRules, rebirths: number): number
@@ -493,12 +666,16 @@ function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean):
 			table.insert(favorites, slot)
 		end
 	end
-	local bats: { string } = { limits.DefaultBat }
-	for _, id in (if type(source.Bats) == "table" then source.Bats else {}) :: { any } do
-		if type(id) == "string" and limits.Bats[id] and not table.find(bats, id) then
-			table.insert(bats, id)
+	local function owned(list: { string }, saved: any, known: { [string]: any }): { string }
+		for _, id in (if type(saved) == "table" then saved else {}) :: { any } do
+			if type(id) == "string" and known[id] and not table.find(list, id) then
+				table.insert(list, id)
+			end
 		end
+		return list
 	end
+	local bats = owned({ limits.DefaultBat }, source.Bats, limits.Bats)
+	local auras = owned({}, source.Auras, limits.Auras)
 	return {
 		Coins = whole(source.Coins, 0, 1e15),
 		Net = whole(source.Net, 1, limits.MaxNet),
@@ -508,9 +685,19 @@ function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean):
 		Steal = whole(source.Steal, 0, limits.Upgrades.Steal.Max),
 		Bats = bats,
 		Bat = if type(source.Bat) == "string" and table.find(bats, source.Bat) then source.Bat else limits.DefaultBat,
+		Auras = auras,
+		Aura = if type(source.Aura) == "string" and table.find(auras, source.Aura) then source.Aura else "",
+		PassXp = whole(source.PassXp, 0, 1e9),
+		PassFree = whole(source.PassFree, 0, limits.MaxPass),
+		PassPaid = whole(source.PassPaid, 0, limits.MaxPass),
 		Monsters = monsters,
 		Favorites = favorites,
 	}
+end
+
+-- El multiplicador de ingresos para enseñarlo: 1.5 -> "×1,5"
+function Economy.times(rules: RebirthRules, rebirths: number): string
+	return "×" .. (string.gsub(tostring(Economy.multiplier(rules, rebirths)), "%.", ","))
 end
 
 -- 950 -> "950", 1500 -> "1,5K", 12000000 -> "12M"
@@ -529,7 +716,7 @@ return Economy
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">Fury</string>
           <string name="Source"><![CDATA[--!strict
@@ -619,7 +806,7 @@ return Fury
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">MapArt</string>
           <string name="Source"><![CDATA[--!strict
@@ -1013,7 +1200,7 @@ return MapArt
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">MonsterArt</string>
           <string name="Source"><![CDATA[--!strict
@@ -1282,7 +1469,54 @@ return Art
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="27">
+        <Properties>
+          <string name="Name">Prizes</string>
+          <string name="Source"><![CDATA[--!strict
+-- Premios de renacer y del pase. Cada premio es una de estas tablas: { Coins = n }, { Bat = id } o { Aura = id }.
+-- El lado de pago NO debe dar monedas ni cajas: con las monedas se compran cajas al azar,
+-- y Roblox limita los premios al azar que se pagan con Robux.
+
+export type Prize = { Coins: number?, Bat: string?, Aura: string? }
+local Prizes = {}
+
+-- Premio del renacer 1 al 10. Desde el 11, una caja legendaria gratis cada vez.
+Prizes.Rebirth = {
+	{ Bat = "Piruleta" }, { Aura = "Chispas" }, { Bat = "Guitarra" }, { Aura = "Fuego" }, { Bat = "Martillo" },
+	{ Aura = "Sombra" }, { Bat = "Sable" }, { Aura = "Arcoiris" }, { Bat = "Tridente" }, { Aura = "Suprema" },
+} :: { Prize }
+
+Prizes.Pass = {
+	{ Free = { Coins = 500 }, Paid = { Bat = "Llave" } },
+	{ Free = { Coins = 2000 }, Paid = { Aura = "Burbujas" } },
+	{ Free = { Bat = "Helado" }, Paid = { Bat = "Varita" } },
+	{ Free = { Coins = 10000 }, Paid = { Aura = "Nieve" } },
+	{ Free = { Coins = 25000 }, Paid = { Bat = "Guadana" } },
+	{ Free = { Aura = "Hojas" }, Paid = { Aura = "Rayos" } },
+	{ Free = { Coins = 75000 }, Paid = { Aura = "Cosmos" } },
+	{ Free = { Bat = "Sarten" }, Paid = { Bat = "Dragon" } },
+} :: { { Free: Prize, Paid: Prize } }
+
+-- Nivel del pase, y experiencia ganada y necesaria dentro del nivel siguiente.
+-- `step` es Config.Pass.XpStep.
+function Prizes.level(xp: number, step: number): (number, number, number)
+	local level, left = 0, xp
+	while level < #Prizes.Pass do
+		local need = step * (level + 1)
+		if left < need then
+			return level, left, need
+		end
+		left -= need
+		level += 1
+	end
+	return level, 0, 0
+end
+
+return Prizes
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">PropArt</string>
           <string name="Source"><![CDATA[--!strict
@@ -1406,7 +1640,7 @@ return PropArt
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">Shapes</string>
           <string name="Source"><![CDATA[-- Convierte las piezas de los módulos de arte en Parts.
@@ -1477,15 +1711,67 @@ return Shapes
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="25">
+  <Item class="ServerScriptService" referent="30">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="26">
+    <Item class="Folder" referent="31">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="32">
+        <Properties>
+          <string name="Name">Aura</string>
+          <string name="Source"><![CDATA[-- Pone al personaje el aura elegida.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Auras = require(ReplicatedStorage.Shared.Auras)
+local Data = require(script.Parent.Data)
+
+local Aura = {}
+
+function Aura.apply(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local old = root:FindFirstChild("Aura")
+	if old then
+		old:Destroy()
+	end
+	local data = Data.get(player)
+	local item = data and Auras.Items[data.Aura]
+	if not item then
+		return
+	end
+	local holder = Instance.new("Attachment")
+	holder.Name = "Aura"
+	holder.Position = Vector3.new(0, -1.5, 0)
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Texture = item.Texture
+	emitter.Color = ColorSequence.new(Color3.fromHex(item.Color), Color3.fromHex(item.Color2))
+	emitter.Rate = item.Rate
+	emitter.Size = NumberSequence.new(item.Size, 0)
+	emitter.Transparency = NumberSequence.new(0.2, 1)
+	emitter.Speed = NumberRange.new(item.Speed * 0.5, item.Speed)
+	emitter.Acceleration = Vector3.new(0, item.Rise, 0)
+	emitter.SpreadAngle = Vector2.new(80, 80)
+	emitter.Lifetime = NumberRange.new(0.6, 1.3)
+	emitter.LightEmission = 0.6
+	emitter.Parent = holder
+	if item.Light > 0 then
+		local light = Instance.new("PointLight")
+		light.Range = item.Light
+		light.Color = Color3.fromHex(item.Color)
+		light.Parent = holder
+	end
+	holder.Parent = root
+end
+
+return Aura
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">Bases</string>
           <string name="Source"><![CDATA[-- Bases, huecos y dueños. Una base sin jugador se llena de monstruos de práctica.
@@ -1736,7 +2022,7 @@ return Bases
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Bat</string>
           <string name="Source"><![CDATA[-- Bate: cada clic lo mueve; si acierta, empuja y sube la Furia de quien esté cargando.
@@ -1903,7 +2189,7 @@ return Bat
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">Carry</string>
           <string name="Source"><![CDATA[-- Cargar, Furia, entrega y escape. El servidor decide todo.
@@ -1920,6 +2206,7 @@ local Remotes = ReplicatedStorage.Remotes
 
 local Carry = {}
 Carry.onChange = nil -- lo asigna Main: function(player, carrying)
+Carry.onDelivered = nil -- igual: function(player, rareza, robado a otro jugador)
 local active = {} -- [Player] = carga en curso
 local stats = { steal = { tries = 0, wins = 0 }, wild = { tries = 0, wins = 0 } }
 local random = Random.new()
@@ -1996,7 +2283,7 @@ local function deliver(carry)
 	end
 	-- Llegar mucho más rápido de lo posible huele a teletransporte.
 	local distance = (carry.root.Position - carry.startPosition).Magnitude
-	local maxSpeed = Upgrades.walkSpeed(carry.player) * Config.CarrySpeedFactor * 1.5
+	local maxSpeed = Upgrades.walkSpeed(carry.player) * Config.CarrySpeedFactor * Config.SprintFactor * 1.4
 	if os.clock() - carry.startedAt < distance / maxSpeed then
 		escape(carry, "velocidad imposible")
 		return
@@ -2008,6 +2295,8 @@ local function deliver(carry)
 	Bases.detach(carry.monster)
 	Bases.put(base, slot, carry.monster)
 	Monsters.placeHome(carry.monster)
+
+	Carry.onDelivered(carry.player, carry.monster.rarity, victimOwner ~= nil and not carry.revenge)
 
 	local name = Config.Rarities[carry.monster.rarity].Monster
 	Remotes.Notice:FireClient(carry.player, "¡" .. name .. " es tuyo!", "good")
@@ -2180,7 +2469,7 @@ return Carry
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">Coins</string>
           <string name="Source"><![CDATA[-- Ingresos por segundo, ventas y compra de redes.
@@ -2205,6 +2494,9 @@ function Coins.publish(player)
 	player:SetAttribute("Steal", data.Steal)
 	player:SetAttribute("Bat", data.Bat)
 	player:SetAttribute("Bats", table.concat(data.Bats, ","))
+	player:SetAttribute("Aura", data.Aura)
+	player:SetAttribute("Auras", table.concat(data.Auras, ","))
+	player:SetAttribute("PassXp", data.PassXp)
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
 		stats.Monedas.Value = data.Coins
@@ -2245,7 +2537,6 @@ function Coins.buyNet(player)
 		return
 	end
 	if data.Coins < nextNet.Cost then
-		Remotes.Notice:FireClient(player, "Te faltan monedas para la red " .. data.Net + 1, "bad")
 		return
 	end
 	data.Coins -= nextNet.Cost
@@ -2262,7 +2553,6 @@ function Coins.buySlot(player)
 		return
 	end
 	if data.Coins < cost then
-		Remotes.Notice:FireClient(player, "Te faltan monedas para otro hueco", "bad")
 		return
 	end
 	data.Coins -= cost
@@ -2303,12 +2593,13 @@ return Coins
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">Crates</string>
-          <string name="Source"><![CDATA[-- Cajas de bates: el servidor sortea, cobra y guarda. El cliente solo enseña el resultado.
+          <string name="Source"><![CDATA[-- Cajas y colección: el servidor sortea, cobra y guarda. El cliente solo enseña el resultado.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Bats = require(ReplicatedStorage.Shared.Bats)
+local Aura = require(script.Parent.Aura)
 local Bat = require(script.Parent.Bat)
 local Carry = require(script.Parent.Carry)
 local Coins = require(script.Parent.Coins)
@@ -2328,11 +2619,17 @@ function Crates.open(player, index)
 		return
 	end
 	data.Coins -= crate.Cost
+	Crates.give(player, index, math.floor(crate.Cost * Bats.DuplicateRefund))
+end
+
+-- Sortea un bate de esa caja. Si es repetido, da `consolation` monedas.
+function Crates.give(player, index, consolation)
+	local data, crate = Data.get(player), Bats.Crates[index]
 	local id = Bats.roll(crate, random:NextNumber(), random:NextNumber())
-	local refund = 0
+	local refund = nil -- nil: es nuevo
 	if table.find(data.Bats, id) then
-		refund = math.floor(crate.Cost * Bats.DuplicateRefund)
-		data.Coins += refund
+		refund = consolation
+		data.Coins += consolation
 	else
 		table.insert(data.Bats, id)
 	end
@@ -2352,6 +2649,17 @@ function Crates.equip(player, id)
 	Bat.refresh(player)
 end
 
+function Crates.equipAura(player, id)
+	local data = Data.get(player)
+	if not data or type(id) ~= "string" or id == data.Aura or (id ~= "" and not table.find(data.Auras, id)) then
+		return
+	end
+	data.Aura = id
+	Coins.publish(player)
+	Data.saveSoon(player)
+	Aura.apply(player)
+end
+
 function Crates.setup(prompts)
 	for _, entry in prompts do
 		entry.prompt.Triggered:Connect(function(player)
@@ -2364,7 +2672,7 @@ return Crates
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">Data</string>
           <string name="Source"><![CDATA[-- Guardado con bloqueo de sesión: una partida solo puede estar abierta en un servidor.
@@ -2373,9 +2681,11 @@ local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Auras = require(ReplicatedStorage.Shared.Auras)
 local Bats = require(ReplicatedStorage.Shared.Bats)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
+local Prizes = require(ReplicatedStorage.Shared.Prizes)
 
 local Data = {}
 local profiles = {} -- [Player] = { key, userId, data, canSave, lastSave, wantSave, saving }
@@ -2404,6 +2714,8 @@ local function clean(raw)
 		Upgrades = Config.Upgrades,
 		Bats = Bats.Items,
 		DefaultBat = Bats.Default,
+		Auras = Auras.Items,
+		MaxPass = #Prizes.Pass,
 	}, isRarity)
 end
 
@@ -2566,7 +2878,7 @@ return Data
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="33">
+      <Item class="Script" referent="39">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -2582,10 +2894,13 @@ local Carry = require(script.Parent.Carry)
 local Coins = require(script.Parent.Coins)
 local Crates = require(script.Parent.Crates)
 local Data = require(script.Parent.Data)
+local Aura = require(script.Parent.Aura)
 local Bat = require(script.Parent.Bat)
+local Pass = require(script.Parent.Pass)
 local Plates = require(script.Parent.Plates)
 local Protect = require(script.Parent.Protect)
 local Rebirth = require(script.Parent.Rebirth)
+local Rewards = require(script.Parent.Rewards)
 local Upgrades = require(script.Parent.Upgrades)
 local Remotes = ReplicatedStorage.Remotes
 
@@ -2594,6 +2909,7 @@ Players.CharacterAutoLoads = false
 Monsters.onTriggered = Carry.interact
 Monsters.onFavorite = Bases.toggleFavorite
 Bases.beforeClear = Carry.cancelMonster
+Carry.onDelivered = Pass.onDelivered
 -- Con un monstruo encima no hay bate, y todos ven los brazos en alto.
 Carry.onChange = function(player, carrying)
 	if player.Character then
@@ -2617,6 +2933,7 @@ local function onCharacter(player, character)
 	local humanoid = character:WaitForChild("Humanoid")
 	humanoid.WalkSpeed = Upgrades.walkSpeed(player)
 	Bat.give(player)
+	Aura.apply(player)
 	humanoid.Died:Once(function()
 		Carry.drop(player, "caído")
 		task.wait(Players.RespawnTime)
@@ -2642,6 +2959,8 @@ local function onPlayer(player)
 		end
 		Bases.restore(base, profile.data.Monsters)
 		Coins.setup(player)
+		Rewards.catchUp(player)
+		task.spawn(Pass.setup, player)
 	end
 	player.CharacterAdded:Connect(function(character)
 		onCharacter(player, character)
@@ -2676,6 +2995,8 @@ game:BindToClose(function()
 end)
 
 Remotes.EquipBat.OnServerEvent:Connect(Crates.equip)
+Remotes.EquipAura.OnServerEvent:Connect(Crates.equipAura)
+Remotes.BuyPass.OnServerEvent:Connect(Pass.buy)
 Remotes.FuryAnswer.OnServerEvent:Connect(Carry.answer)
 Remotes.Rebirth.OnServerEvent:Connect(function(player)
 	if Plates.isOn(player, "Renacer") then
@@ -2696,7 +3017,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">Monsters</string>
           <string name="Source"><![CDATA[-- Crea monstruos y los mueve. Cada monstruo es una tabla única con un solo hogar:
@@ -2844,7 +3165,107 @@ return Monsters
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="41">
+        <Properties>
+          <string name="Name">Pass</string>
+          <string name="Source"><![CDATA[-- Pase de batalla: experiencia, niveles y lado premium (un pase de juego de Roblox).
+-- Los premios se entregan solos al subir de nivel. Al comprar el premium llegan los ya alcanzados.
+local MarketplaceService = game:GetService("MarketplaceService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Prizes = require(ReplicatedStorage.Shared.Prizes)
+local Coins = require(script.Parent.Coins)
+local Data = require(script.Parent.Data)
+local Rewards = require(script.Parent.Rewards)
+local Remotes = ReplicatedStorage.Remotes
+
+local Pass = {}
+
+local function deliver(player)
+	local data = Data.get(player)
+	if not data then
+		return
+	end
+	local level = Prizes.level(data.PassXp, Config.Pass.XpStep)
+	while data.PassFree < level do
+		data.PassFree += 1
+		Rewards.grant(player, Prizes.Pass[data.PassFree].Free, "Pase, nivel " .. data.PassFree)
+	end
+	if player:GetAttribute("PassOwned") then
+		while data.PassPaid < level do
+			data.PassPaid += 1
+			Rewards.grant(player, Prizes.Pass[data.PassPaid].Paid, "Pase premium, nivel " .. data.PassPaid)
+		end
+	end
+	Coins.publish(player)
+end
+
+local function unlock(player)
+	player:SetAttribute("PassOwned", true)
+	deliver(player)
+end
+
+function Pass.addXp(player, amount)
+	local data = Data.get(player)
+	if data then
+		data.PassXp += amount
+		deliver(player)
+	end
+end
+
+-- Al entregar un monstruo en la base.
+function Pass.onDelivered(player, rarity, fromPlayer)
+	local xp = Config.Pass.Xp
+	local tier = table.find(Config.RarityOrder, rarity) or 1
+	Pass.addXp(player, xp.Capture + (tier - 1) * xp.PerRarity + (if fromPlayer then xp.Steal else 0))
+end
+
+-- Pregunta a Roblox si ya lo compró. Puede tardar.
+function Pass.setup(player)
+	deliver(player)
+	if Config.Pass.GamePassId == 0 then
+		return
+	end
+	for attempt = 1, 4 do
+		local ok, owned = pcall(function()
+			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, Config.Pass.GamePassId)
+		end)
+		if ok then
+			if owned and player.Parent then
+				unlock(player)
+			end
+			return
+		end
+		task.wait(attempt * 5)
+	end
+end
+
+function Pass.buy(player)
+	if not Data.get(player) or player:GetAttribute("PassOwned") then
+		return
+	end
+	if Config.Pass.GamePassId ~= 0 then
+		MarketplaceService:PromptGamePassPurchase(player, Config.Pass.GamePassId)
+	elseif RunService:IsStudio() then
+		Remotes.Notice:FireClient(player, "Prueba en Studio: premium activado gratis", "good")
+		unlock(player)
+	else
+		Remotes.Notice:FireClient(player, "El pase premium aún no está a la venta", "bad")
+	end
+end
+
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, id, purchased)
+	if purchased and id == Config.Pass.GamePassId and id ~= 0 then
+		unlock(player)
+	end
+end)
+
+return Pass
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">Plates</string>
           <string name="Source"><![CDATA[-- Placas del suelo de la base: se activan al pisarlas. Hay que salir y volver a pisar para repetir.
@@ -2864,10 +3285,7 @@ local standing = {} -- [Player] = tipo de placa que pisa
 
 local function offerRebirth(player)
 	local data = Data.get(player)
-	local missing = Economy.rebirthCost(Config.Rebirth, data.Rebirths) - data.Coins
-	if missing > 0 then
-		Remotes.Notice:FireClient(player, "Para renacer te faltan " .. Economy.format(missing) .. " monedas", "bad")
-	else
+	if data.Coins >= Economy.rebirthCost(Config.Rebirth, data.Rebirths) then
 		Remotes.RebirthOffer:FireClient(player, true)
 	end
 end
@@ -2930,7 +3348,7 @@ return Plates
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">Protect</string>
           <string name="Source"><![CDATA[-- Protecciones contra robos entre jugadores. La base de práctica no usa nada de esto.
@@ -3053,7 +3471,7 @@ return Protect
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">Rebirth</string>
           <string name="Source"><![CDATA[-- Renacer: se pierde casi todo a cambio de más ingresos para siempre.
@@ -3064,6 +3482,8 @@ local Bases = require(script.Parent.Bases)
 local Carry = require(script.Parent.Carry)
 local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
+local Pass = require(script.Parent.Pass)
+local Rewards = require(script.Parent.Rewards)
 local Remotes = ReplicatedStorage.Remotes
 
 local Rebirth = {}
@@ -3103,16 +3523,80 @@ function Rebirth.request(player)
 	Data.saveSoon(player)
 	Remotes.Notice:FireClient(
 		player,
-		"¡Has renacido! Ingresos ×" .. Economy.multiplier(Config.Rebirth, data.Rebirths),
+		"¡Has renacido! Ingresos " .. Economy.times(Config.Rebirth, data.Rebirths),
 		"good"
 	)
+	Rewards.onRebirth(player)
+	Pass.addXp(player, Config.Pass.Xp.Rebirth)
 end
 
 return Rebirth
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="45">
+        <Properties>
+          <string name="Name">Rewards</string>
+          <string name="Source"><![CDATA[-- Entrega premios fijos: monedas, bates y auras.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Economy = require(ReplicatedStorage.Shared.Economy)
+local Prizes = require(ReplicatedStorage.Shared.Prizes)
+local Coins = require(script.Parent.Coins)
+local Crates = require(script.Parent.Crates)
+local Data = require(script.Parent.Data)
+local Remotes = ReplicatedStorage.Remotes
+
+local Rewards = {}
+local LEGENDARY = 3
+
+-- `reason` se enseña al jugador; sin ella, se entrega en silencio.
+function Rewards.grant(player, prize, reason)
+	local data = Data.get(player)
+	if not data then
+		return
+	end
+	if prize.Coins then
+		data.Coins += prize.Coins
+		if reason then
+			Remotes.Notice:FireClient(player, reason .. ": +" .. Economy.format(prize.Coins) .. " monedas", "good")
+		end
+	else
+		local kind = if prize.Bat then "Bat" else "Aura"
+		local id = prize.Bat or prize.Aura
+		local list = if prize.Bat then data.Bats else data.Auras
+		if not table.find(list, id) then
+			table.insert(list, id)
+			if reason then
+				Remotes.Reward:FireClient(player, kind, id, reason)
+			end
+		end
+	end
+	Coins.publish(player)
+	Data.saveSoon(player)
+end
+
+function Rewards.onRebirth(player)
+	local data = Data.get(player)
+	local prize = Prizes.Rebirth[data.Rebirths]
+	if prize then
+		Rewards.grant(player, prize, "Premio por renacer " .. data.Rebirths)
+	else
+		Crates.give(player, LEGENDARY, 0)
+	end
+end
+
+-- Quien renació antes de que hubiera premios los recibe al entrar.
+function Rewards.catchUp(player)
+	for i = 1, math.min(Data.get(player).Rebirths, #Prizes.Rebirth) do
+		Rewards.grant(player, Prizes.Rebirth[i], nil)
+	end
+end
+
+return Rewards
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">Upgrades</string>
           <string name="Source"><![CDATA[-- Mejoras por niveles: velocidad y robar más rápido. No se pierden al renacer.
@@ -3138,7 +3622,6 @@ function Upgrades.buy(player, kind)
 	end
 	local cost = Economy.upgradeCost(rule, data[kind])
 	if data.Coins < cost then
-		Remotes.Notice:FireClient(player, "Te faltan monedas para esta mejora", "bad")
 		return
 	end
 	data.Coins -= cost
@@ -3152,7 +3635,7 @@ return Upgrades
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">World</string>
           <string name="Source"><![CDATA[-- Construye el mapa del prototipo con piezas simples.
@@ -3392,20 +3875,20 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="40">
+  <Item class="StarterPlayer" referent="48">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="41">
+    <Item class="StarterPlayerScripts" referent="49">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="42">
+      <Item class="Folder" referent="50">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="43">
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">Hands</string>
             <string name="Source"><![CDATA[-- Brazos en alto de quien carga un monstruo. Cada cliente lo dibuja para todos los jugadores.
@@ -3457,7 +3940,93 @@ return Hands
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="52">
+          <Properties>
+            <string name="Name">Hud</string>
+            <string name="Source"><![CDATA[-- Tarjeta de monedas y botones de la izquierda.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Auras = require(Shared:WaitForChild("Auras"))
+local Bats = require(Shared:WaitForChild("Bats"))
+local Config = require(Shared:WaitForChild("Config"))
+local Economy = require(Shared:WaitForChild("Economy"))
+local Prizes = require(Shared:WaitForChild("Prizes"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
+local player = Players.LocalPlayer
+
+local Hud = {}
+local refresh = nil
+local shownCoins = 0
+local coinsText = nil
+
+local function count(list)
+	return if list and list ~= "" then #string.split(list, ",") else 0
+end
+
+function Hud.start(gui, onCollection, onPass)
+	local left = Enum.TextXAlignment.Left
+	local card = Ui.frame({ Position = UDim2.new(0, 12, 0.16, 0), Size = UDim2.fromOffset(212, 96), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 14, gui)
+	Ui.stroke(card, Ui.GOLD, 2)
+	-- Moneda dibujada
+	local coin = Ui.frame({ Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Ui.GOLD }, 20, card)
+	local inner = Ui.frame({ Position = UDim2.fromOffset(5, 5), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = Color3.fromRGB(240, 165, 30) }, 15, coin)
+	Ui.text({ Size = UDim2.fromScale(1, 1), Text = "$", TextColor3 = Color3.fromRGB(255, 240, 170) }, 24, inner)
+	coinsText = Ui.text({ Position = UDim2.fromOffset(58, 6), Size = UDim2.new(1, -66, 0, 28), TextXAlignment = left, Font = Enum.Font.GothamBlack, Text = "0" }, 28, card)
+	local income = Ui.text({ Position = UDim2.fromOffset(58, 34), Size = UDim2.new(1, -66, 0, 17), TextXAlignment = left, TextColor3 = Color3.fromRGB(120, 230, 140) }, 15, card)
+	local goal = Ui.text({ Position = UDim2.fromOffset(12, 57), Size = UDim2.new(1, -24, 0, 15), TextXAlignment = left, TextColor3 = Ui.MUTED }, 13, card)
+	local setGoal = Ui.bar({ Position = UDim2.fromOffset(12, 77), Size = UDim2.new(1, -24, 0, 9) }, Ui.GOLD, card)
+
+	local function tile(x, icon, name, color, action)
+		local button = Ui.button({ Position = UDim2.new(0, x, 0.16, 104), Size = UDim2.fromOffset(102, 52), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 12, 18, gui)
+		Ui.stroke(button, color, 2)
+		Ui.text({ Position = UDim2.fromOffset(6, 9), Size = UDim2.fromOffset(32, 34), Text = icon }, 28, button)
+		Ui.text({ Position = UDim2.fromOffset(40, 7), Size = UDim2.new(1, -44, 0, 20), TextXAlignment = left, Text = name }, 15, button)
+		button.Activated:Connect(action)
+		return Ui.text({ Position = UDim2.fromOffset(40, 27), Size = UDim2.new(1, -44, 0, 16), TextXAlignment = left, TextColor3 = Ui.MUTED }, 13, button)
+	end
+	local collection = tile(12, "🏏", "Skins", Color3.fromRGB(92, 200, 255), onCollection)
+	local pass = tile(122, "🎟️", "Pase", Ui.PURPLE, onPass)
+
+	refresh = function()
+		local coins = player:GetAttribute("Coins")
+		if coins == nil then
+			return -- todavía cargando la partida
+		end
+		local rebirths = player:GetAttribute("Rebirths") or 0
+		income.Text = "+" .. Economy.format(player:GetAttribute("Income") or 0) .. "/s"
+			.. (if rebirths > 0 then "  ·  " .. Economy.times(Config.Rebirth, rebirths) else "")
+		local nextNet = Config.Nets[(player:GetAttribute("Net") or 1) + 1]
+		local cost = if nextNet then nextNet.Cost else Economy.rebirthCost(Config.Rebirth, rebirths)
+		goal.Text = (if nextNet then "Red " .. nextNet.Zone else "Renacer")
+			.. (if coins >= cost then ": ¡ya puedes!" else ": " .. Economy.format(coins) .. " / " .. Economy.format(cost))
+		setGoal(coins / cost)
+		collection.Text = count(player:GetAttribute("Bats")) + count(player:GetAttribute("Auras")) .. " / " .. #Bats.Order + #Auras.Order
+		pass.Text = "Nivel " .. (Prizes.level(player:GetAttribute("PassXp") or 0, Config.Pass.XpStep))
+	end
+	for _, name in { "Coins", "Income", "Net", "Rebirths", "Bats", "Auras", "PassXp" } do
+		player:GetAttributeChangedSignal(name):Connect(refresh)
+	end
+	refresh()
+end
+
+-- El número sube o baja contando, en vez de saltar.
+function Hud.step(dt)
+	local coins = player:GetAttribute("Coins")
+	if coins and coinsText and coins ~= shownCoins then
+		shownCoins += (coins - shownCoins) * math.min(dt * 10, 1)
+		if math.abs(coins - shownCoins) < 1 then
+			shownCoins = coins
+		end
+		coinsText.Text = Economy.format(shownCoins)
+	end
+end
+
+return Hud
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">Looks</string>
             <string name="Source"><![CDATA[-- Aspecto y animación de los monstruos. Solo existe en cada cliente:
@@ -3652,7 +4221,7 @@ return Looks
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="45">
+        <Item class="LocalScript" referent="54">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- Interfaz, controles y efectos. Aquí no se decide nada del juego.
@@ -3665,9 +4234,12 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Economy = require(ReplicatedStorage.Shared:WaitForChild("Economy"))
+local Prizes = require(ReplicatedStorage.Shared:WaitForChild("Prizes"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Hands = require(script.Parent:WaitForChild("Hands"))
+local Hud = require(script.Parent:WaitForChild("Hud"))
 local Looks = require(script.Parent:WaitForChild("Looks"))
+local PassMenu = require(script.Parent:WaitForChild("PassMenu"))
 local Skins = require(script.Parent:WaitForChild("Skins"))
 local Sprint = require(script.Parent:WaitForChild("Sprint"))
 local Swing = require(script.Parent:WaitForChild("Swing"))
@@ -3750,18 +4322,6 @@ for _, side in { -1, 1 } do
 	buttons[side] = button
 end
 
-local coinsText = make("TextLabel", {
-	Position = UDim2.new(0, 12, 0.2, 0),
-	Size = UDim2.fromOffset(190, 32),
-	BackgroundTransparency = 1,
-	Font = Enum.Font.GothamBlack,
-	TextScaled = true,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	TextColor3 = Color3.fromRGB(255, 225, 60),
-	TextStrokeTransparency = 0,
-	Text = "",
-}, gui)
-
 local shieldText = make("TextLabel", {
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, -12, 0.2, 0),
@@ -3778,7 +4338,7 @@ local shieldText = make("TextLabel", {
 local confirm = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(340, 190),
+	Size = UDim2.fromOffset(350, 214),
 	BackgroundColor3 = DARK,
 	ZIndex = 5,
 	Visible = false,
@@ -3786,7 +4346,7 @@ local confirm = make("Frame", {
 round(confirm, 14)
 local confirmText = make("TextLabel", {
 	Position = UDim2.fromOffset(16, 12),
-	Size = UDim2.new(1, -32, 0, 112),
+	Size = UDim2.new(1, -32, 0, 136),
 	BackgroundTransparency = 1,
 	Font = Enum.Font.GothamBold,
 	TextScaled = true,
@@ -3806,6 +4366,7 @@ local function confirmButton(text, color, x)
 		Text = text,
 	}, confirm)
 	round(button, 10)
+	make("UITextSizeConstraint", { MaxTextSize = 20 }, button)
 	return button
 end
 local confirmNo = confirmButton("Ahora no", RED, 0)
@@ -4094,39 +4655,32 @@ for _, part in CollectionService:GetTagged("Monstruo") do
 	addMonster(part)
 end
 
----------------------------------------------------------------- Monedas y redes
+---------------------------------------------------------------- Partida y renacer
 
-local function refreshMoney()
-	local coins = player:GetAttribute("Coins")
-	if coins == nil then
-		return -- todavía cargando la partida
-	end
-	coinsText.Text = "💰 " .. Economy.format(coins) .. "  +" .. Economy.format(player:GetAttribute("Income") or 0) .. "/s"
+local function refreshSave()
 	noSave.Visible = player:GetAttribute("NoSave") == true
 end
-
-for _, name in { "Coins", "Income", "NoSave" } do
-	player:GetAttributeChangedSignal(name):Connect(refreshMoney)
-end
+player:GetAttributeChangedSignal("NoSave"):Connect(refreshSave)
+refreshSave()
 for _, name in { "Net", "Rebirths", "Steal" } do
 	player:GetAttributeChangedSignal(name):Connect(function()
-		refreshMoney()
 		for part in bars do
 			refresh(part)
 		end
 	end)
 end
-refreshMoney()
 
 -- El servidor avisa al pisar la placa de renacer y al salir de ella.
 Remotes.RebirthOffer.OnClientEvent:Connect(function(open)
 	if open then
 		local rebirths = player:GetAttribute("Rebirths") or 0
-		confirmText.Text = "Ingresos ×"
-			.. Economy.multiplier(Config.Rebirth, rebirths + 1)
+		local prize = Prizes.Rebirth[rebirths + 1]
+		local gift = if prize then Ui.item(if prize.Bat then "Bat" else "Aura", prize.Bat or prize.Aura).Name else "Caja legendaria gratis"
+		confirmText.Text = "🎁 " .. gift .. "\nIngresos "
+			.. Economy.times(Config.Rebirth, rebirths + 1)
 			.. " para siempre.\nPierdes monedas, red"
 			.. (if (player:GetAttribute("Slots") or 0) > Config.GroundSlots then "" else ", huecos comprados")
-			.. " y todos los monstruos sin ⭐. Conservas bates y mejoras."
+			.. " y todos los monstruos sin ⭐. Conservas bates, auras y mejoras."
 	end
 	confirm.Visible = open
 end)
@@ -4256,13 +4810,15 @@ end
 local shaking = false
 Swing.start()
 Sprint.start(gui)
-Skins.start(gui)
+Hud.start(gui, Skins.start(gui), PassMenu.start(gui))
 Remotes.BatHit.OnClientEvent:Connect(Swing.hit)
 RunService.PreSimulation:Connect(Hands.step)
 RunService.RenderStepped:Connect(function(dt)
 	refreshBases()
 	Looks.step(os.clock(), dt)
 	Swing.step()
+	Hud.step(dt)
+	Skins.step(os.clock())
 	Sprint.step(carried ~= nil, dt)
 	local rageAt, max = Config.Fury.RageAt, Config.Fury.Max
 	for part, bar in bars do
@@ -4295,241 +4851,398 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="46">
+        <Item class="ModuleScript" referent="55">
+          <Properties>
+            <string name="Name">PassMenu</string>
+            <string name="Source"><![CDATA[-- Ventana del pase de batalla.
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Economy = require(Shared:WaitForChild("Economy"))
+local Prizes = require(Shared:WaitForChild("Prizes"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local make = Ui.make
+local player = Players.LocalPlayer
+
+local PassMenu = {}
+local WIDTH = 104 -- de cada nivel
+
+function PassMenu.start(gui)
+	local panel, toggle = Ui.window(gui, "🎟️ Pase de batalla")
+	local left = Enum.TextXAlignment.Left
+	local levelText = Ui.text({ Position = UDim2.fromOffset(18, 44), Size = UDim2.new(0.5, 0, 0, 20), TextXAlignment = left, ZIndex = 4 }, 16, panel)
+	local xp = Config.Pass.Xp
+	Ui.text({
+		Position = UDim2.new(0.5, 0, 0, 45),
+		Size = UDim2.new(0.5, -18, 0, 17),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = Ui.MUTED,
+		Text = "Captura +" .. xp.Capture .. " o más · Roba a otro +" .. xp.Steal .. " · Renace +" .. xp.Rebirth,
+		ZIndex = 4,
+	}, 13, panel)
+	local setLevel = Ui.bar({ Position = UDim2.fromOffset(18, 68), Size = UDim2.new(1, -36, 0, 12), ZIndex = 4 }, Ui.PURPLE, panel)
+
+	-- Etiquetas fijas a la izquierda; los niveles se deslizan
+	local area = make("Frame", { Position = UDim2.fromOffset(12, 88), Size = UDim2.new(1, -24, 1, -148), BackgroundTransparency = 1, ZIndex = 4 }, panel)
+	Ui.text({ Size = UDim2.new(0, 74, 0.43, 0), Text = "GRATIS", ZIndex = 5 }, 14, area)
+	Ui.text({ Position = UDim2.fromScale(0, 0.55), Size = UDim2.new(0, 74, 0.4, 0), Text = "👑\nPREMIUM", TextColor3 = Ui.GOLD, ZIndex = 5 }, 14, area)
+	local scroll = make("ScrollingFrame", {
+		Position = UDim2.fromOffset(80, 0),
+		Size = UDim2.new(1, -80, 1, 0),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		CanvasSize = UDim2.fromOffset(#Prizes.Pass * (WIDTH + 8), 0),
+		ZIndex = 4,
+	}, area)
+
+	local cells = {}
+	local function cell(index, prize, paid)
+		local frame = Ui.frame({
+			Position = UDim2.new(0, (index - 1) * (WIDTH + 8) + 3, if paid then 0.55 else 0, 3),
+			Size = UDim2.new(0, WIDTH, 0.41, -6),
+			ZIndex = 5,
+		}, 10, scroll)
+		local color = if paid then Ui.GOLD else Ui.SOFT
+		local picture = nil
+		if prize.Coins then
+			Ui.text({ Position = UDim2.fromScale(0.05, 0.1), Size = UDim2.fromScale(0.9, 0.38), Text = "💰", ZIndex = 6 }, 44, frame)
+			Ui.text({ Position = UDim2.fromScale(0.05, 0.56), Size = UDim2.fromScale(0.9, 0.2), Text = Economy.format(prize.Coins), TextColor3 = Ui.GOLD, ZIndex = 6 }, 17, frame)
+		else
+			local kind = if prize.Bat then "Bat" else "Aura"
+			local id = prize.Bat or prize.Aura
+			picture = Ui.picture({ Position = UDim2.fromScale(0.04, 0.03), Size = UDim2.fromScale(0.92, 0.56), ZIndex = 6 }, frame)
+			picture.set(kind, id, true)
+			Ui.text({ Position = UDim2.fromScale(0.04, 0.6), Size = UDim2.fromScale(0.92, 0.17), Text = Ui.item(kind, id).Name, TextColor3 = Ui.itemColor(kind, id), ZIndex = 6 }, 13, frame)
+		end
+		local note = Ui.text({ Position = UDim2.fromScale(0.05, 0.79), Size = UDim2.fromScale(0.9, 0.17), ZIndex = 6 }, 13, frame)
+		table.insert(cells, { frame = frame, note = note, edge = Ui.stroke(frame, color, 2), index = index, paid = paid, color = color })
+	end
+	local badges = {}
+	Ui.frame({ Position = UDim2.new(0, 0, 0.48, -2), Size = UDim2.new(0, #Prizes.Pass * (WIDTH + 8), 0, 4), BackgroundColor3 = Ui.SOFT, ZIndex = 5 }, nil, scroll)
+	for index, level in Prizes.Pass do
+		cell(index, level.Free, false)
+		cell(index, level.Paid, true)
+		local badge = Ui.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, (index - 1) * (WIDTH + 8) + 3 + WIDTH / 2, 0.48, 0), Size = UDim2.fromOffset(28, 24), ZIndex = 6 }, 8, scroll)
+		Ui.text({ Size = UDim2.fromScale(1, 1), Text = tostring(index), ZIndex = 7 }, 15, badge)
+		badges[index] = badge
+	end
+
+	local buy = Ui.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(0.7, 0, 0, 42), TextColor3 = Ui.DARK, BackgroundColor3 = Ui.GOLD, ZIndex = 4 }, 11, 18, panel)
+	local price = Config.Pass.Price
+	local function refresh()
+		local level, have, need = Prizes.level(player:GetAttribute("PassXp") or 0, Config.Pass.XpStep)
+		local premium = player:GetAttribute("PassOwned") == true
+		local full = level >= #Prizes.Pass
+		levelText.Text = if full then "¡Pase completado!" else "Nivel " .. level .. "  ·  " .. have .. " / " .. need .. " XP"
+		setLevel(if full then 1 else have / need)
+		for _, item in cells do
+			local reached = item.index <= level
+			local got = reached and (premium or not item.paid)
+			item.note.Text = if got then "✔ Conseguido" elseif item.paid and not premium then "🔒 Premium" else "Nivel " .. item.index
+			item.note.TextColor3 = if got then Ui.GREEN else Ui.MUTED
+			item.edge.Color = if got then Ui.GREEN else item.color
+			item.frame.BackgroundColor3 = if got then Color3.fromRGB(36, 66, 56) else Ui.PANEL
+		end
+		for index, badge in badges do
+			badge.BackgroundColor3 = if index <= level then Ui.PURPLE else Ui.SOFT
+		end
+		buy.Text = if premium then "👑 Premium activo" else "👑 Desbloquear premium por " .. price .. " Robux"
+		buy.BackgroundColor3 = if premium then Color3.fromRGB(150, 130, 70) else Ui.GOLD
+	end
+	buy.Activated:Connect(function()
+		Remotes.BuyPass:FireServer()
+	end)
+	player:GetAttributeChangedSignal("PassXp"):Connect(refresh)
+	player:GetAttributeChangedSignal("PassOwned"):Connect(refresh)
+	refresh()
+
+	-- El precio que cobra Roblox manda sobre el de Config.
+	if Config.Pass.GamePassId ~= 0 then
+		task.spawn(function()
+			local ok, info = pcall(function()
+				return MarketplaceService:GetProductInfoAsync(Config.Pass.GamePassId, Enum.InfoType.GamePass)
+			end)
+			if ok and info.PriceInRobux then
+				price = info.PriceInRobux
+				refresh()
+			end
+		end)
+	end
+	return toggle
+end
+
+return PassMenu
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">Skins</string>
-            <string name="Source"><![CDATA[-- Menú de bates y apertura de cajas. Solo muestra: el servidor decide qué tienes.
+            <string name="Source"><![CDATA[-- Colección de bates y auras, y ventana de premios. Solo muestra: el servidor decide qué tienes.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Auras = require(Shared:WaitForChild("Auras"))
 local Bats = require(Shared:WaitForChild("Bats"))
 local Economy = require(Shared:WaitForChild("Economy"))
-local Shapes = require(Shared:WaitForChild("Shapes"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
-local make, round = Ui.make, Ui.round
+local make = Ui.make
 local player = Players.LocalPlayer
 
 local Skins = {}
-local DARK, PANEL = Color3.fromRGB(30, 30, 40), Color3.fromRGB(44, 45, 60)
-local WHITE, GREEN = Color3.new(1, 1, 1), Color3.fromRGB(70, 200, 90)
+local LISTS = { Bat = Bats.Order, Aura = Auras.Order }
+local spinning = {} -- dibujos que giran
 
-local function text(properties, parent)
-	local base = { BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextScaled = true, TextColor3 = WHITE, Text = "" }
-	for key, value in properties do
-		base[key] = value
-	end
-	return make("TextLabel", base, parent)
+local function owns(kind, id)
+	local list = player:GetAttribute(if kind == "Bat" then "Bats" else "Auras") or ""
+	return table.find(string.split(list, ","), id) ~= nil
 end
 
-local function viewport(properties, parent)
-	local view = make("ViewportFrame", properties, parent)
-	view.BackgroundTransparency = 1
-	view.Ambient = Color3.fromRGB(170, 170, 180)
-	view.LightColor = WHITE
-	local camera = make("Camera", { FieldOfView = 40, CFrame = CFrame.new(0, 0, 7.4) }, view)
-	view.CurrentCamera = camera
-	return view
+local function equipped(kind)
+	return player:GetAttribute(kind) or (if kind == "Bat" then Bats.Default else "")
 end
 
-local function showBat(view, id)
-	local old = view:FindFirstChild("Bate")
-	if old then
-		old:Destroy()
-	end
-	local model = make("Model", { Name = "Bate" }, nil)
-	for _, piece in Bats.Items[id].Pieces do
-		local part = Shapes.make(piece)
-		part.CFrame = CFrame.new(0, -0.1, 0) * CFrame.Angles(0, 0, math.rad(-32)) * Shapes.offset(piece)
-		part.Parent = model
-	end
-	model.Parent = view
+local function equip(kind, id)
+	(if kind == "Bat" then Remotes.EquipBat else Remotes.EquipAura):FireServer(id)
 end
 
-local function rarityOf(id)
-	return Bats.Rarities[Bats.Items[id].Rarity]
+local function label(kind, id)
+	return if kind == "Bat" then Bats.Rarities[Bats.Items[id].Rarity].Label else "Aura"
 end
 
-function Skins.start(gui)
-	---------------------------------------------------------------- Menú
-	local open = make("TextButton", {
-		Position = UDim2.new(0, 12, 0.2, 44),
-		Size = UDim2.fromOffset(120, 42),
-		BackgroundColor3 = DARK,
-		BackgroundTransparency = 0.15,
-		Font = Enum.Font.GothamBold,
-		TextSize = 18,
-		TextColor3 = WHITE,
-		Text = "🏏 Bates",
-	}, gui)
-	round(open, 10)
+-- Qué efectos tiene, en palabras.
+local function effects(kind, id)
+	if kind == "Aura" then
+		return "Te rodea siempre, también al correr."
+	end
+	local rarity = Bats.Rarities[Bats.Items[id].Rarity]
+	local list = { "Estela" }
+	if rarity.Particles > 0 then
+		table.insert(list, "chispas")
+	end
+	if rarity.Light > 0 then
+		table.insert(list, "luz")
+	end
+	if rarity.Wave > 0 then
+		table.insert(list, "onda al golpear")
+	end
+	return table.concat(list, " · ")
+end
 
-	local panel = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(0.9, 0, 0.8, 0),
-		BackgroundColor3 = DARK,
-		ZIndex = 3,
-		Visible = false,
-	}, gui)
-	round(panel, 14)
-	make("UISizeConstraint", { MaxSize = Vector2.new(620, 460) }, panel)
-	local title = text({ Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -80, 0, 28), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4 }, panel)
-	local close = make("TextButton", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, 8),
-		Size = UDim2.fromOffset(44, 34),
-		BackgroundColor3 = Color3.fromRGB(230, 60, 50),
-		Font = Enum.Font.GothamBold,
-		TextSize = 20,
-		TextColor3 = WHITE,
-		Text = "X",
-		ZIndex = 4,
-	}, panel)
-	round(close, 8)
-	local list = make("ScrollingFrame", {
-		Position = UDim2.fromOffset(12, 50),
-		Size = UDim2.new(1, -24, 1, -62),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		ScrollBarThickness = 6,
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ZIndex = 4,
-	}, panel)
-	make("UIGridLayout", {
-		CellSize = UDim2.fromOffset(132, 160),
-		CellPadding = UDim2.fromOffset(10, 10),
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, list)
+local function startCollection(gui)
+	local panel, toggle = Ui.window(gui, "Colección")
+	local tab = "Bat"
+	local selected = { Bat = Bats.Default, Aura = Auras.Order[1] }
 
-	local cards = {}
-	for order, id in Bats.Order do
-		local rarity = rarityOf(id)
-		local card = make("TextButton", { LayoutOrder = order, BackgroundColor3 = PANEL, AutoButtonColor = true, Text = "", ZIndex = 5 }, list)
-		round(card, 10)
-		local border = make("UIStroke", { Color = Color3.fromHex(rarity.Color), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
-		local view = viewport({ Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 96), ZIndex = 6 }, card)
-		showBat(view, id)
-		local name = text({ Position = UDim2.fromOffset(6, 100), Size = UDim2.new(1, -12, 0, 20), ZIndex = 6 }, card)
-		text({ Position = UDim2.fromOffset(6, 120), Size = UDim2.new(1, -12, 0, 15), TextColor3 = Color3.fromHex(rarity.Color), Text = rarity.Label, ZIndex = 6 }, card)
-		local state = text({ Position = UDim2.fromOffset(6, 137), Size = UDim2.new(1, -12, 0, 17), ZIndex = 6 }, card)
-		cards[id] = { view = view, name = name, state = state, border = border }
-		card.Activated:Connect(function()
-			Remotes.EquipBat:FireServer(id)
-		end)
+	local tabs = {}
+	for i, info in { { "Bat", "🏏 Bates" }, { "Aura", "✨ Auras" } } do
+		tabs[info[1]] = Ui.button({ Position = UDim2.new(1, -302 + (i - 1) * 122, 0, 8), Size = UDim2.fromOffset(114, 32), Text = info[2], ZIndex = 4 }, 9, 16, panel)
 	end
 
-	local function refresh()
-		local owned = string.split(player:GetAttribute("Bats") or Bats.Default, ",")
-		local equipped = player:GetAttribute("Bat") or Bats.Default
-		title.Text = "Tus bates: " .. #owned .. " de " .. #Bats.Order
-		for id, card in cards do
-			local mine = table.find(owned, id) ~= nil
-			card.view.ImageColor3 = if mine then WHITE else Color3.new(0, 0, 0) -- silueta
-			card.name.Text = if mine then Bats.Items[id].Name else "???"
-			card.state.Text = if id == equipped then "✔ En la mano" elseif mine then "Usar" else "🔒 En las cajas"
-			card.state.TextColor3 = if id == equipped then GREEN else WHITE
-			card.border.Thickness = if id == equipped then 5 else 2
+	-- Izquierda: el elegido, en grande
+	local left = Ui.frame({ Position = UDim2.fromOffset(12, 50), Size = UDim2.new(0.36, -12, 1, -62), ZIndex = 4 }, 12, panel)
+	local border = Ui.stroke(left, Ui.WHITE, 3)
+	local big = Ui.picture({ Position = UDim2.fromOffset(8, 6), Size = UDim2.new(1, -16, 1, -154), ZIndex = 5 }, left)
+	table.insert(spinning, big)
+	local name = Ui.text({ Position = UDim2.new(0, 10, 1, -146), Size = UDim2.new(1, -20, 0, 26), ZIndex = 5 }, 20, left)
+	local rarity = Ui.text({ Position = UDim2.new(0, 10, 1, -120), Size = UDim2.new(1, -20, 0, 18), ZIndex = 5 }, 15, left)
+	local detail = Ui.text({ Position = UDim2.new(0, 10, 1, -100), Size = UDim2.new(1, -20, 0, 34), TextColor3 = Ui.MUTED, ZIndex = 5 }, 13, left)
+	local use = Ui.button({ Position = UDim2.new(0, 10, 1, -56), Size = UDim2.new(1, -20, 0, 46), ZIndex = 5 }, 10, 18, left)
+
+	-- Derecha: todos
+	local progress = Ui.text({ Position = UDim2.new(0.36, 12, 0, 50), Size = UDim2.new(0.3, 0, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Ui.MUTED, ZIndex = 4 }, 14, panel)
+	local setProgress = Ui.bar({ Position = UDim2.new(0.66, 12, 0, 54), Size = UDim2.new(0.34, -26, 0, 10), ZIndex = 4 }, Ui.GREEN, panel)
+	local grids, cards = {}, { Bat = {}, Aura = {} }
+	local refresh
+	for kind, order in LISTS do
+		local grid = make("ScrollingFrame", {
+			Position = UDim2.new(0.36, 8, 0, 76),
+			Size = UDim2.new(0.64, -18, 1, -88),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 6,
+			CanvasSize = UDim2.new(),
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			ZIndex = 4,
+		}, panel)
+		make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }, grid)
+		make("UIGridLayout", { CellSize = UDim2.fromOffset(108, 122), CellPadding = UDim2.fromOffset(7, 9), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+		grids[kind] = grid
+		for position, id in order do
+			local color = Ui.itemColor(kind, id)
+			local card = make("TextButton", { BackgroundColor3 = Ui.PANEL, Text = "", ZIndex = 5 }, grid)
+			Ui.round(card, 10)
+			local edge = Ui.stroke(card, color, 2)
+			local picture = Ui.picture({ Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 76), ZIndex = 6 }, card)
+			Ui.text({ Position = UDim2.fromOffset(5, 82), Size = UDim2.new(1, -10, 0, 18), Text = Ui.item(kind, id).Name, ZIndex = 6 }, 13, card)
+			local note = Ui.text({ Position = UDim2.fromOffset(5, 101), Size = UDim2.new(1, -10, 0, 15), ZIndex = 6 }, 12, card)
+			cards[kind][id] = { card = card, picture = picture, note = note, edge = edge, order = position, color = color }
+			card.Activated:Connect(function()
+				selected[kind] = id
+				refresh()
+			end)
 		end
 	end
-	player:GetAttributeChangedSignal("Bats"):Connect(refresh)
-	player:GetAttributeChangedSignal("Bat"):Connect(refresh)
+
+	refresh = function()
+		for kind, button in tabs do
+			button.BackgroundColor3 = if kind == tab then Ui.PURPLE else Ui.SOFT
+			grids[kind].Visible = kind == tab
+		end
+		local mine, wearing = 0, equipped(tab)
+		for id, card in cards[tab] do
+			local owned = owns(tab, id)
+			mine += if owned then 1 else 0
+			card.picture.set(tab, id, owned)
+			card.card.LayoutOrder = card.order + (if owned then 0 else 1000) -- primero los tuyos
+			card.note.Text = if id == wearing then "✔ Puesto" elseif owned then label(tab, id) else "🔒 " .. Ui.item(tab, id).Source
+			card.note.TextColor3 = if id == wearing then Ui.GREEN elseif owned then card.color else Ui.MUTED
+			card.edge.Thickness = if id == selected[tab] then 4 else 2
+			card.edge.Color = if id == selected[tab] then Ui.WHITE elseif owned then card.color else Ui.SOFT
+		end
+		local total = #LISTS[tab]
+		progress.Text = "Tienes " .. mine .. " de " .. total
+		setProgress(mine / total)
+
+		local id = selected[tab]
+		local owned, item = owns(tab, id), Ui.item(tab, id)
+		big.set(tab, id, owned)
+		border.Color = Ui.itemColor(tab, id)
+		name.Text = item.Name
+		rarity.Text = label(tab, id)
+		rarity.TextColor3 = Ui.itemColor(tab, id)
+		detail.Text = effects(tab, id) .. "\n" .. (if owned then "Conseguido" else "Se consigue en: " .. item.Source)
+		if not owned then
+			use.Text, use.BackgroundColor3 = "🔒 Bloqueado", Ui.SOFT
+		elseif id == wearing then
+			use.Text = if tab == "Aura" then "Quitar" else "✔ Puesto"
+			use.BackgroundColor3 = Ui.SOFT
+		else
+			use.Text, use.BackgroundColor3 = "Usar", Ui.GREEN
+		end
+	end
+	for kind, button in tabs do
+		button.Activated:Connect(function()
+			tab = kind
+			refresh()
+		end)
+	end
+	use.Activated:Connect(function()
+		local id = selected[tab]
+		if not owns(tab, id) then
+			return
+		elseif id ~= equipped(tab) then
+			equip(tab, id)
+		elseif tab == "Aura" then
+			equip("Aura", "")
+		end
+	end)
+	for _, attribute in { "Bats", "Bat", "Auras", "Aura" } do
+		player:GetAttributeChangedSignal(attribute):Connect(refresh)
+	end
 	refresh()
 
-	local function toggle()
-		panel.Visible = not panel.Visible
-	end
-	open.Activated:Connect(toggle)
-	close.Activated:Connect(toggle)
 	UserInputService.InputBegan:Connect(function(input, used)
 		if not used and input.KeyCode == Enum.KeyCode.B then
 			toggle()
 		end
 	end)
+	return toggle
+end
 
-	---------------------------------------------------------------- Abrir una caja
-	local prize = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.45),
-		Size = UDim2.fromOffset(300, 330),
-		BackgroundColor3 = DARK,
-		ZIndex = 7,
-		Visible = false,
-	}, gui)
-	round(prize, 16)
-	local prizeBorder = make("UIStroke", { Thickness = 4 }, prize)
-	local prizeView = viewport({ Position = UDim2.fromOffset(20, 14), Size = UDim2.new(1, -40, 0, 170), ZIndex = 8 }, prize)
-	local prizeName = text({ Position = UDim2.fromOffset(14, 188), Size = UDim2.new(1, -28, 0, 30), ZIndex = 8 }, prize)
-	local prizeInfo = text({ Position = UDim2.fromOffset(14, 220), Size = UDim2.new(1, -28, 0, 36), ZIndex = 8 }, prize)
-	local function prizeButton(label, color, x)
-		local button = make("TextButton", {
-			Position = UDim2.new(x, 10, 1, -60),
-			Size = UDim2.new(0.5, -20, 0, 46),
-			BackgroundColor3 = color,
-			Font = Enum.Font.GothamBold,
-			TextSize = 18,
-			TextColor3 = WHITE,
-			Text = label,
-			ZIndex = 8,
-		}, prize)
-		round(button, 10)
-		return button
-	end
-	local later = prizeButton("Cerrar", Color3.fromRGB(90, 92, 110), 0)
-	local use = prizeButton("Usar", GREEN, 0.5)
+---------------------------------------------------------------- Premios: cajas, renacer y pase
 
-	local spin, won = 0, nil
-	local function draw(id)
-		local rarity = rarityOf(id)
-		showBat(prizeView, id)
-		prizeName.Text = Bats.Items[id].Name
-		prizeName.TextColor3 = Color3.fromHex(rarity.Color)
-		prizeBorder.Color = Color3.fromHex(rarity.Color)
+local function startPrizes(gui)
+	local prize = Ui.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromOffset(300, 306), BackgroundColor3 = Ui.DARK, Active = true, ZIndex = 7, Visible = false }, 16, gui)
+	local border = Ui.stroke(prize, Ui.WHITE, 4)
+	local top = Ui.text({ Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 22), TextColor3 = Ui.MUTED, ZIndex = 8 }, 16, prize)
+	local picture = Ui.picture({ Position = UDim2.fromOffset(20, 36), Size = UDim2.new(1, -40, 0, 142), ZIndex = 8 }, prize)
+	table.insert(spinning, picture)
+	local name = Ui.text({ Position = UDim2.fromOffset(14, 180), Size = UDim2.new(1, -28, 0, 28), ZIndex = 8 }, 22, prize)
+	local info = Ui.text({ Position = UDim2.fromOffset(14, 209), Size = UDim2.new(1, -28, 0, 32), ZIndex = 8 }, 14, prize)
+	local later = Ui.button({ Position = UDim2.new(0, 12, 1, -56), Size = UDim2.new(0.5, -18, 0, 44), Text = "Cerrar", ZIndex = 8 }, 10, 18, prize)
+	local use = Ui.button({ Position = UDim2.new(0.5, 6, 1, -56), Size = UDim2.new(0.5, -18, 0, 44), BackgroundColor3 = Ui.GREEN, Text = "Usar", ZIndex = 8 }, 10, 18, prize)
+
+	local queue, current = {}, nil
+	local function draw(kind, id)
+		picture.set(kind, id, true)
+		name.Text = Ui.item(kind, id).Name
+		name.TextColor3 = Ui.itemColor(kind, id)
+		border.Color = Ui.itemColor(kind, id)
 	end
-	Remotes.CrateResult.OnClientEvent:Connect(function(index, id, refund)
-		spin += 1
-		local mine = spin
-		won = nil
-		panel.Visible = false
+	local function nextPrize()
+		current = table.remove(queue, 1)
+		prize.Visible = current ~= nil
+		if not current then
+			return
+		end
+		Ui.closeAll()
+		local entry = current
 		later.Visible, use.Visible = false, false
-		prizeInfo.Text = Bats.Crates[index].Name
-		prize.Visible = true
-		-- Pasa bates cada vez más despacio hasta parar en el tuyo.
-		for i = 1, 14 do
-			draw(Bats.roll(Bats.Crates[index], math.random() * 0.999, math.random() * 0.999))
-			task.wait(0.05 + i * i * 0.0011)
-			if spin ~= mine then
-				return -- se ha abierto otra caja
+		top.Text, info.Text = entry.title, ""
+		if entry.crate then
+			-- Pasa bates cada vez más despacio hasta parar en el tuyo.
+			for i = 1, 14 do
+				draw("Bat", Bats.roll(entry.crate, math.random() * 0.999, math.random() * 0.999))
+				task.wait(0.05 + i * i * 0.0011)
 			end
 		end
-		draw(id)
-		won = id
-		prizeInfo.Text = rarityOf(id).Label
-			.. (if refund > 0 then "\nRepetido: +" .. Economy.format(refund) .. " monedas" else "\n¡Nuevo!")
+		draw(entry.kind, entry.id)
+		info.Text = label(entry.kind, entry.id) .. "\n" .. entry.info
 		later.Visible, use.Visible = true, true
-	end)
-	later.Activated:Connect(function()
-		prize.Visible = false
-	end)
-	use.Activated:Connect(function()
-		if won then
-			Remotes.EquipBat:FireServer(won)
+	end
+	local function push(entry)
+		table.insert(queue, entry)
+		if not current then
+			nextPrize()
 		end
-		prize.Visible = false
+	end
+	Remotes.CrateResult.OnClientEvent:Connect(function(index, id, refund)
+		local crate = Bats.Crates[index]
+		local text = if refund == nil then "¡Nuevo!"
+			elseif refund > 0 then "Repetido: +" .. Economy.format(refund) .. " monedas"
+			else "Repetido"
+		push({ crate = crate, title = crate.Name, kind = "Bat", id = id, info = text })
 	end)
+	Remotes.Reward.OnClientEvent:Connect(function(kind, id, reason)
+		push({ title = "🎁 " .. reason, kind = kind, id = id, info = effects(kind, id) })
+	end)
+	later.Activated:Connect(nextPrize)
+	use.Activated:Connect(function()
+		if current then
+			equip(current.kind, current.id)
+		end
+		nextPrize()
+	end)
+end
+
+-- Devuelve la función que abre y cierra la colección.
+function Skins.start(gui)
+	startPrizes(gui)
+	return startCollection(gui)
+end
+
+function Skins.step(now)
+	for _, picture in spinning do
+		picture.turn(math.sin(now * 0.9) * 0.9)
+	end
 end
 
 return Skins
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">Sprint</string>
-            <string name="Source"><![CDATA[-- Correr: Shift en ordenador, L3 en mando y un botón en móvil. Cargando no se corre.
+            <string name="Source"><![CDATA[-- Correr: Shift en ordenador, L3 en mando y un botón en móvil. Cargando también se puede, algo más despacio.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -4575,17 +5288,13 @@ function Sprint.step(carrying, dt)
 	if not humanoid then
 		return
 	end
-	local running = not carrying and (toggled or held())
+	local running = toggled or held()
 	local walk = Config.WalkSpeed + (Players.LocalPlayer:GetAttribute("Speed") or 0) * Config.Upgrades.Speed.Step
-	local speed = if carrying
-		then walk * Config.CarrySpeedFactor
-		elseif running then walk * Config.SprintFactor
-		else walk
+	local speed = walk * (if carrying then Config.CarrySpeedFactor else 1) * (if running then Config.SprintFactor else 1)
 	if math.abs(humanoid.WalkSpeed - speed) > 0.01 then
 		humanoid.WalkSpeed = speed
 	end
 	if button then
-		button.Visible = not carrying
 		button.BackgroundColor3 = if toggled then Color3.fromRGB(70, 200, 90) else Color3.fromRGB(30, 30, 40)
 	end
 	-- La cámara se abre un poco al correr de verdad.
@@ -4600,7 +5309,7 @@ return Sprint
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">Swing</string>
             <string name="Source"><![CDATA[-- Movimiento del bate. El propio jugador lo ve al instante; los demás, cuando avisa el servidor.
@@ -4752,11 +5461,26 @@ return Swing
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">Ui</string>
-            <string name="Source"><![CDATA[-- Ayudas para crear la interfaz.
+            <string name="Source"><![CDATA[-- Piezas comunes de la interfaz.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Auras = require(Shared:WaitForChild("Auras"))
+local Bats = require(Shared:WaitForChild("Bats"))
+local Shapes = require(Shared:WaitForChild("Shapes"))
+
 local Ui = {}
+Ui.DARK = Color3.fromRGB(24, 25, 38)
+Ui.PANEL = Color3.fromRGB(42, 44, 64)
+Ui.SOFT = Color3.fromRGB(62, 65, 92)
+Ui.MUTED = Color3.fromRGB(176, 180, 205)
+Ui.WHITE = Color3.new(1, 1, 1)
+Ui.GOLD = Color3.fromRGB(255, 205, 60)
+Ui.GREEN = Color3.fromRGB(70, 200, 90)
+Ui.RED = Color3.fromRGB(230, 60, 50)
+Ui.PURPLE = Color3.fromRGB(150, 95, 240)
 
 function Ui.make(className, properties, parent)
 	local object = Instance.new(className)
@@ -4766,9 +5490,159 @@ function Ui.make(className, properties, parent)
 	object.Parent = parent
 	return object
 end
+local make = Ui.make
 
 function Ui.round(parent, radius)
-	Ui.make("UICorner", { CornerRadius = UDim.new(0, radius) }, parent)
+	return make("UICorner", { CornerRadius = UDim.new(0, radius) }, parent)
+end
+
+function Ui.stroke(parent, color, thickness)
+	return make("UIStroke", { Color = color, Thickness = thickness, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, parent)
+end
+
+local function with(base, properties)
+	for key, value in properties do
+		base[key] = value
+	end
+	return base
+end
+
+function Ui.frame(properties, radius, parent)
+	local frame = make("Frame", with({ BackgroundColor3 = Ui.PANEL, BorderSizePixel = 0 }, properties), parent)
+	if radius then
+		Ui.round(frame, radius)
+	end
+	return frame
+end
+
+-- Texto que se ajusta a su caja, sin pasar de `max`.
+function Ui.text(properties, max, parent)
+	local label = make("TextLabel", with({
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextScaled = true,
+		TextColor3 = Ui.WHITE,
+		Text = "",
+	}, properties), parent)
+	make("UITextSizeConstraint", { MaxTextSize = max }, label)
+	return label
+end
+
+function Ui.button(properties, radius, max, parent)
+	local button = make("TextButton", with({
+		BackgroundColor3 = Ui.SOFT,
+		BorderSizePixel = 0,
+		Font = Enum.Font.GothamBold,
+		TextScaled = true,
+		TextColor3 = Ui.WHITE,
+		Text = "",
+	}, properties), parent)
+	Ui.round(button, radius)
+	make("UITextSizeConstraint", { MaxTextSize = max }, button)
+	return button
+end
+
+function Ui.bar(properties, color, parent)
+	local back = Ui.frame(with({ BackgroundColor3 = Ui.SOFT }, properties), 6, parent)
+	local fill = Ui.frame({ BackgroundColor3 = color, Size = UDim2.fromScale(0, 1), ZIndex = back.ZIndex }, 6, back)
+	return function(part)
+		fill.Size = UDim2.fromScale(math.clamp(part, 0, 1), 1)
+	end, back
+end
+
+-- Ventana grande con título y botón de cerrar. Solo hay una abierta a la vez.
+local windows = {}
+function Ui.window(gui, title)
+	local panel = Ui.frame({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.94, 0.9),
+		BackgroundColor3 = Ui.DARK,
+		Active = true, -- los toques no pasan al juego
+		ZIndex = 3,
+		Visible = false,
+	}, 16, gui)
+	make("UISizeConstraint", { MaxSize = Vector2.new(780, 480) }, panel)
+	Ui.stroke(panel, Ui.SOFT, 3)
+	Ui.text({ Position = UDim2.fromOffset(18, 9), Size = UDim2.new(0.4, 0, 0, 30), TextXAlignment = Enum.TextXAlignment.Left, Text = title, ZIndex = 4 }, 24, panel)
+	local close = Ui.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 8), Size = UDim2.fromOffset(40, 32), BackgroundColor3 = Ui.RED, Text = "X", ZIndex = 4 }, 9, 18, panel)
+	table.insert(windows, panel)
+	local function toggle()
+		local show = not panel.Visible
+		Ui.closeAll()
+		panel.Visible = show
+	end
+	close.Activated:Connect(toggle)
+	return panel, toggle
+end
+
+function Ui.closeAll()
+	for _, panel in windows do
+		panel.Visible = false
+	end
+end
+
+function Ui.item(kind, id)
+	return if kind == "Bat" then Bats.Items[id] else Auras.Items[id]
+end
+
+function Ui.itemColor(kind, id)
+	return Color3.fromHex(if kind == "Bat" then Bats.Rarities[Bats.Items[id].Rarity].Color else Auras.Items[id].Color)
+end
+
+-- Dibujo de un bate (en 3D) o de un aura. Con `owned` a false, solo la silueta.
+function Ui.picture(properties, parent)
+	local z = properties.ZIndex
+	local holder = make("Frame", with({ BackgroundTransparency = 1 }, properties), parent)
+	local view = make("ViewportFrame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Ambient = Color3.fromRGB(175, 175, 185),
+		LightColor = Ui.WHITE,
+		ZIndex = z,
+	}, holder)
+	local camera = make("Camera", { FieldOfView = 40, CFrame = CFrame.new(0, 0, 7.8) }, view)
+	view.CurrentCamera = camera
+
+	local glow = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.86), BorderSizePixel = 0, ZIndex = z, Visible = false }, holder)
+	make("UIAspectRatioConstraint", { AspectRatio = 1 }, glow)
+	make("UICorner", { CornerRadius = UDim.new(1, 0) }, glow)
+	local gradient = make("UIGradient", { Rotation = 60 }, glow)
+	local icon = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.6, 0.6), BackgroundTransparency = 1, TextScaled = true, Font = Enum.Font.GothamBold, ZIndex = z, Text = "" }, glow)
+
+	local picture = { holder = holder, shown = nil }
+	function picture.set(kind, id, owned)
+		view.Visible = kind == "Bat"
+		glow.Visible = kind == "Aura"
+		if kind == "Aura" then
+			local item = Auras.Items[id]
+			gradient.Color = if owned
+				then ColorSequence.new(Color3.fromHex(item.Color), Color3.fromHex(item.Color2))
+				else ColorSequence.new(Color3.fromRGB(20, 20, 30), Color3.fromRGB(60, 62, 80))
+			icon.Text = item.Icon
+			icon.TextTransparency = if owned then 0 else 0.6
+			return
+		end
+		view.ImageColor3 = if owned then Ui.WHITE else Color3.new(0, 0, 0)
+		if picture.shown ~= id then
+			picture.shown = id
+			local old = view:FindFirstChild("Bate")
+			if old then
+				old:Destroy()
+			end
+			local model = make("Model", { Name = "Bate" }, nil)
+			for _, piece in Bats.Items[id].Pieces do
+				local part = Shapes.make(piece)
+				part.CFrame = CFrame.new(0, -0.15, 0) * CFrame.Angles(0, 0, math.rad(-32)) * Shapes.offset(piece)
+				part.Parent = model
+			end
+			model.Parent = view
+		end
+	end
+	function picture.turn(angle)
+		camera.CFrame = CFrame.Angles(0, angle, 0) * CFrame.new(0, 0, 7.8)
+	end
+	return picture
 end
 
 return Ui
@@ -4778,7 +5652,7 @@ return Ui
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="50">
+  <Item class="Workspace" referent="60">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

@@ -1,4 +1,4 @@
--- Correr: Shift en ordenador, L3 en mando y un botón en móvil. Cargando no se corre.
+-- Correr: Shift en ordenador, L3 en mando y un botón en móvil. Cargando también se puede, algo más despacio.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -44,17 +44,13 @@ function Sprint.step(carrying, dt)
 	if not humanoid then
 		return
 	end
-	local running = not carrying and (toggled or held())
+	local running = toggled or held()
 	local walk = Config.WalkSpeed + (Players.LocalPlayer:GetAttribute("Speed") or 0) * Config.Upgrades.Speed.Step
-	local speed = if carrying
-		then walk * Config.CarrySpeedFactor
-		elseif running then walk * Config.SprintFactor
-		else walk
+	local speed = walk * (if carrying then Config.CarrySpeedFactor else 1) * (if running then Config.SprintFactor else 1)
 	if math.abs(humanoid.WalkSpeed - speed) > 0.01 then
 		humanoid.WalkSpeed = speed
 	end
 	if button then
-		button.Visible = not carrying
 		button.BackgroundColor3 = if toggled then Color3.fromRGB(70, 200, 90) else Color3.fromRGB(30, 30, 40)
 	end
 	-- La cámara se abre un poco al correr de verdad.

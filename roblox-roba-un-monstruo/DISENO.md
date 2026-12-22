@@ -83,7 +83,7 @@ Vender uno da 30 s de sus ingresos. La **Monstruopedia** guarda los descubiertos
 
 Seis bases en círculo, a 190 studs de sus vecinas. Cada red abre una zona. Pradera, Pantano, Cuevas y Volcán tienen tres copias, y toda base queda a la misma distancia de la suya. El Abismo es único y está en el centro: ahí coincide todo el servidor. Los caminos quedan sin obstáculos; el resto del decorado choca. Rodea todo una cordillera.
 
-**Correr:** con Shift, un 50 % más rápido. Cargando un monstruo no se puede.
+**Correr:** con Shift, un 50 % más rápido, también cargando (cargar sigue restando un 20 %). Un robo entre vecinos baja así de unos 16 s a unos 10 s; si resulta demasiado fácil, sube la `Fury` de las rarezas.
 
 **Bases:** plataforma lisa con el color del jugador. Red, huecos, velocidad, robo rápido, cerrojo y renacer son placas del suelo que se pisan.
 
@@ -109,10 +109,13 @@ Empiezas con 6 huecos y puedes llegar a 28. Precios del 7.º al 12.º: 100, 600,
 
 **Cajas de bates:** 1.000, 10.000 y 1.000.000 de monedas, con las probabilidades a la vista. Solo cambian aspecto y efectos, nunca la fuerza.
 
+**Pase de batalla:** 8 niveles, gratis y premium (80 Robux). El premium solo da bates y auras fijos: ni monedas, ni cajas, ni ventajas.
+
 **Renacer** cuesta 1.000.000 y **se duplica** cada vez.
 - Pierdes: monedas, red, huecos comprados (salvo que ya tengas pisos) y monstruos no favoritos.
 - Conservas: favorito, Monstruopedia y adornos.
 - Ganas: +50 % de ingresos base por renacer (×1,5, ×2, ×2,5...).
+- Cada renacer da un premio único: un bate o un aura hasta el 10, y después una caja legendaria.
 - En los renaceres 3 y 6 ganas otro hueco de favorito.
 
 ### Ritmo medido en el prototipo
@@ -121,15 +124,15 @@ Un bot jugó 40 partidas sobre el código real: 70 % de viajes sin fallos en la 
 
 | Red 2 | Red 3 | Red 4 | Red 5 | 12 huecos | Primer renacer |
 |---|---|---|---|---|---|
-| min 2 | min 6 | min 10 | min 22 | min 27 | min 33 |
+| min 1 | min 5 | min 9 | min 20 | min 25 | min 33 |
 
 | Renacer | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|---|---|
-| Minutos desde el anterior | 33 | 16 | 20 | 23 | 35* | 51* | 86* |
+| Minutos desde el anterior | 33 | 16 | 20 | 23* | 35* | 51* | 86* |
 
 \* Medidos con un mapa anterior.
 
-El segundo es más rápido porque conservas el favorito: premia haber renacido. El resultado varía mucho con la suerte (el primero fue de 24 a 40 minutos).
+El segundo es más rápido porque conservas el favorito: premia haber renacido. El resultado varía mucho con la suerte (el primero fue de 26 a 44 minutos).
 
 Las redes subieron de precio porque, con los originales (150, 1.500, 12.000 y 90.000), se llegaba a la red 5 en unos 9 minutos.
 
@@ -162,7 +165,7 @@ Si algún día se añade azar pagado (directamente o con monedas compradas), hab
 
 ## 9. Interfaz
 
-- **Siempre visible:** monedas, ingresos/s y botón de bates. Las mejoras no están en pantalla, sino en las placas de la base.
+- **Siempre visible:** monedas, ingresos/s, próximo objetivo y botones de skins y pase. Las mejoras no están en pantalla, sino en las placas de la base.
 - **Al cargar:** solo la barra de Furia, la flecha y el camino a casa.
 - **Menús (izquierda):** Tienda, Monstruopedia, Misiones.
 - La Furia usa color, icono y vibración, para que no dependa solo del color.

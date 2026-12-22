@@ -15,10 +15,7 @@ local standing = {} -- [Player] = tipo de placa que pisa
 
 local function offerRebirth(player)
 	local data = Data.get(player)
-	local missing = Economy.rebirthCost(Config.Rebirth, data.Rebirths) - data.Coins
-	if missing > 0 then
-		Remotes.Notice:FireClient(player, "Para renacer te faltan " .. Economy.format(missing) .. " monedas", "bad")
-	else
+	if data.Coins >= Economy.rebirthCost(Config.Rebirth, data.Rebirths) then
 		Remotes.RebirthOffer:FireClient(player, true)
 	end
 end

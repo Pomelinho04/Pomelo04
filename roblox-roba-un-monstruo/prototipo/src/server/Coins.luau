@@ -20,6 +20,9 @@ function Coins.publish(player)
 	player:SetAttribute("Steal", data.Steal)
 	player:SetAttribute("Bat", data.Bat)
 	player:SetAttribute("Bats", table.concat(data.Bats, ","))
+	player:SetAttribute("Aura", data.Aura)
+	player:SetAttribute("Auras", table.concat(data.Auras, ","))
+	player:SetAttribute("PassXp", data.PassXp)
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
 		stats.Monedas.Value = data.Coins
@@ -60,7 +63,6 @@ function Coins.buyNet(player)
 		return
 	end
 	if data.Coins < nextNet.Cost then
-		Remotes.Notice:FireClient(player, "Te faltan monedas para la red " .. data.Net + 1, "bad")
 		return
 	end
 	data.Coins -= nextNet.Cost
@@ -77,7 +79,6 @@ function Coins.buySlot(player)
 		return
 	end
 	if data.Coins < cost then
-		Remotes.Notice:FireClient(player, "Te faltan monedas para otro hueco", "bad")
 		return
 	end
 	data.Coins -= cost

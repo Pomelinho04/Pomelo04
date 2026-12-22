@@ -2,6 +2,8 @@
 local Config = require("../src/shared/Config")
 local Economy = require("../src/shared/Economy")
 local Bats = require("../src/shared/Bats")
+local Auras = require("../src/shared/Auras")
+local Prizes = require("../src/shared/Prizes")
 local PropArt = require("../src/shared/PropArt")
 
 -- Las zonas suman 100 % y el reparto coincide con los pesos.
@@ -21,7 +23,7 @@ end
 assert(#Config.BotRarities <= Config.StartSlots)
 
 local function isRarity(v) return type(v) == "string" and Config.Rarities[v] ~= nil end
-local function clean(raw) return Economy.sanitize(raw, { StartSlots = 6, MaxSlots = 12, MaxNet = 5, Rebirth = Config.Rebirth, Upgrades = Config.Upgrades, Bats = Bats.Items, DefaultBat = Bats.Default }, isRarity) end
+local function clean(raw) return Economy.sanitize(raw, { StartSlots = 6, MaxSlots = 12, MaxNet = 5, Rebirth = Config.Rebirth, Upgrades = Config.Upgrades, Bats = Bats.Items, DefaultBat = Bats.Default, Auras = Auras.Items, MaxPass = #Prizes.Pass }, isRarity) end
 local new = clean(nil)
 assert(new.Coins == 0 and new.Net == 1 and #new.Monsters == 12 and new.Slots == 6 and new.Rebirths == 0 and #new.Favorites == 0 and new.Monsters[1] == "")
 local bad = clean({ Coins = 0 / 0, Net = 99, Monsters = { "Raro", "NoExiste", 7 } })
@@ -53,11 +55,33 @@ for _, crate in Bats.Crates do
 	end
 	for i, r in Bats.RarityOrder do assert(math.abs((counts[r] or 0) - crate.Weights[i] * 100) <= 1, crate.Name .. " " .. r) end
 end
+-- Premios fijos: existen, no se repiten, son únicos y el lado de pago no da monedas.
+local seen = {}
+local function prize(p, source, paid)
+	local id = p.Bat or p.Aura
+	assert(not (paid and p.Coins), "el lado de pago no puede dar monedas")
+	if id then
+		local item = if p.Bat then Bats.Items[id] else Auras.Items[id]
+		assert(item and not seen[id] and item.Source == source, id .. " " .. source)
+		assert(not p.Bat or item.Rarity == "Unico")
+		seen[id] = true
+	end
+end
+for i, p in Prizes.Rebirth do prize(p, "Renacer " .. i) end
+for i, level in Prizes.Pass do
+	prize(level.Free, "Pase " .. i)
+	prize(level.Paid, "Pase " .. i .. " premium", true)
+end
+for id, item in Bats.Items do assert((item.Rarity == "Unico") == (seen[id] == true), id) end
+for id in Auras.Items do assert(seen[id], id) end
+local step = Config.Pass.XpStep
+assert(Prizes.level(0, step) == 0 and Prizes.level(step - 1, step) == 0 and Prizes.level(step, step) == 1 and Prizes.level(step * 3, step) == 2 and Prizes.level(1e9, step) == #Prizes.Pass)
+assert(clean({ PassXp = 50, PassFree = 99, Auras = { "Fuego", "Fuego", "x" }, Aura = "Nieve" }).Aura == "")
 assert(Config.HoldSteal - Config.Upgrades.Steal.Max * Config.Upgrades.Steal.Step > 0.3)
 
 local R = Config.Rebirth
 assert(Economy.rebirthCost(R, 0) == R.BaseCost and Economy.rebirthCost(R, 3) == R.BaseCost * 8)
-assert(Economy.multiplier(R, 2) == 2)
+assert(Economy.multiplier(R, 2) == 2 and Economy.times(R, 1) == "×1,5" and Economy.times(R, 2) == "×2")
 assert(Economy.favoriteLimit(R, 2) == 1 and Economy.favoriteLimit(R, 3) == 2 and Economy.favoriteLimit(R, 9) == 3)
 
 assert(Economy.format(950) == "950" and Economy.format(1500) == "1,5K")

@@ -1,225 +1,253 @@
--- Menú de bates y apertura de cajas. Solo muestra: el servidor decide qué tienes.
+-- Colección de bates y auras, y ventana de premios. Solo muestra: el servidor decide qué tienes.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Auras = require(Shared:WaitForChild("Auras"))
 local Bats = require(Shared:WaitForChild("Bats"))
 local Economy = require(Shared:WaitForChild("Economy"))
-local Shapes = require(Shared:WaitForChild("Shapes"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
-local make, round = Ui.make, Ui.round
+local make = Ui.make
 local player = Players.LocalPlayer
 
 local Skins = {}
-local DARK, PANEL = Color3.fromRGB(30, 30, 40), Color3.fromRGB(44, 45, 60)
-local WHITE, GREEN = Color3.new(1, 1, 1), Color3.fromRGB(70, 200, 90)
+local LISTS = { Bat = Bats.Order, Aura = Auras.Order }
+local spinning = {} -- dibujos que giran
 
-local function text(properties, parent)
-	local base = { BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextScaled = true, TextColor3 = WHITE, Text = "" }
-	for key, value in properties do
-		base[key] = value
-	end
-	return make("TextLabel", base, parent)
+local function owns(kind, id)
+	local list = player:GetAttribute(if kind == "Bat" then "Bats" else "Auras") or ""
+	return table.find(string.split(list, ","), id) ~= nil
 end
 
-local function viewport(properties, parent)
-	local view = make("ViewportFrame", properties, parent)
-	view.BackgroundTransparency = 1
-	view.Ambient = Color3.fromRGB(170, 170, 180)
-	view.LightColor = WHITE
-	local camera = make("Camera", { FieldOfView = 40, CFrame = CFrame.new(0, 0, 7.4) }, view)
-	view.CurrentCamera = camera
-	return view
+local function equipped(kind)
+	return player:GetAttribute(kind) or (if kind == "Bat" then Bats.Default else "")
 end
 
-local function showBat(view, id)
-	local old = view:FindFirstChild("Bate")
-	if old then
-		old:Destroy()
-	end
-	local model = make("Model", { Name = "Bate" }, nil)
-	for _, piece in Bats.Items[id].Pieces do
-		local part = Shapes.make(piece)
-		part.CFrame = CFrame.new(0, -0.1, 0) * CFrame.Angles(0, 0, math.rad(-32)) * Shapes.offset(piece)
-		part.Parent = model
-	end
-	model.Parent = view
+local function equip(kind, id)
+	(if kind == "Bat" then Remotes.EquipBat else Remotes.EquipAura):FireServer(id)
 end
 
-local function rarityOf(id)
-	return Bats.Rarities[Bats.Items[id].Rarity]
+local function label(kind, id)
+	return if kind == "Bat" then Bats.Rarities[Bats.Items[id].Rarity].Label else "Aura"
 end
 
-function Skins.start(gui)
-	---------------------------------------------------------------- Menú
-	local open = make("TextButton", {
-		Position = UDim2.new(0, 12, 0.2, 44),
-		Size = UDim2.fromOffset(120, 42),
-		BackgroundColor3 = DARK,
-		BackgroundTransparency = 0.15,
-		Font = Enum.Font.GothamBold,
-		TextSize = 18,
-		TextColor3 = WHITE,
-		Text = "🏏 Bates",
-	}, gui)
-	round(open, 10)
+-- Qué efectos tiene, en palabras.
+local function effects(kind, id)
+	if kind == "Aura" then
+		return "Te rodea siempre, también al correr."
+	end
+	local rarity = Bats.Rarities[Bats.Items[id].Rarity]
+	local list = { "Estela" }
+	if rarity.Particles > 0 then
+		table.insert(list, "chispas")
+	end
+	if rarity.Light > 0 then
+		table.insert(list, "luz")
+	end
+	if rarity.Wave > 0 then
+		table.insert(list, "onda al golpear")
+	end
+	return table.concat(list, " · ")
+end
 
-	local panel = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(0.9, 0, 0.8, 0),
-		BackgroundColor3 = DARK,
-		ZIndex = 3,
-		Visible = false,
-	}, gui)
-	round(panel, 14)
-	make("UISizeConstraint", { MaxSize = Vector2.new(620, 460) }, panel)
-	local title = text({ Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -80, 0, 28), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4 }, panel)
-	local close = make("TextButton", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, 8),
-		Size = UDim2.fromOffset(44, 34),
-		BackgroundColor3 = Color3.fromRGB(230, 60, 50),
-		Font = Enum.Font.GothamBold,
-		TextSize = 20,
-		TextColor3 = WHITE,
-		Text = "X",
-		ZIndex = 4,
-	}, panel)
-	round(close, 8)
-	local list = make("ScrollingFrame", {
-		Position = UDim2.fromOffset(12, 50),
-		Size = UDim2.new(1, -24, 1, -62),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		ScrollBarThickness = 6,
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ZIndex = 4,
-	}, panel)
-	make("UIGridLayout", {
-		CellSize = UDim2.fromOffset(132, 160),
-		CellPadding = UDim2.fromOffset(10, 10),
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, list)
+local function startCollection(gui)
+	local panel, toggle = Ui.window(gui, "Colección")
+	local tab = "Bat"
+	local selected = { Bat = Bats.Default, Aura = Auras.Order[1] }
 
-	local cards = {}
-	for order, id in Bats.Order do
-		local rarity = rarityOf(id)
-		local card = make("TextButton", { LayoutOrder = order, BackgroundColor3 = PANEL, AutoButtonColor = true, Text = "", ZIndex = 5 }, list)
-		round(card, 10)
-		local border = make("UIStroke", { Color = Color3.fromHex(rarity.Color), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
-		local view = viewport({ Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 96), ZIndex = 6 }, card)
-		showBat(view, id)
-		local name = text({ Position = UDim2.fromOffset(6, 100), Size = UDim2.new(1, -12, 0, 20), ZIndex = 6 }, card)
-		text({ Position = UDim2.fromOffset(6, 120), Size = UDim2.new(1, -12, 0, 15), TextColor3 = Color3.fromHex(rarity.Color), Text = rarity.Label, ZIndex = 6 }, card)
-		local state = text({ Position = UDim2.fromOffset(6, 137), Size = UDim2.new(1, -12, 0, 17), ZIndex = 6 }, card)
-		cards[id] = { view = view, name = name, state = state, border = border }
-		card.Activated:Connect(function()
-			Remotes.EquipBat:FireServer(id)
-		end)
+	local tabs = {}
+	for i, info in { { "Bat", "🏏 Bates" }, { "Aura", "✨ Auras" } } do
+		tabs[info[1]] = Ui.button({ Position = UDim2.new(1, -302 + (i - 1) * 122, 0, 8), Size = UDim2.fromOffset(114, 32), Text = info[2], ZIndex = 4 }, 9, 16, panel)
 	end
 
-	local function refresh()
-		local owned = string.split(player:GetAttribute("Bats") or Bats.Default, ",")
-		local equipped = player:GetAttribute("Bat") or Bats.Default
-		title.Text = "Tus bates: " .. #owned .. " de " .. #Bats.Order
-		for id, card in cards do
-			local mine = table.find(owned, id) ~= nil
-			card.view.ImageColor3 = if mine then WHITE else Color3.new(0, 0, 0) -- silueta
-			card.name.Text = if mine then Bats.Items[id].Name else "???"
-			card.state.Text = if id == equipped then "✔ En la mano" elseif mine then "Usar" else "🔒 En las cajas"
-			card.state.TextColor3 = if id == equipped then GREEN else WHITE
-			card.border.Thickness = if id == equipped then 5 else 2
+	-- Izquierda: el elegido, en grande
+	local left = Ui.frame({ Position = UDim2.fromOffset(12, 50), Size = UDim2.new(0.36, -12, 1, -62), ZIndex = 4 }, 12, panel)
+	local border = Ui.stroke(left, Ui.WHITE, 3)
+	local big = Ui.picture({ Position = UDim2.fromOffset(8, 6), Size = UDim2.new(1, -16, 1, -154), ZIndex = 5 }, left)
+	table.insert(spinning, big)
+	local name = Ui.text({ Position = UDim2.new(0, 10, 1, -146), Size = UDim2.new(1, -20, 0, 26), ZIndex = 5 }, 20, left)
+	local rarity = Ui.text({ Position = UDim2.new(0, 10, 1, -120), Size = UDim2.new(1, -20, 0, 18), ZIndex = 5 }, 15, left)
+	local detail = Ui.text({ Position = UDim2.new(0, 10, 1, -100), Size = UDim2.new(1, -20, 0, 34), TextColor3 = Ui.MUTED, ZIndex = 5 }, 13, left)
+	local use = Ui.button({ Position = UDim2.new(0, 10, 1, -56), Size = UDim2.new(1, -20, 0, 46), ZIndex = 5 }, 10, 18, left)
+
+	-- Derecha: todos
+	local progress = Ui.text({ Position = UDim2.new(0.36, 12, 0, 50), Size = UDim2.new(0.3, 0, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Ui.MUTED, ZIndex = 4 }, 14, panel)
+	local setProgress = Ui.bar({ Position = UDim2.new(0.66, 12, 0, 54), Size = UDim2.new(0.34, -26, 0, 10), ZIndex = 4 }, Ui.GREEN, panel)
+	local grids, cards = {}, { Bat = {}, Aura = {} }
+	local refresh
+	for kind, order in LISTS do
+		local grid = make("ScrollingFrame", {
+			Position = UDim2.new(0.36, 8, 0, 76),
+			Size = UDim2.new(0.64, -18, 1, -88),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 6,
+			CanvasSize = UDim2.new(),
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			ZIndex = 4,
+		}, panel)
+		make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }, grid)
+		make("UIGridLayout", { CellSize = UDim2.fromOffset(108, 122), CellPadding = UDim2.fromOffset(7, 9), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+		grids[kind] = grid
+		for position, id in order do
+			local color = Ui.itemColor(kind, id)
+			local card = make("TextButton", { BackgroundColor3 = Ui.PANEL, Text = "", ZIndex = 5 }, grid)
+			Ui.round(card, 10)
+			local edge = Ui.stroke(card, color, 2)
+			local picture = Ui.picture({ Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 76), ZIndex = 6 }, card)
+			Ui.text({ Position = UDim2.fromOffset(5, 82), Size = UDim2.new(1, -10, 0, 18), Text = Ui.item(kind, id).Name, ZIndex = 6 }, 13, card)
+			local note = Ui.text({ Position = UDim2.fromOffset(5, 101), Size = UDim2.new(1, -10, 0, 15), ZIndex = 6 }, 12, card)
+			cards[kind][id] = { card = card, picture = picture, note = note, edge = edge, order = position, color = color }
+			card.Activated:Connect(function()
+				selected[kind] = id
+				refresh()
+			end)
 		end
 	end
-	player:GetAttributeChangedSignal("Bats"):Connect(refresh)
-	player:GetAttributeChangedSignal("Bat"):Connect(refresh)
+
+	refresh = function()
+		for kind, button in tabs do
+			button.BackgroundColor3 = if kind == tab then Ui.PURPLE else Ui.SOFT
+			grids[kind].Visible = kind == tab
+		end
+		local mine, wearing = 0, equipped(tab)
+		for id, card in cards[tab] do
+			local owned = owns(tab, id)
+			mine += if owned then 1 else 0
+			card.picture.set(tab, id, owned)
+			card.card.LayoutOrder = card.order + (if owned then 0 else 1000) -- primero los tuyos
+			card.note.Text = if id == wearing then "✔ Puesto" elseif owned then label(tab, id) else "🔒 " .. Ui.item(tab, id).Source
+			card.note.TextColor3 = if id == wearing then Ui.GREEN elseif owned then card.color else Ui.MUTED
+			card.edge.Thickness = if id == selected[tab] then 4 else 2
+			card.edge.Color = if id == selected[tab] then Ui.WHITE elseif owned then card.color else Ui.SOFT
+		end
+		local total = #LISTS[tab]
+		progress.Text = "Tienes " .. mine .. " de " .. total
+		setProgress(mine / total)
+
+		local id = selected[tab]
+		local owned, item = owns(tab, id), Ui.item(tab, id)
+		big.set(tab, id, owned)
+		border.Color = Ui.itemColor(tab, id)
+		name.Text = item.Name
+		rarity.Text = label(tab, id)
+		rarity.TextColor3 = Ui.itemColor(tab, id)
+		detail.Text = effects(tab, id) .. "\n" .. (if owned then "Conseguido" else "Se consigue en: " .. item.Source)
+		if not owned then
+			use.Text, use.BackgroundColor3 = "🔒 Bloqueado", Ui.SOFT
+		elseif id == wearing then
+			use.Text = if tab == "Aura" then "Quitar" else "✔ Puesto"
+			use.BackgroundColor3 = Ui.SOFT
+		else
+			use.Text, use.BackgroundColor3 = "Usar", Ui.GREEN
+		end
+	end
+	for kind, button in tabs do
+		button.Activated:Connect(function()
+			tab = kind
+			refresh()
+		end)
+	end
+	use.Activated:Connect(function()
+		local id = selected[tab]
+		if not owns(tab, id) then
+			return
+		elseif id ~= equipped(tab) then
+			equip(tab, id)
+		elseif tab == "Aura" then
+			equip("Aura", "")
+		end
+	end)
+	for _, attribute in { "Bats", "Bat", "Auras", "Aura" } do
+		player:GetAttributeChangedSignal(attribute):Connect(refresh)
+	end
 	refresh()
 
-	local function toggle()
-		panel.Visible = not panel.Visible
-	end
-	open.Activated:Connect(toggle)
-	close.Activated:Connect(toggle)
 	UserInputService.InputBegan:Connect(function(input, used)
 		if not used and input.KeyCode == Enum.KeyCode.B then
 			toggle()
 		end
 	end)
+	return toggle
+end
 
-	---------------------------------------------------------------- Abrir una caja
-	local prize = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.45),
-		Size = UDim2.fromOffset(300, 330),
-		BackgroundColor3 = DARK,
-		ZIndex = 7,
-		Visible = false,
-	}, gui)
-	round(prize, 16)
-	local prizeBorder = make("UIStroke", { Thickness = 4 }, prize)
-	local prizeView = viewport({ Position = UDim2.fromOffset(20, 14), Size = UDim2.new(1, -40, 0, 170), ZIndex = 8 }, prize)
-	local prizeName = text({ Position = UDim2.fromOffset(14, 188), Size = UDim2.new(1, -28, 0, 30), ZIndex = 8 }, prize)
-	local prizeInfo = text({ Position = UDim2.fromOffset(14, 220), Size = UDim2.new(1, -28, 0, 36), ZIndex = 8 }, prize)
-	local function prizeButton(label, color, x)
-		local button = make("TextButton", {
-			Position = UDim2.new(x, 10, 1, -60),
-			Size = UDim2.new(0.5, -20, 0, 46),
-			BackgroundColor3 = color,
-			Font = Enum.Font.GothamBold,
-			TextSize = 18,
-			TextColor3 = WHITE,
-			Text = label,
-			ZIndex = 8,
-		}, prize)
-		round(button, 10)
-		return button
-	end
-	local later = prizeButton("Cerrar", Color3.fromRGB(90, 92, 110), 0)
-	local use = prizeButton("Usar", GREEN, 0.5)
+---------------------------------------------------------------- Premios: cajas, renacer y pase
 
-	local spin, won = 0, nil
-	local function draw(id)
-		local rarity = rarityOf(id)
-		showBat(prizeView, id)
-		prizeName.Text = Bats.Items[id].Name
-		prizeName.TextColor3 = Color3.fromHex(rarity.Color)
-		prizeBorder.Color = Color3.fromHex(rarity.Color)
+local function startPrizes(gui)
+	local prize = Ui.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromOffset(300, 306), BackgroundColor3 = Ui.DARK, Active = true, ZIndex = 7, Visible = false }, 16, gui)
+	local border = Ui.stroke(prize, Ui.WHITE, 4)
+	local top = Ui.text({ Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 22), TextColor3 = Ui.MUTED, ZIndex = 8 }, 16, prize)
+	local picture = Ui.picture({ Position = UDim2.fromOffset(20, 36), Size = UDim2.new(1, -40, 0, 142), ZIndex = 8 }, prize)
+	table.insert(spinning, picture)
+	local name = Ui.text({ Position = UDim2.fromOffset(14, 180), Size = UDim2.new(1, -28, 0, 28), ZIndex = 8 }, 22, prize)
+	local info = Ui.text({ Position = UDim2.fromOffset(14, 209), Size = UDim2.new(1, -28, 0, 32), ZIndex = 8 }, 14, prize)
+	local later = Ui.button({ Position = UDim2.new(0, 12, 1, -56), Size = UDim2.new(0.5, -18, 0, 44), Text = "Cerrar", ZIndex = 8 }, 10, 18, prize)
+	local use = Ui.button({ Position = UDim2.new(0.5, 6, 1, -56), Size = UDim2.new(0.5, -18, 0, 44), BackgroundColor3 = Ui.GREEN, Text = "Usar", ZIndex = 8 }, 10, 18, prize)
+
+	local queue, current = {}, nil
+	local function draw(kind, id)
+		picture.set(kind, id, true)
+		name.Text = Ui.item(kind, id).Name
+		name.TextColor3 = Ui.itemColor(kind, id)
+		border.Color = Ui.itemColor(kind, id)
 	end
-	Remotes.CrateResult.OnClientEvent:Connect(function(index, id, refund)
-		spin += 1
-		local mine = spin
-		won = nil
-		panel.Visible = false
+	local function nextPrize()
+		current = table.remove(queue, 1)
+		prize.Visible = current ~= nil
+		if not current then
+			return
+		end
+		Ui.closeAll()
+		local entry = current
 		later.Visible, use.Visible = false, false
-		prizeInfo.Text = Bats.Crates[index].Name
-		prize.Visible = true
-		-- Pasa bates cada vez más despacio hasta parar en el tuyo.
-		for i = 1, 14 do
-			draw(Bats.roll(Bats.Crates[index], math.random() * 0.999, math.random() * 0.999))
-			task.wait(0.05 + i * i * 0.0011)
-			if spin ~= mine then
-				return -- se ha abierto otra caja
+		top.Text, info.Text = entry.title, ""
+		if entry.crate then
+			-- Pasa bates cada vez más despacio hasta parar en el tuyo.
+			for i = 1, 14 do
+				draw("Bat", Bats.roll(entry.crate, math.random() * 0.999, math.random() * 0.999))
+				task.wait(0.05 + i * i * 0.0011)
 			end
 		end
-		draw(id)
-		won = id
-		prizeInfo.Text = rarityOf(id).Label
-			.. (if refund > 0 then "\nRepetido: +" .. Economy.format(refund) .. " monedas" else "\n¡Nuevo!")
+		draw(entry.kind, entry.id)
+		info.Text = label(entry.kind, entry.id) .. "\n" .. entry.info
 		later.Visible, use.Visible = true, true
-	end)
-	later.Activated:Connect(function()
-		prize.Visible = false
-	end)
-	use.Activated:Connect(function()
-		if won then
-			Remotes.EquipBat:FireServer(won)
+	end
+	local function push(entry)
+		table.insert(queue, entry)
+		if not current then
+			nextPrize()
 		end
-		prize.Visible = false
+	end
+	Remotes.CrateResult.OnClientEvent:Connect(function(index, id, refund)
+		local crate = Bats.Crates[index]
+		local text = if refund == nil then "¡Nuevo!"
+			elseif refund > 0 then "Repetido: +" .. Economy.format(refund) .. " monedas"
+			else "Repetido"
+		push({ crate = crate, title = crate.Name, kind = "Bat", id = id, info = text })
 	end)
+	Remotes.Reward.OnClientEvent:Connect(function(kind, id, reason)
+		push({ title = "🎁 " .. reason, kind = kind, id = id, info = effects(kind, id) })
+	end)
+	later.Activated:Connect(nextPrize)
+	use.Activated:Connect(function()
+		if current then
+			equip(current.kind, current.id)
+		end
+		nextPrize()
+	end)
+end
+
+-- Devuelve la función que abre y cierra la colección.
+function Skins.start(gui)
+	startPrizes(gui)
+	return startCollection(gui)
+end
+
+function Skins.step(now)
+	for _, picture in spinning do
+		picture.turn(math.sin(now * 0.9) * 0.9)
+	end
 end
 
 return Skins

@@ -1,6 +1,7 @@
--- Cajas de bates: el servidor sortea, cobra y guarda. El cliente solo enseña el resultado.
+-- Cajas y colección: el servidor sortea, cobra y guarda. El cliente solo enseña el resultado.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Bats = require(ReplicatedStorage.Shared.Bats)
+local Aura = require(script.Parent.Aura)
 local Bat = require(script.Parent.Bat)
 local Carry = require(script.Parent.Carry)
 local Coins = require(script.Parent.Coins)
@@ -20,11 +21,17 @@ function Crates.open(player, index)
 		return
 	end
 	data.Coins -= crate.Cost
+	Crates.give(player, index, math.floor(crate.Cost * Bats.DuplicateRefund))
+end
+
+-- Sortea un bate de esa caja. Si es repetido, da `consolation` monedas.
+function Crates.give(player, index, consolation)
+	local data, crate = Data.get(player), Bats.Crates[index]
 	local id = Bats.roll(crate, random:NextNumber(), random:NextNumber())
-	local refund = 0
+	local refund = nil -- nil: es nuevo
 	if table.find(data.Bats, id) then
-		refund = math.floor(crate.Cost * Bats.DuplicateRefund)
-		data.Coins += refund
+		refund = consolation
+		data.Coins += consolation
 	else
 		table.insert(data.Bats, id)
 	end
@@ -42,6 +49,17 @@ function Crates.equip(player, id)
 	Coins.publish(player)
 	Data.saveSoon(player)
 	Bat.refresh(player)
+end
+
+function Crates.equipAura(player, id)
+	local data = Data.get(player)
+	if not data or type(id) ~= "string" or id == data.Aura or (id ~= "" and not table.find(data.Auras, id)) then
+		return
+	end
+	data.Aura = id
+	Coins.publish(player)
+	Data.saveSoon(player)
+	Aura.apply(player)
 end
 
 function Crates.setup(prompts)

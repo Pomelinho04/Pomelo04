@@ -15,7 +15,7 @@ local Config = {
 	},
 
 	WalkSpeed = 16,
-	SprintFactor = 1.5, -- con Shift; cargando no se corre
+	SprintFactor = 1.5, -- con Shift, también cargando
 	CarrySpeedFactor = 0.8,
 	PickupDistance = 14,
 	HoldWild = 1,
@@ -47,6 +47,13 @@ local Config = {
 		MaxLosses = 3, -- por sesión
 		RevengeTime = 300,
 		RevengeFury = 0.5, -- la Furia sube a la mitad al recuperar lo tuyo
+	},
+	-- El precio de verdad se pone en la web de Roblox; aquí solo se muestra si no se puede consultar.
+	Pass = {
+		GamePassId = 0, -- número del pase creado en create.roblox.com; con 0 no se vende
+		Price = 80,
+		XpStep = 150, -- el nivel n cuesta n × esto
+		Xp = { Capture = 10, PerRarity = 5, Steal = 40, Rebirth = 150 },
 	},
 	Lock = { Duration = 60, Cooldown = 120 },
 	SellSeconds = 30, -- vender da estos segundos de ingresos

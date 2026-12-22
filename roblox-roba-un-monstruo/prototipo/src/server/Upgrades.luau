@@ -21,7 +21,6 @@ function Upgrades.buy(player, kind)
 	end
 	local cost = Economy.upgradeCost(rule, data[kind])
 	if data.Coins < cost then
-		Remotes.Notice:FireClient(player, "Te faltan monedas para esta mejora", "bad")
 		return
 	end
 	data.Coins -= cost

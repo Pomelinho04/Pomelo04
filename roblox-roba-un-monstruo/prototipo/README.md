@@ -17,9 +17,9 @@ Necesitas un ordenador con Roblox Studio.
 | Capturar, robar o vender | Mantener E | Mantener el botón | Mantener X |
 | Responder a la flecha | Q izquierda, E derecha | Botones grandes | L1 / R1 |
 | Marcar favorito | Mantener F | Mantener el botón | Mantener Y |
-| Correr | Mantener Shift | Botón «Correr» | L3 |
+| Correr, también cargando | Mantener Shift | Botón «Correr» | L3 |
 | Bate | 1 y clic | Tocar el bate y la pantalla | Equipar y R2 |
-| Cambiar de bate | B o botón «Bates» | Botón «Bates» | — |
+| Cambiar de bate o aura | B o botón «Skins» | Botón «Skins» | — |
 
 Entra en tu base con el monstruo para quedártelo. Con todos los huecos llenos, vende uno.
 
@@ -30,7 +30,7 @@ Las mejoras son **placas en el suelo de tu base**: písalas para usarlas. Brilla
 - **Velocidad** (turquesa): 10 niveles; andando se pasa de 16 a 24, y también corres y cargas más rápido.
 - **Robar rápido** (roja): 8 niveles; robar baja de 2 s a 0,56 s de botón.
 - **Cerrojo** (naranja): impide robarte durante 60 s y tarda 120 s en recargar.
-- **Renacer** (morada): +50 % de ingresos para siempre. Pide confirmación, porque pierdes monedas, red, huecos comprados y todo monstruo sin ⭐. Conservas bates y mejoras y, si ya tienes algún trozo de piso, también todos los huecos.
+- **Renacer** (morada): +50 % de ingresos para siempre. Pide confirmación, porque pierdes monedas, red, huecos comprados y todo monstruo sin ⭐. Ganas un premio único y conservas bates, auras y mejoras y, si ya tienes algún trozo de piso, también todos los huecos.
 
 El **favorito** ⭐ no se puede robar y se conserva al renacer. Empiezas con uno; ganas otro en los renaceres 3 y 6.
 
@@ -46,7 +46,29 @@ Delante de cada base hay tres cajas que se pagan con monedas del juego:
 | Brillante | 10.000 | 25 % | 50 % | 21 % | 4 % | — |
 | Legendaria | 1.000.000 | — | — | 45 % | 45 % | 10 % |
 
-Hay 13 bates. Si sale uno repetido, vuelve el 25 % del precio. Todos pegan igual: la rareza cambia la estela, las chispas, la luz y la onda del golpe.
+Salen 13 bates distintos. Si sale uno repetido, vuelve el 25 % del precio. Todos pegan igual: la rareza cambia la estela, las chispas, la luz y la onda del golpe.
+
+## Premios por renacer
+
+| Renacer | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 y más |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Premio | Piruleta | Aura de chispas | Guitarra | Aura de fuego | Martillo | Aura de sombra | Sable | Aura arcoíris | Tridente | Aura suprema | Caja legendaria gratis |
+
+## Pase de batalla
+
+Tiene 8 niveles. Se sube capturando (+10 a +40 según la rareza), robando a otro jugador (+40 más) y renaciendo (+150). Los premios llegan solos.
+
+- **Gratis:** monedas, dos bates y un aura.
+- **Premium:** cuatro bates y cuatro auras. Quien lo compra tarde recibe los de los niveles ya alcanzados.
+
+Al darle a comprar en Studio sin configurar nada, se activa gratis para probarlo. Para venderlo de verdad:
+
+1. Publica el juego.
+2. En `create.roblox.com`, entra en tu juego y crea un **pase** (Pass) en el apartado de monetización. Ponlo a la venta por **80 Robux**.
+3. Copia su número de identificación.
+4. En Studio, abre `ReplicatedStorage > Shared > Config` y cambia `GamePassId = 0` por ese número. Vuelve a publicar.
+
+Los premios se editan en `Prizes`. No pongas monedas ni cajas en el lado premium: las cajas son al azar, y Roblox tiene reglas especiales para los premios al azar que se pagan con Robux, también si se pagan con monedas compradas.
 
 ## Protección contra robos
 
@@ -82,10 +104,10 @@ Todos los números están en `ReplicatedStorage > Shared > Config`. Lo primero q
 
 ## Qué no incluye todavía
 
-Ingresos sin conexión, trampas, Luna Roja, tienda y sonido.
+Ingresos sin conexión, trampas, Luna Roja, temporadas del pase, tienda y sonido.
 
 ## Para programar
 
-- `src/shared/MonsterArt.luau`, `PropArt.luau`, `Bats.luau` y `MapArt.luau`: el aspecto de monstruos, bases, bates y mapa, pieza a pieza. `Bats.luau` tiene también los precios y probabilidades de las cajas. En `vistas/` hay imágenes orientativas; no son capturas de Roblox.
+- `src/shared/MonsterArt.luau`, `PropArt.luau`, `Bats.luau`, `Auras.luau` y `MapArt.luau`: el aspecto de monstruos, bases, bates y mapa, pieza a pieza. `Bats.luau` tiene también los precios y probabilidades de las cajas. En `vistas/` hay imágenes orientativas; no son capturas de Roblox.
 - `src/`: el código. El `.rbxlx` se genera con `rojo build -o RobaUnMonstruo.rbxlx`; los cambios hechos en Studio no vuelven solos a `src/`.
 - `luau tests/furia.luau` y `luau tests/economia.luau`: comprueban la Furia y la economía.

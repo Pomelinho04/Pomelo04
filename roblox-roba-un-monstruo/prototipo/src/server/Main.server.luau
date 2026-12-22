@@ -10,10 +10,13 @@ local Carry = require(script.Parent.Carry)
 local Coins = require(script.Parent.Coins)
 local Crates = require(script.Parent.Crates)
 local Data = require(script.Parent.Data)
+local Aura = require(script.Parent.Aura)
 local Bat = require(script.Parent.Bat)
+local Pass = require(script.Parent.Pass)
 local Plates = require(script.Parent.Plates)
 local Protect = require(script.Parent.Protect)
 local Rebirth = require(script.Parent.Rebirth)
+local Rewards = require(script.Parent.Rewards)
 local Upgrades = require(script.Parent.Upgrades)
 local Remotes = ReplicatedStorage.Remotes
 
@@ -22,6 +25,7 @@ Players.CharacterAutoLoads = false
 Monsters.onTriggered = Carry.interact
 Monsters.onFavorite = Bases.toggleFavorite
 Bases.beforeClear = Carry.cancelMonster
+Carry.onDelivered = Pass.onDelivered
 -- Con un monstruo encima no hay bate, y todos ven los brazos en alto.
 Carry.onChange = function(player, carrying)
 	if player.Character then
@@ -45,6 +49,7 @@ local function onCharacter(player, character)
 	local humanoid = character:WaitForChild("Humanoid")
 	humanoid.WalkSpeed = Upgrades.walkSpeed(player)
 	Bat.give(player)
+	Aura.apply(player)
 	humanoid.Died:Once(function()
 		Carry.drop(player, "caído")
 		task.wait(Players.RespawnTime)
@@ -70,6 +75,8 @@ local function onPlayer(player)
 		end
 		Bases.restore(base, profile.data.Monsters)
 		Coins.setup(player)
+		Rewards.catchUp(player)
+		task.spawn(Pass.setup, player)
 	end
 	player.CharacterAdded:Connect(function(character)
 		onCharacter(player, character)
@@ -104,6 +111,8 @@ game:BindToClose(function()
 end)
 
 Remotes.EquipBat.OnServerEvent:Connect(Crates.equip)
+Remotes.EquipAura.OnServerEvent:Connect(Crates.equipAura)
+Remotes.BuyPass.OnServerEvent:Connect(Pass.buy)
 Remotes.FuryAnswer.OnServerEvent:Connect(Carry.answer)
 Remotes.Rebirth.OnServerEvent:Connect(function(player)
 	if Plates.isOn(player, "Renacer") then

@@ -6,6 +6,8 @@ local Bases = require(script.Parent.Bases)
 local Carry = require(script.Parent.Carry)
 local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
+local Pass = require(script.Parent.Pass)
+local Rewards = require(script.Parent.Rewards)
 local Remotes = ReplicatedStorage.Remotes
 
 local Rebirth = {}
@@ -45,9 +47,11 @@ function Rebirth.request(player)
 	Data.saveSoon(player)
 	Remotes.Notice:FireClient(
 		player,
-		"¡Has renacido! Ingresos ×" .. Economy.multiplier(Config.Rebirth, data.Rebirths),
+		"¡Has renacido! Ingresos " .. Economy.times(Config.Rebirth, data.Rebirths),
 		"good"
 	)
+	Rewards.onRebirth(player)
+	Pass.addXp(player, Config.Pass.Xp.Rebirth)
 end
 
 return Rebirth

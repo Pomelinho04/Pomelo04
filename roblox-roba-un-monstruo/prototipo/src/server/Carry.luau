@@ -12,6 +12,7 @@ local Remotes = ReplicatedStorage.Remotes
 
 local Carry = {}
 Carry.onChange = nil -- lo asigna Main: function(player, carrying)
+Carry.onDelivered = nil -- igual: function(player, rareza, robado a otro jugador)
 local active = {} -- [Player] = carga en curso
 local stats = { steal = { tries = 0, wins = 0 }, wild = { tries = 0, wins = 0 } }
 local random = Random.new()
@@ -88,7 +89,7 @@ local function deliver(carry)
 	end
 	-- Llegar mucho más rápido de lo posible huele a teletransporte.
 	local distance = (carry.root.Position - carry.startPosition).Magnitude
-	local maxSpeed = Upgrades.walkSpeed(carry.player) * Config.CarrySpeedFactor * 1.5
+	local maxSpeed = Upgrades.walkSpeed(carry.player) * Config.CarrySpeedFactor * Config.SprintFactor * 1.4
 	if os.clock() - carry.startedAt < distance / maxSpeed then
 		escape(carry, "velocidad imposible")
 		return
@@ -100,6 +101,8 @@ local function deliver(carry)
 	Bases.detach(carry.monster)
 	Bases.put(base, slot, carry.monster)
 	Monsters.placeHome(carry.monster)
+
+	Carry.onDelivered(carry.player, carry.monster.rarity, victimOwner ~= nil and not carry.revenge)
 
 	local name = Config.Rarities[carry.monster.rarity].Monster
 	Remotes.Notice:FireClient(carry.player, "¡" .. name .. " es tuyo!", "good")

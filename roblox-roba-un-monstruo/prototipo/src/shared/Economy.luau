@@ -11,6 +11,11 @@ export type Data = {
 	Steal: number,
 	Bats: { string }, -- bates conseguidos
 	Bat: string, -- el que lleva
+	Auras: { string },
+	Aura: string, -- "" es ninguna
+	PassXp: number,
+	PassFree: number, -- niveles ya entregados
+	PassPaid: number,
 	Monsters: { string }, -- un texto por hueco posible; "" es vacío
 	Favorites: { number }, -- huecos favoritos, del más antiguo al más nuevo
 }
@@ -24,6 +29,8 @@ export type Limits = {
 	Upgrades: { Speed: UpgradeRule, Steal: UpgradeRule },
 	Bats: { [string]: any },
 	DefaultBat: string,
+	Auras: { [string]: any },
+	MaxPass: number,
 }
 
 function Economy.rebirthCost(rules: RebirthRules, rebirths: number): number
@@ -93,12 +100,16 @@ function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean):
 			table.insert(favorites, slot)
 		end
 	end
-	local bats: { string } = { limits.DefaultBat }
-	for _, id in (if type(source.Bats) == "table" then source.Bats else {}) :: { any } do
-		if type(id) == "string" and limits.Bats[id] and not table.find(bats, id) then
-			table.insert(bats, id)
+	local function owned(list: { string }, saved: any, known: { [string]: any }): { string }
+		for _, id in (if type(saved) == "table" then saved else {}) :: { any } do
+			if type(id) == "string" and known[id] and not table.find(list, id) then
+				table.insert(list, id)
+			end
 		end
+		return list
 	end
+	local bats = owned({ limits.DefaultBat }, source.Bats, limits.Bats)
+	local auras = owned({}, source.Auras, limits.Auras)
 	return {
 		Coins = whole(source.Coins, 0, 1e15),
 		Net = whole(source.Net, 1, limits.MaxNet),
@@ -108,9 +119,19 @@ function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean):
 		Steal = whole(source.Steal, 0, limits.Upgrades.Steal.Max),
 		Bats = bats,
 		Bat = if type(source.Bat) == "string" and table.find(bats, source.Bat) then source.Bat else limits.DefaultBat,
+		Auras = auras,
+		Aura = if type(source.Aura) == "string" and table.find(auras, source.Aura) then source.Aura else "",
+		PassXp = whole(source.PassXp, 0, 1e9),
+		PassFree = whole(source.PassFree, 0, limits.MaxPass),
+		PassPaid = whole(source.PassPaid, 0, limits.MaxPass),
 		Monsters = monsters,
 		Favorites = favorites,
 	}
+end
+
+-- El multiplicador de ingresos para enseñarlo: 1.5 -> "×1,5"
+function Economy.times(rules: RebirthRules, rebirths: number): string
+	return "×" .. (string.gsub(tostring(Economy.multiplier(rules, rebirths)), "%.", ","))
 end
 
 -- 950 -> "950", 1500 -> "1,5K", 12000000 -> "12M"

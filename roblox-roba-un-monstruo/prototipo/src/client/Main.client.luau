@@ -8,9 +8,12 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Economy = require(ReplicatedStorage.Shared:WaitForChild("Economy"))
+local Prizes = require(ReplicatedStorage.Shared:WaitForChild("Prizes"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Hands = require(script.Parent:WaitForChild("Hands"))
+local Hud = require(script.Parent:WaitForChild("Hud"))
 local Looks = require(script.Parent:WaitForChild("Looks"))
+local PassMenu = require(script.Parent:WaitForChild("PassMenu"))
 local Skins = require(script.Parent:WaitForChild("Skins"))
 local Sprint = require(script.Parent:WaitForChild("Sprint"))
 local Swing = require(script.Parent:WaitForChild("Swing"))
@@ -93,18 +96,6 @@ for _, side in { -1, 1 } do
 	buttons[side] = button
 end
 
-local coinsText = make("TextLabel", {
-	Position = UDim2.new(0, 12, 0.2, 0),
-	Size = UDim2.fromOffset(190, 32),
-	BackgroundTransparency = 1,
-	Font = Enum.Font.GothamBlack,
-	TextScaled = true,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	TextColor3 = Color3.fromRGB(255, 225, 60),
-	TextStrokeTransparency = 0,
-	Text = "",
-}, gui)
-
 local shieldText = make("TextLabel", {
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, -12, 0.2, 0),
@@ -121,7 +112,7 @@ local shieldText = make("TextLabel", {
 local confirm = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(340, 190),
+	Size = UDim2.fromOffset(350, 214),
 	BackgroundColor3 = DARK,
 	ZIndex = 5,
 	Visible = false,
@@ -129,7 +120,7 @@ local confirm = make("Frame", {
 round(confirm, 14)
 local confirmText = make("TextLabel", {
 	Position = UDim2.fromOffset(16, 12),
-	Size = UDim2.new(1, -32, 0, 112),
+	Size = UDim2.new(1, -32, 0, 136),
 	BackgroundTransparency = 1,
 	Font = Enum.Font.GothamBold,
 	TextScaled = true,
@@ -149,6 +140,7 @@ local function confirmButton(text, color, x)
 		Text = text,
 	}, confirm)
 	round(button, 10)
+	make("UITextSizeConstraint", { MaxTextSize = 20 }, button)
 	return button
 end
 local confirmNo = confirmButton("Ahora no", RED, 0)
@@ -437,39 +429,32 @@ for _, part in CollectionService:GetTagged("Monstruo") do
 	addMonster(part)
 end
 
----------------------------------------------------------------- Monedas y redes
+---------------------------------------------------------------- Partida y renacer
 
-local function refreshMoney()
-	local coins = player:GetAttribute("Coins")
-	if coins == nil then
-		return -- todavía cargando la partida
-	end
-	coinsText.Text = "💰 " .. Economy.format(coins) .. "  +" .. Economy.format(player:GetAttribute("Income") or 0) .. "/s"
+local function refreshSave()
 	noSave.Visible = player:GetAttribute("NoSave") == true
 end
-
-for _, name in { "Coins", "Income", "NoSave" } do
-	player:GetAttributeChangedSignal(name):Connect(refreshMoney)
-end
+player:GetAttributeChangedSignal("NoSave"):Connect(refreshSave)
+refreshSave()
 for _, name in { "Net", "Rebirths", "Steal" } do
 	player:GetAttributeChangedSignal(name):Connect(function()
-		refreshMoney()
 		for part in bars do
 			refresh(part)
 		end
 	end)
 end
-refreshMoney()
 
 -- El servidor avisa al pisar la placa de renacer y al salir de ella.
 Remotes.RebirthOffer.OnClientEvent:Connect(function(open)
 	if open then
 		local rebirths = player:GetAttribute("Rebirths") or 0
-		confirmText.Text = "Ingresos ×"
-			.. Economy.multiplier(Config.Rebirth, rebirths + 1)
+		local prize = Prizes.Rebirth[rebirths + 1]
+		local gift = if prize then Ui.item(if prize.Bat then "Bat" else "Aura", prize.Bat or prize.Aura).Name else "Caja legendaria gratis"
+		confirmText.Text = "🎁 " .. gift .. "\nIngresos "
+			.. Economy.times(Config.Rebirth, rebirths + 1)
 			.. " para siempre.\nPierdes monedas, red"
 			.. (if (player:GetAttribute("Slots") or 0) > Config.GroundSlots then "" else ", huecos comprados")
-			.. " y todos los monstruos sin ⭐. Conservas bates y mejoras."
+			.. " y todos los monstruos sin ⭐. Conservas bates, auras y mejoras."
 	end
 	confirm.Visible = open
 end)
@@ -599,13 +584,15 @@ end
 local shaking = false
 Swing.start()
 Sprint.start(gui)
-Skins.start(gui)
+Hud.start(gui, Skins.start(gui), PassMenu.start(gui))
 Remotes.BatHit.OnClientEvent:Connect(Swing.hit)
 RunService.PreSimulation:Connect(Hands.step)
 RunService.RenderStepped:Connect(function(dt)
 	refreshBases()
 	Looks.step(os.clock(), dt)
 	Swing.step()
+	Hud.step(dt)
+	Skins.step(os.clock())
 	Sprint.step(carried ~= nil, dt)
 	local rageAt, max = Config.Fury.RageAt, Config.Fury.Max
 	for part, bar in bars do

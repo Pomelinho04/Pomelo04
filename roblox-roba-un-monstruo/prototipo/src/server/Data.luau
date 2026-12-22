@@ -4,9 +4,11 @@ local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Auras = require(ReplicatedStorage.Shared.Auras)
 local Bats = require(ReplicatedStorage.Shared.Bats)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
+local Prizes = require(ReplicatedStorage.Shared.Prizes)
 
 local Data = {}
 local profiles = {} -- [Player] = { key, userId, data, canSave, lastSave, wantSave, saving }
@@ -35,6 +37,8 @@ local function clean(raw)
 		Upgrades = Config.Upgrades,
 		Bats = Bats.Items,
 		DefaultBat = Bats.Default,
+		Auras = Auras.Items,
+		MaxPass = #Prizes.Pass,
 	}, isRarity)
 end
 
