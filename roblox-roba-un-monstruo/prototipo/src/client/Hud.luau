@@ -51,6 +51,11 @@ function Hud.start(gui, open)
 	tile(12, 164, "🛒", "Tienda", Ui.GREEN, open.Shop).Text = "Robux"
 	local index = tile(122, 164, "📖", "Índice", Color3.fromRGB(255, 140, 80), open.Index)
 
+	-- Ancho y más bajo, para no tapar la zona del pulgar en el móvil
+	local upgrade = Ui.button({ Position = UDim2.new(0, 12, 0.16, 224), Size = UDim2.fromOffset(212, 36), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12, Text = "⬆️ Mejorar monstruos" }, 12, 16, gui)
+	Ui.stroke(upgrade, Color3.fromRGB(120, 230, 140), 2)
+	upgrade.Activated:Connect(open.Boost)
+
 	refresh = function()
 		local coins = player:GetAttribute("Coins")
 		if coins == nil then
@@ -65,7 +70,9 @@ function Hud.start(gui, open)
 			.. (if coins >= cost then ": ¡ya puedes!" else ": " .. Economy.format(coins) .. " / " .. Economy.format(cost))
 		setGoal(coins / cost)
 		collection.Text = count(player:GetAttribute("Bats")) + count(player:GetAttribute("Auras")) .. " / " .. #Bats.Order + #Auras.Order
-		index.Text = count(player:GetAttribute("Index")) .. " / " .. #Config.SpeciesOrder * 2
+		-- Los arcoíris no cuentan para el total: tener uno ya es un milagro.
+		local _, rainbows = string.gsub(player:GetAttribute("Index") or "", "%^", "")
+		index.Text = count(player:GetAttribute("Index")) - rainbows .. " / " .. #Config.SpeciesOrder * 2
 		pass.Text = "Nivel " .. (Prizes.level(player:GetAttribute("PassXp") or 0, Config.Pass.XpStep))
 	end
 	for _, name in { "Coins", "Income", "Net", "Rebirths", "Bats", "Auras", "Index", "PassXp" } do

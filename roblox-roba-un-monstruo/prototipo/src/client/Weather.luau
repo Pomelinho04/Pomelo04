@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Climate = require(Shared:WaitForChild("Climate"))
 local Config = require(Shared:WaitForChild("Config"))
 local MapArt = require(Shared:WaitForChild("MapArt"))
+local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local player = Players.LocalPlayer
@@ -47,6 +48,7 @@ function Weather.boom(position, radius)
 	flash.Position = position
 	TweenService:Create(flash, TweenInfo.new(0.45), { Size = Vector3.one * radius * 2, Transparency = 1 }):Play()
 	Debris:AddItem(flash, 0.6)
+	Sounds.at("Explosion", position)
 end
 
 ---------------------------------------------------------------- Rayos y meteoritos
@@ -65,6 +67,7 @@ local function lightning(position)
 		Debris:AddItem(bolt, 0.22)
 		from = to
 	end
+	Sounds.at("Thunder", position)
 	Lighting.ExposureCompensation = 1.2
 	TweenService:Create(Lighting, TweenInfo.new(0.35), { ExposureCompensation = 0 }):Play()
 end
@@ -118,10 +121,12 @@ Remotes.Strike.OnClientEvent:Connect(function(kind, position, at)
 		from = position + Vector3.new(60, 170, 40)
 		Ui.make("Fire", { Size = 18, Heat = 0, Color = color }, rock)
 		Ui.make("PointLight", { Range = 30, Color = color }, rock)
+		Sounds.attach("Fall", rock)
 	elseif kind == "Volcan" then
-		rock = part(Enum.PartType.Ball, Vector3.new(6, 6, 6), Color3.fromRGB(255, 106, 19), Enum.Material.Neon, 0)
+		rock = part(Enum.PartType.Ball, Vector3.new(7, 7, 7), Color3.fromRGB(255, 106, 19), Enum.Material.Neon, 0)
 		from = nearestCrater(position)
-		Ui.make("Fire", { Size = 14, Heat = 0, Color = color }, rock)
+		Sounds.at("Launch", from)
+		Ui.make("Fire", { Size = 18, Heat = 0, Color = color }, rock)
 	end
 	if rock then
 		rock.Position = from
@@ -136,7 +141,6 @@ local function addPool(position, rule, at)
 	lava.CFrame = CFrame.new(position + Vector3.new(0, 0.35, 0)) * FLAT
 	local core = part(Enum.PartType.Cylinder, Vector3.new(0.54, rule.Radius, rule.Radius), Color3.fromRGB(255, 200, 70), Enum.Material.Neon, 0)
 	core.CFrame = CFrame.new(position + Vector3.new(0.8, 0.36, 0.5)) * FLAT
-	Ui.make("PointLight", { Range = 16, Color = lava.Color }, lava)
 	table.insert(pools, { parts = { lava, core }, untilAt = at + rule.Linger })
 end
 
@@ -166,7 +170,8 @@ local function stepStrikes(now)
 		strike.fill.Size = Vector3.new(0.14, width, width)
 		if strike.rock then
 			-- El meteorito cae recto; la lava sube y baja en arco.
-			local arc = if strike.kind == "Volcan" then math.sin(done * math.pi) * 55 else 0
+			-- Cuanto más lejos cae, más alto pasa.
+			local arc = if strike.kind == "Volcan" then math.sin(done * math.pi) * (45 + (strike.position - strike.from).Magnitude * 0.25) else 0
 			strike.rock.Position = strike.from:Lerp(strike.position, done) + Vector3.new(0, arc, 0)
 		end
 		if left <= 0 then
@@ -347,6 +352,7 @@ end
 
 local sky = nil
 local shownSky = 0
+local warned = nil -- evento del que ya ha sonado el aviso
 
 -- `level` de 0 (despejado) a 1 (todo el evento).
 local function setSky(kind, level)
@@ -415,6 +421,20 @@ function Weather.step(dt)
 		bannerTip.Text = info.Tip
 	end
 	stepRain(if kind == "Lluvia" or kind == "Tormenta" or kind == "Huracan" then strength else 0, now)
+	-- Sonido de fondo de cada evento; el huracán suena más cuanto más cerca está.
+	local wind = 0
+	local tornado = workspace:FindFirstChild("Huracan")
+	if tornado then
+		local gap = (workspace.CurrentCamera.CFrame.Position - tornado.Position).Magnitude
+		wind = strength * (0.35 + 0.65 * math.clamp(1 - gap / 250, 0, 1))
+	end
+	Sounds.loop("Rain", if kind == "Lluvia" then strength elseif kind == "Tormenta" then strength * 0.8 elseif kind == "Huracan" then strength * 0.4 else 0)
+	Sounds.loop("Wind", wind)
+	Sounds.loop("Rumble", if kind == "Volcan" then strength elseif kind == "Meteoritos" then strength * 0.5 else 0)
+	if info and not active and warned ~= workspace:GetAttribute("WeatherStart") then
+		warned = workspace:GetAttribute("WeatherStart")
+		Sounds.play("Warning")
+	end
 	stepStrikes(now)
 	stepPools(now)
 	stepVolcano(if kind == "Volcan" then strength else 0, now)

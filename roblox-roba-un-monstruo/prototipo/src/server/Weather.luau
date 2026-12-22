@@ -41,25 +41,18 @@ local function exposed()
 	return list
 end
 
-local function killAround(position, radius, height, text)
-	for _, target in exposed() do
+local function killAround(targets, position, radius, height, text)
+	for _, target in targets do
 		local offset = target.root.Position - position
-		if Vector3.new(offset.X, 0, offset.Z).Magnitude <= radius and offset.Y < height then
+		if target.humanoid.Health > 0 and Vector3.new(offset.X, 0, offset.Z).Magnitude <= radius and offset.Y < height then
 			target.humanoid.Health = 0
 			Remotes.Notice:FireClient(target.player, text, "bad")
 		end
 	end
 end
 
-local function addStrike(rule, now)
+local function addStrike(targets, rule, now)
 	local position = randomPoint(Config.Map.Radius - 20)
-	if kind == "Volcan" then
-		-- El volcán tira sobre todo alrededor de sí mismo.
-		local centers = Config.Map.Zones[4].Centers
-		local center = centers[random:NextInteger(1, #centers)]
-		position = Vector3.new(center[1], 0, center[2]) + randomPoint(75)
-	end
-	local targets = exposed()
 	if #targets > 0 and random:NextNumber() < rule.Chance then
 		local root = targets[random:NextInteger(1, #targets)].root
 		position = Vector3.new(root.Position.X, 0, root.Position.Z) + randomPoint(rule.Near)
@@ -71,7 +64,7 @@ local function addStrike(rule, now)
 	Remotes.Strike:FireAllClients(kind, position, now + rule.Warn)
 end
 
-local function moveTornado(dt, strength)
+local function moveTornado(targets, dt, strength)
 	local rule = Climate.Tornado
 	if not tornado then
 		local part = Instance.new("Part")
@@ -102,7 +95,7 @@ local function moveTornado(dt, strength)
 		end
 	end
 	tornado.part.Position = position
-	killAround(position, rule.Kill * strength, 60, rule.Text)
+	killAround(targets, position, rule.Kill * strength, 60, rule.Text)
 end
 
 local function clear()
@@ -152,17 +145,18 @@ function Weather.step(dt)
 	elseif now < startAt then
 		return
 	end
+	local targets = exposed()
 	local strength = Climate.strength(now, startAt, endAt, Config.Weather.Fade)
 	local rule = Climate.Strikes[kind]
 	if rule and now >= nextStrike and now + rule.Warn + rule.Linger < endAt then
 		nextStrike = now + rule.Every / math.max(strength, 0.25) -- pocos al principio y al final
-		addStrike(rule, now)
+		addStrike(targets, rule, now)
 	end
 	for i = #strikes, 1, -1 do
 		local strike = strikes[i]
 		if now >= strike.at then
 			table.remove(strikes, i)
-			killAround(strike.position, strike.rule.Radius, 40, strike.rule.Text)
+			killAround(targets, strike.position, strike.rule.Radius, 40, strike.rule.Text)
 			if strike.rule.Linger > 0 then
 				table.insert(pools, { position = strike.position, rule = strike.rule, untilAt = now + strike.rule.Linger })
 			end
@@ -173,11 +167,11 @@ function Weather.step(dt)
 		if now >= pool.untilAt then
 			table.remove(pools, i)
 		else
-			killAround(pool.position, pool.rule.Radius * 0.85, 40, pool.rule.Text) -- un poco menos de lo que se ve
+			killAround(targets, pool.position, pool.rule.Radius * 0.85, 40, pool.rule.Text) -- un poco menos de lo que se ve
 		end
 	end
 	if kind == "Huracan" then
-		moveTornado(dt, strength)
+		moveTornado(targets, dt, strength)
 	end
 end
 

@@ -255,7 +255,7 @@ item("ReyDragon", "Espada del rey dragón", "UnicoLegendario", "#FFD21F", "#FF4B
 Bats.Crates = {
 	{ Name = "Caja básica", Cost = 1000, Color = "#A9713F", Trim = "#6B4529", Weights = { 75, 22, 3, 0, 0 } },
 	{ Name = "Caja brillante", Cost = 10000, Color = "#4FA8FF", Trim = "#E8F4FF", Weights = { 25, 50, 21, 4, 0 } },
-	{ Name = "Caja legendaria", Cost = 1000000, Color = "#7A3FD1", Trim = "#FFD21F", Weights = { 0, 0, 45, 45, 10 } },
+	{ Name = "Caja legendaria", Cost = 300000, Color = "#7A3FD1", Trim = "#FFD21F", Weights = { 0, 0, 45, 45, 10 } },
 }
 Bats.DuplicateRefund = 0.25 -- parte del precio que vuelve si sale repetido
 

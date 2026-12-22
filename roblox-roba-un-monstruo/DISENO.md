@@ -51,7 +51,7 @@ Los fallos permitidos salen de `prototipo/tests/furia.luau`: 16 s, reacción de 
 **Robar:** entra en una base abierta, mantén pulsado 2 s sobre un monstruo y llévatelo. El dueño recibe una alarma y ve al ladrón con una línea roja. El robo cuenta al cruzar tu puerta.
 
 **Defender:**
-- **Cerrojo:** cierra la base 60 s; luego tarda 120 s en recargar. Mata a cualquiera que esté dentro y no sea el dueño.
+- **Cerrojo:** cierra la base 60 s; luego tarda 20 s en recargar. Mata a cualquiera que esté dentro y no sea el dueño.
 - **Bate:** gratis para todos, pero no se puede usar mientras cargas. Un golpe quita el monstruo y tumba 3 s; después hay 3 s de gracia. Tras acertar, recarga de 3 s; fallar no la gasta.
 - **PvP opcional:** entre dos que lo activan, el bate quita vida (tres golpes). Cambiar de modo exige 30 s sin cambios ni peleas.
 - **Trampas:** hasta 2 en tu base; frenan al ladrón 2 s.
@@ -100,6 +100,10 @@ Un viaje completo debería durar entre 40 s (Pradera) y 90 s (Abismo).
 
 **Clima, cada 5 minutos:** lluvia (inofensiva), tormenta eléctrica, meteoritos, huracán o erupción de los volcanes, de uno en uno y con aviso. Crece y mengua poco a poco. Los cuatro últimos matan fuera de las bases.
 
+**Capturar cuesta monedas:** de 20 (común) a 500.000 (secreto); los dorados, ×5, y los arcoíris, ×10. Si se escapa, se devuelven. Robar es gratis, y los comunes también con la base vacía.
+
+**Arcoíris:** 1 de cada 30.000 salvajes, con ingresos ×25. Se avisa de cuál es, no de dónde está.
+
 **Dorados:** 1 de cada 150 salvajes en todas las redes, con ingresos ×5 y aviso al servidor. El índice premia tener los 17 normales (unas 360 capturas) y 10 dorados distintos (unas 2.200).
 
 **Evento cada 10 minutos, Luna Roja (pendiente):** durante 90 s aparece un monstruo Legendario o mejor en el centro. Solo hay uno y todo el servidor lo quiere.
@@ -112,13 +116,15 @@ Empiezas con 6 huecos y puedes llegar a 28. Precios del 7.º al 12.º: 100, 600,
 
 **Mejoras:** velocidad (10 niveles desde 250). Cada nivel cuesta el triple y suma 1. Se pierde al renacer.
 
-**Cajas de bates:** 1.000, 10.000 y 1.000.000 de monedas, con las probabilidades a la vista. Solo cambian aspecto y efectos, nunca la fuerza.
+**Mejoras de monstruos:** ×2, ×5, ×10 y ×30, por 150, 600, 2.000 y 10.000 segundos de sus ingresos. Van con el monstruo, también si lo roban.
+
+**Cajas de bates:** 1.000, 10.000 y 300.000 de monedas, con las probabilidades a la vista. Solo cambian aspecto y efectos, nunca la fuerza.
 
 **Pase de batalla:** 8 niveles, gratis y premium (80 Robux). El premium solo da bates y auras fijos: ni monedas, ni cajas, ni ventajas.
 
 **Tienda:** tres bolsas de monedas (25, 99 y 299 Robux) e ingresos ×2 (20). Se ocultan donde Roblox restringe los premios al azar de pago, porque con monedas se abren cajas.
 
-**Renacer** cuesta 1.000.000 y **un 50 % más** cada vez.
+**Renacer** cuesta 500.000 y **500.000 más** cada vez.
 - Pierdes todo lo demás: monstruos, monedas, red, huecos, pisos y mejoras.
 - Conservas: el pase, el índice, los bates y las auras.
 - Ganas: +50 % de ingresos base por renacer (×1,5, ×2, ×2,5...).
@@ -126,17 +132,17 @@ Empiezas con 6 huecos y puedes llegar a 28. Precios del 7.º al 12.º: 100, 600,
 
 ### Ritmo medido en el prototipo
 
-Un bot jugó 40 partidas sobre el código real: 70 % de viajes sin fallos en la Furia y siempre el mejor monstruo a la vista. Medianas de las últimas 12:
+Un bot jugó 12 partidas sobre el código real: 70 % de viajes sin fallos en la Furia y siempre el mejor monstruo a la vista. Medianas:
 
 | Red 2 | Red 3 | Red 4 | Red 5 | 12 huecos | Primer renacer |
 |---|---|---|---|---|---|
-| min 1 | min 5 | min 9 | min 17 | min 19 | min 26 |
+| min 4 | min 10 | min 17 | min 24 | min 29 | min 30 |
 
 | Renacer | 1 | 2 | 3 |
 |---|---|---|---|
-| Minutos desde el anterior | 26 | 36 | 36 |
+| Minutos desde el anterior | 30 | 31 | 26 |
 
-Cada vuelta empieza de cero, con ingresos más altos y un precio mayor. El resultado varía mucho con la suerte (el primero fue de 20 a 36 minutos).
+Cada vuelta empieza de cero, con ingresos más altos y un precio mayor. El resultado varía mucho con la suerte (el primero fue de 28 a 36 minutos).
 
 Las redes subieron de precio porque, con los originales (150, 1.500, 12.000 y 90.000), se llegaba a la red 5 en unos 9 minutos.
 

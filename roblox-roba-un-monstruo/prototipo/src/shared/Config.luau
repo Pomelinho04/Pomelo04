@@ -34,8 +34,8 @@ local Config = {
 		Speed = { Max = 10, BaseCost = 250, Growth = 3, Step = 1 }, -- studs/s andando
 	},
 	Rebirth = {
-		BaseCost = 1000000,
-		CostGrowth = 1.5,
+		BaseCost = 500000, -- el primero
+		CostStep = 500000, -- lo que sube cada uno
 		IncomeBonus = 0.5,
 	},
 	Protect = {
@@ -60,13 +60,26 @@ local Config = {
 		},
 		Double = { GamePassId = 0, Price = 20 }, -- pase: ingresos ×2 para siempre
 	},
-	-- Uno de cada Odds salvajes sale dorado, en todas las redes. Income: cuánto más da por segundo.
-	Golden = { Odds = 150, Income = 5, Color = "#FFD21F" },
+	-- Monstruos especiales: uno de cada Odds salvajes, en todas las redes.
+	-- Income y Cost: por cuánto se multiplica lo que da y lo que cuesta. Mark: cómo se guarda; no cambiarlo.
+	-- Zone: si el aviso a todo el servidor dice dónde está.
+	VariantOrder = { "Golden", "Rainbow" },
+	Variants = {
+		Golden = { Odds = 150, Income = 5, Cost = 5, Mark = "*", Suffix = " dorado", Icon = "✨", Color = "#FFD21F", Zone = true },
+		Rainbow = { Odds = 30000, Income = 25, Cost = 10, Mark = "^", Suffix = " arcoíris", Icon = "🌈", Color = "#FF6BE6", Zone = false },
+	} :: { [string]: { Odds: number, Income: number, Cost: number, Mark: string, Suffix: string, Icon: string, Color: string, Zone: boolean } },
+	-- Mejoras de cada monstruo. Cuestan Seconds segundos de lo que da sin mejorar.
+	Boosts = {
+		{ Times = 2, Seconds = 150 },
+		{ Times = 5, Seconds = 600 },
+		{ Times = 10, Seconds = 2000 },
+		{ Times = 30, Seconds = 10000 },
+	},
 	-- Eventos climáticos: uno cada Every segundos, con Warning segundos de aviso.
 	-- Fade: segundos que tarda en llegar a toda su fuerza, y en irse.
 	Weather = { Every = 300, Warning = 10, Fade = 12 },
 	FuryBlast = { Push = 70, Up = 45, Stun = 0.9 }, -- explosión al llegar la Furia al máximo
-	Lock = { Duration = 60, Cooldown = 120 },
+	Lock = { Duration = 60, Cooldown = 20 },
 	SellSeconds = 30, -- vender da estos segundos de ingresos
 
 	-- Un golpe quita el monstruo y tumba Stun segundos. Cooldown: entre golpes que aciertan.
@@ -77,15 +90,16 @@ local Config = {
 	Pvp = { Switch = 30, Damage = 34, Cooldown = 1, Knockback = 25, Shield = 5 },
 
 	RarityOrder = { "Comun", "PocoComun", "Raro", "Epico", "Legendario", "Mitico", "Secreto" },
+	-- Cost: lo que cuesta capturar uno salvaje. Robar es gratis.
 	Rarities = {
-		Comun = { Label = "Común", Income = 1, Fury = 2, Color = "#78C85A" },
-		PocoComun = { Label = "Poco común", Income = 4, Fury = 3, Color = "#46BEBE" },
-		Raro = { Label = "Raro", Income = 15, Fury = 4.5, Color = "#4678F0" },
-		Epico = { Label = "Épico", Income = 60, Fury = 6, Color = "#A050E6" },
-		Legendario = { Label = "Legendario", Income = 250, Fury = 6.5, Color = "#F5B428" },
-		Mitico = { Label = "Mítico", Income = 1000, Fury = 8.5, Color = "#8CE6FF" },
-		Secreto = { Label = "Secreto", Income = 5000, Fury = 10, Color = "#FF7896" },
-	} :: { [string]: { Label: string, Income: number, Fury: number, Color: string } },
+		Comun = { Label = "Común", Income = 1, Cost = 20, Fury = 2, Color = "#78C85A" },
+		PocoComun = { Label = "Poco común", Income = 4, Cost = 120, Fury = 3, Color = "#46BEBE" },
+		Raro = { Label = "Raro", Income = 15, Cost = 600, Fury = 4.5, Color = "#4678F0" },
+		Epico = { Label = "Épico", Income = 60, Cost = 3000, Fury = 6, Color = "#A050E6" },
+		Legendario = { Label = "Legendario", Income = 250, Cost = 15000, Fury = 6.5, Color = "#F5B428" },
+		Mitico = { Label = "Mítico", Income = 1000, Cost = 80000, Fury = 8.5, Color = "#8CE6FF" },
+		Secreto = { Label = "Secreto", Income = 5000, Cost = 500000, Fury = 10, Color = "#FF7896" },
+	} :: { [string]: { Label: string, Income: number, Cost: number, Fury: number, Color: string } },
 	-- Monstruos de cada rareza: salen por igual y dan lo mismo.
 	-- La clave es lo que se guarda en la partida: no cambiarla. Los siete primeros se llaman como su rareza.
 	SpeciesOrder = {

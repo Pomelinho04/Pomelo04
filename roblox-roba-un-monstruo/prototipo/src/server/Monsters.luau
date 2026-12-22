@@ -24,12 +24,13 @@ function Monsters.setState(monster, state)
 	monster.part:SetAttribute("State", state)
 end
 
-function Monsters.create(species, position, golden)
+-- `variant` y `level` se pueden dejar vacíos: normal y sin mejorar.
+function Monsters.create(species, position, variant, level)
 	nextId += 1
-	golden = golden == true
+	variant, level = variant or "", level or 0
 	local rarity = Config.Species[species].Rarity
 	local info = Config.Rarities[rarity]
-	local name = Economy.monsterName(Config, species, golden)
+	local name = Economy.monsterName(Config, species, variant)
 	local size = Config.Map.MonsterSize
 
 	local part = Instance.new("Part")
@@ -44,7 +45,8 @@ function Monsters.create(species, position, golden)
 	part.Massless = true
 	part:SetAttribute("Species", species)
 	part:SetAttribute("Rarity", rarity)
-	part:SetAttribute("Golden", golden)
+	part:SetAttribute("Variant", variant)
+	part:SetAttribute("Level", level)
 	part:SetAttribute("Fury", 0)
 	part:SetAttribute("OwnerId", 0) -- 0 = salvaje, -1 = base de práctica
 	part:SetAttribute("CarrierId", 0)
@@ -62,7 +64,8 @@ function Monsters.create(species, position, golden)
 		id = nextId,
 		species = species,
 		rarity = rarity,
-		golden = golden,
+		variant = variant,
+		level = level,
 		part = part,
 		home = position,
 		base = nil,
@@ -85,6 +88,11 @@ function Monsters.create(species, position, golden)
 	return monster
 end
 
+function Monsters.setLevel(monster, level)
+	monster.level = level
+	monster.part:SetAttribute("Level", level)
+end
+
 function Monsters.destroy(monster)
 	if monster.destroyed then
 		return
@@ -95,17 +103,24 @@ end
 
 function Monsters.spawnWild(spot)
 	local net = Config.Nets[spot.zone]
-	local golden = random:NextInteger(1, Config.Golden.Odds) == 1
+	local variant = ""
+	for _, id in Config.VariantOrder do
+		if random:NextInteger(1, Config.Variants[id].Odds) == 1 then
+			variant = id -- si salen los dos, gana el último, que es el más raro
+		end
+	end
 	local species
-	if golden then
-		species = Economy.pickGolden(Config, net.Weights, random:NextNumber())
+	if variant ~= "" then
+		species = Economy.pickSpecial(Config, net.Weights, random:NextNumber())
 	else
 		local rarity = Economy.pickRarity(Config.RarityOrder, net.Weights, random:NextNumber())
 		species = Economy.pickSpecies(Config, rarity, random:NextNumber())
 	end
-	local monster = Monsters.create(species, spot.position, golden)
-	if golden then
-		Remotes.Notice:FireAllClients("✨ ¡Ha aparecido un " .. monster.part.Name .. "! Zona: " .. net.Zone, "good")
+	local monster = Monsters.create(species, spot.position, variant)
+	if variant ~= "" then
+		local info = Config.Variants[variant]
+		local where = if info.Zone then "Zona: " .. net.Zone else "Está en algún lugar del mapa..."
+		Remotes.Notice:FireAllClients(info.Icon .. " ¡Ha aparecido un " .. monster.part.Name .. "! " .. where, "good")
 	end
 	monster.part:SetAttribute("Zone", spot.zone)
 	monster.spot = spot

@@ -22,7 +22,7 @@ for zone, net in Config.Nets do
 end
 assert(#Config.BotRarities <= Config.StartSlots)
 
-local function isMonster(v) return type(v) == "string" and Config.Species[(Economy.parse(v))] ~= nil end
+local function isMonster(v) return type(v) == "string" and (Economy.parse(Config, v)) ~= "" end
 local function clean(raw) return Economy.sanitize(raw, { StartSlots = 6, MaxSlots = 12, MaxNet = 5, Rebirth = Config.Rebirth, Upgrades = Config.Upgrades, Bats = Bats.Items, DefaultBat = Bats.Default, Auras = Auras.Items, MaxPass = #Prizes.Pass }, isMonster) end
 local new = clean(nil)
 assert(new.Coins == 0 and new.Net == 1 and #new.Monsters == 12 and new.Slots == 6 and new.Rebirths == 0 and #new.Index == 0 and new.Monsters[1] == "")
@@ -58,11 +58,36 @@ end
 -- Dorados, índice y compras
 local gold = clean({ Monsters = { "Raro*", "x*", "*" }, Index = { "Raro", "Raro*", "Raro", "x", 3 }, Favorites = { 1 }, Receipts = { "a", 5 } })
 assert(gold.Monsters[1] == "Raro*" and gold.Monsters[2] == "" and gold.Monsters[3] == "" and #gold.Index == 2 and #gold.Receipts == 1)
-assert(Economy.entry("Raro", true) == "Raro*" and select(2, Economy.parse("Raro")) == false)
-assert(Economy.monsterIncome(Config, "Raro", true) == 15 * Config.Golden.Income)
+assert(Economy.entry(Config, "Raro", "Golden", 0) == "Raro*")
+for _, species in Config.SpeciesOrder do
+	for _, variant in { "", "Golden", "Rainbow" } do
+		for level = 0, #Config.Boosts do
+			local a, b, c = Economy.parse(Config, Economy.entry(Config, species, variant, level))
+			assert(a == species and b == variant and c == level)
+		end
+	end
+end
+for _, wrong in { "", "Raro+9", "Raro+22", "Raro**", "+1", "Raro *", "raro" } do assert(Economy.parse(Config, wrong) == "", wrong) end
+assert(Economy.monsterIncome(Config, "Raro", "Golden", 0) == 15 * 5 and Economy.monsterIncome(Config, "Raro", "Rainbow", 4) == 15 * 25 * 30)
+-- Capturar cuesta más cuanto más da; vender un normal no devuelve lo que costó
+for i, rarity in Config.RarityOrder do
+	local cost = Economy.captureCost(Config, rarity, "")
+	assert(i == 1 or cost > Economy.captureCost(Config, Config.RarityOrder[i - 1], ""))
+	assert(Economy.captureCost(Config, rarity, "Golden") > cost and Economy.captureCost(Config, rarity, "Rainbow") > Economy.captureCost(Config, rarity, "Golden"))
+end
+-- Mejoras ×2, ×5, ×10 y ×30, cada una más cara
+do
+	local last = 0
+	for level, times in { 2, 5, 10, 30 } do
+		local cost = Economy.boostCost(Config, "Raro", "", level - 1) :: number
+		assert(Economy.boost(Config, level) == times and cost > last)
+		last = cost
+	end
+	assert(Economy.boostCost(Config, "Raro", "", 4) == nil)
+end
 for _, net in Config.Nets do
 	for i = 0, 99 do
-		local rarity = Config.Species[Economy.pickGolden(Config, net.Weights, i / 100)].Rarity
+		local rarity = Config.Species[Economy.pickSpecial(Config, net.Weights, i / 100)].Rarity
 		assert(net.Weights[table.find(Config.RarityOrder, rarity)] > 0)
 	end
 end
@@ -76,6 +101,7 @@ assert(#bats.Bats == 2 and bats.Bat == "Madera" and bats.Speed == Config.Upgrade
 assert(clean({ Bats = { "Lava" }, Bat = "Lava" }).Bat == "Lava")
 assert(#PropArt.slots(15) == Config.StartSlots + #Config.SlotCosts, "un sitio por hueco")
 for i, slot in PropArt.slots(15) do assert((slot.tile ~= nil) == (i > Config.GroundSlots)) end
+assert(Bats.Crates[3].Cost == 300000 and Config.Lock.Cooldown == 20)
 for _, crate in Bats.Crates do
 	local total, counts = 0, {}
 	for _, w in crate.Weights do total += w end
@@ -112,7 +138,7 @@ assert(Prizes.level(0, step) == 0 and Prizes.level(step - 1, step) == 0 and Priz
 assert(clean({ PassXp = 50, PassFree = 99, Auras = { "Fuego", "Fuego", "x" }, Aura = "Nieve" }).Aura == "")
 
 local R = Config.Rebirth
-assert(Economy.rebirthCost(R, 0) == R.BaseCost and Economy.rebirthCost(R, 1) == 1500000 and Economy.rebirthCost(R, 9) % 1 == 0)
+assert(Economy.rebirthCost(R, 0) == 500000 and Economy.rebirthCost(R, 1) == 1000000 and Economy.rebirthCost(R, 2) == 1500000)
 assert(Economy.multiplier(R, 2) == 2 and Economy.times(R, 1) == "×1,5" and Economy.times(R, 2) == "×2")
 
 assert(Economy.format(950) == "950" and Economy.format(1500) == "1,5K")

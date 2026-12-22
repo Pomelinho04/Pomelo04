@@ -89,11 +89,20 @@ function Coins.buySlot(player)
 	Remotes.Notice:FireClient(player, (if data.Slots > Config.GroundSlots then "¡Nuevo trozo de piso! " else "") .. "Ya tienes " .. data.Slots .. " huecos", "good")
 end
 
+-- Lo que le cuesta capturar un salvaje. Con la base vacía, los comunes son gratis: así nadie se queda atascado.
+function Coins.captureCost(player, monster)
+	local base = Bases.of(player)
+	if monster.rarity == Config.RarityOrder[1] and monster.variant == "" and base and next(base.monsters) == nil then
+		return 0
+	end
+	return Economy.captureCost(Config, monster.rarity, monster.variant)
+end
+
 -- Lo que se gana al vender un monstruo.
 function Coins.salePrice(player, monster)
 	local data = Data.get(player)
 	local bonus = Economy.multiplier(Config.Rebirth, if data then data.Rebirths else 0)
-	return math.floor(Economy.monsterIncome(Config, monster.rarity, monster.golden) * Config.SellSeconds * bonus)
+	return math.floor(Economy.monsterIncome(Config, monster.rarity, monster.variant, monster.level) * Config.SellSeconds * bonus)
 end
 
 -- Llamar cada segundo. Un monstruo que está siendo robado no produce.
@@ -105,7 +114,7 @@ function Coins.step()
 			local income = 0
 			for _, monster in base.monsters do
 				if monster.state == "Home" then
-					income += Economy.monsterIncome(Config, monster.rarity, monster.golden)
+					income += Economy.monsterIncome(Config, monster.rarity, monster.variant, monster.level)
 				end
 			end
 			income = math.floor(income * Economy.multiplier(Config.Rebirth, data.Rebirths) * (if player:GetAttribute("DoubleCoins") then 2 else 1))

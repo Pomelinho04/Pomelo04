@@ -13,6 +13,7 @@ local Prizes = require(ReplicatedStorage.Shared:WaitForChild("Prizes"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Hands = require(script.Parent:WaitForChild("Hands"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
+local BoostMenu = require(script.Parent:WaitForChild("BoostMenu"))
 local IndexMenu = require(script.Parent:WaitForChild("IndexMenu"))
 local Clouds = require(script.Parent:WaitForChild("Clouds"))
 local Looks = require(script.Parent:WaitForChild("Looks"))
@@ -323,13 +324,24 @@ local function refresh(part)
 	local home = part:GetAttribute("State") == "Home"
 	prompt.Enabled = home
 	local revenge = part:GetAttribute("RevengeFor") == player.UserId
+	local rarity, variant, level = part:GetAttribute("Rarity"), part:GetAttribute("Variant"), part:GetAttribute("Level")
+	-- Lo que cuesta capturarlo. Con tu base vacía, los comunes son gratis (igual que en el servidor).
+	local price = Economy.captureCost(Config, rarity, variant)
+	local priceText = "💰 " .. Economy.format(price)
+	if rarity == Config.RarityOrder[1] and variant == "" and not player:GetAttribute("HasMonsters") then
+		priceText = "¡Gratis!"
+	end
 	if bars[part] then
 		bars[part].glow.Enabled = revenge
+		bars[part].info.Text = Config.Rarities[rarity].Label
+			.. " · +" .. Economy.format(Economy.monsterIncome(Config, rarity, variant, level)) .. "/s"
+			.. (if level > 0 then " (×" .. Economy.boost(Config, level) .. ")" else "")
+			.. (if owner == 0 then " · " .. priceText else "")
 	end
 	if owner == player.UserId then
 		prompt.ActionText = "Vender por " .. Economy.format(
 			math.floor(
-				Economy.monsterIncome(Config, part:GetAttribute("Rarity"), part:GetAttribute("Golden") == true)
+				Economy.monsterIncome(Config, part:GetAttribute("Rarity"), part:GetAttribute("Variant"), part:GetAttribute("Level"))
 					* Config.SellSeconds
 					* Economy.multiplier(Config.Rebirth, player:GetAttribute("Rebirths") or 0)
 			)
@@ -337,7 +349,7 @@ local function refresh(part)
 		prompt.HoldDuration = Config.HoldWild
 	elseif owner == 0 then
 		local zone = part:GetAttribute("Zone") or 1
-		prompt.ActionText = if zone > myNet() then "🔒 Necesitas la red " .. zone else "Capturar"
+		prompt.ActionText = if zone > myNet() then "🔒 Necesitas la red " .. zone else "Capturar · " .. priceText
 		prompt.HoldDuration = Config.HoldWild
 	else
 		if revenge then
@@ -361,25 +373,35 @@ local function addMonster(part)
 	if bars[part] or part.Parent == nil then
 		return
 	end
-	local rarity, golden = part:GetAttribute("Rarity"), part:GetAttribute("Golden") == true
-	local info = Config.Rarities[rarity]
+	local info, variant = Config.Rarities[part:GetAttribute("Rarity")], part:GetAttribute("Variant")
+	local special = Config.Variants[variant]
 	local billboard = make("BillboardGui", {
-		Size = UDim2.fromOffset(210, 46),
-		StudsOffset = Vector3.new(0, 3.2, 0),
+		Size = UDim2.fromOffset(200, 58),
+		StudsOffset = Vector3.new(0, 3.4, 0),
 		MaxDistance = 120,
 	}, part)
 	make("TextLabel", {
-		Size = UDim2.fromScale(1, 0.6),
+		Size = UDim2.fromScale(1, 0.4),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBlack,
 		TextScaled = true,
-		TextColor3 = Color3.fromHex(if golden then Config.Golden.Color else info.Color),
+		TextColor3 = Color3.fromHex(if special then special.Color else info.Color),
 		TextStrokeTransparency = 0,
-		Text = (if golden then "✨ " else "") .. Economy.monsterName(Config, part:GetAttribute("Species"), golden) .. " · " .. info.Label .. " · +" .. Economy.format(Economy.monsterIncome(Config, rarity, golden)) .. "/s",
+		Text = (if special then special.Icon .. " " else "") .. Economy.monsterName(Config, part:GetAttribute("Species"), variant),
+	}, billboard)
+	local infoText = make("TextLabel", {
+		Position = UDim2.fromScale(0, 0.4),
+		Size = UDim2.fromScale(1, 0.32),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextScaled = true,
+		TextColor3 = WHITE,
+		TextStrokeTransparency = 0.2,
+		Text = "",
 	}, billboard)
 	local frame = make("Frame", {
-		Position = UDim2.fromScale(0, 0.68),
-		Size = UDim2.fromScale(1, 0.32),
+		Position = UDim2.fromScale(0, 0.76),
+		Size = UDim2.fromScale(1, 0.24),
 		BackgroundColor3 = DARK,
 		Visible = false,
 	}, billboard)
@@ -392,9 +414,9 @@ local function addMonster(part)
 		DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
 		Enabled = false,
 	}, model)
-	bars[part] = { frame = frame, fill = fill, glow = glow }
+	bars[part] = { frame = frame, fill = fill, glow = glow, info = infoText }
 
-	for _, name in { "State", "OwnerId", "Zone", "RevengeFor" } do
+	for _, name in { "State", "OwnerId", "Zone", "RevengeFor", "Level" } do
 		part:GetAttributeChangedSignal(name):Connect(function()
 			refresh(part)
 		end)
@@ -418,7 +440,7 @@ local function refreshSave()
 end
 player:GetAttributeChangedSignal("NoSave"):Connect(refreshSave)
 refreshSave()
-for _, name in { "Net", "Rebirths" } do
+for _, name in { "Net", "Rebirths", "HasMonsters" } do
 	player:GetAttributeChangedSignal(name):Connect(function()
 		for part in bars do
 			refresh(part)
@@ -568,6 +590,7 @@ Hud.start(gui, {
 	Pass = PassMenu.start(gui),
 	Shop = ShopMenu.start(gui),
 	Index = IndexMenu.start(gui),
+	Boost = BoostMenu.start(gui),
 })
 Remotes.BatHit.OnClientEvent:Connect(Swing.hit)
 RunService.PreSimulation:Connect(Hands.step)

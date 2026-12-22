@@ -168,10 +168,10 @@ function Ui.picture(properties, parent)
 				old:Destroy()
 			end
 			local model = make("Model", { Name = "Bate" }, nil)
-			local pieces, golden, pose = nil, false, CFrame.new(0, -0.15, 0) * CFrame.Angles(0, 0, math.rad(-32))
+			local pieces, variant, pose = nil, "", CFrame.new(0, -0.15, 0) * CFrame.Angles(0, 0, math.rad(-32))
 			if kind == "Monster" then
 				local species
-				species, golden = Economy.parse(id)
+				species, variant = Economy.parse(Config, id)
 				pieces = MonsterArt[Config.Species[species].Name]
 				pose = CFrame.new(0, -0.2, 1.6) * CFrame.Angles(math.rad(10), math.pi - 0.45, 0)
 			else
@@ -182,9 +182,7 @@ function Ui.picture(properties, parent)
 					continue -- solo se ven con la Furia
 				end
 				local part = Shapes.make(piece)
-				if golden then
-					Shapes.gild(part, piece)
-				end
+				Shapes.dress(part, piece, variant)
 				part.CFrame = pose * Shapes.offset(piece)
 				part.Parent = model
 			end

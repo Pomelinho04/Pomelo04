@@ -60,12 +60,23 @@ function Shapes.make(piece)
 	return part
 end
 
--- Vuelve dorada una pieza de monstruo, salvo ojos, cejas y detalles blancos o negros.
-function Shapes.gild(part, piece)
-	if piece.tag ~= "eye" and piece.tag ~= "brow" and piece.c ~= "#FFFFFF" and piece.c ~= "#1B1622" then
-		part.Color = part.Color:Lerp(Color3.fromRGB(255, 200, 40), 0.8)
-		part.Reflectance = 0.12
+-- ¿Se pinta esta pieza en los monstruos especiales? Los ojos, cejas y detalles blancos o negros no.
+function Shapes.paintable(piece)
+	return piece.tag ~= "eye" and piece.tag ~= "brow" and piece.c ~= "#FFFFFF" and piece.c ~= "#1B1622"
+end
+
+-- Color de una pieza de un monstruo arcoíris; con el tiempo va recorriendo todos.
+function Shapes.rainbow(piece, time)
+	return Color3.fromHSV((piece.p[2] * 0.22 + piece.p[1] * 0.12 + time) % 1, 0.72, 1)
+end
+
+-- Da a una pieza el aspecto de su variante: "Golden", "Rainbow" o "" (normal).
+function Shapes.dress(part, piece, variant)
+	if variant == "" or not Shapes.paintable(piece) then
+		return
 	end
+	part.Color = if variant == "Rainbow" then Shapes.rainbow(piece, 0) else part.Color:Lerp(Color3.fromRGB(255, 200, 40), 0.8)
+	part.Reflectance = 0.12
 end
 
 return Shapes

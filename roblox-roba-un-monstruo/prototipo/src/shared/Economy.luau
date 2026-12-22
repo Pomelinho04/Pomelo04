@@ -15,11 +15,11 @@ export type Data = {
 	PassXp: number,
 	PassFree: number, -- niveles ya entregados
 	PassPaid: number,
-	Monsters: { string }, -- uno por hueco posible: "Raro", "Raro*" si es dorado, "" si está vacío
-	Index: { string }, -- los que ha tenido alguna vez, escritos igual
+	Monsters: { string }, -- uno por hueco posible: "Raro", "Raro*" si es dorado, "Raro+2" si está mejorado, "" si está vacío
+	Index: { string }, -- los que ha tenido alguna vez, escritos igual pero sin nivel
 	Receipts: { string }, -- últimas compras con Robux ya entregadas
 }
-export type RebirthRules = { BaseCost: number, CostGrowth: number, IncomeBonus: number }
+export type RebirthRules = { BaseCost: number, CostStep: number, IncomeBonus: number }
 export type UpgradeRule = { Max: number, BaseCost: number, Growth: number, Step: number }
 export type Limits = {
 	StartSlots: number,
@@ -34,7 +34,7 @@ export type Limits = {
 }
 
 function Economy.rebirthCost(rules: RebirthRules, rebirths: number): number
-	return math.floor(rules.BaseCost * rules.CostGrowth ^ rebirths)
+	return rules.BaseCost + rules.CostStep * rebirths
 end
 
 -- Lo que cuesta pasar del nivel `level` al siguiente.
@@ -46,26 +46,52 @@ function Economy.multiplier(rules: RebirthRules, rebirths: number): number
 	return 1 + rules.IncomeBonus * rebirths
 end
 
--- Cómo se guarda un monstruo: su clave de Config.Species, con "*" si es dorado.
-function Economy.entry(species: string, golden: boolean): string
-	return if golden then species .. "*" else species
+-- Cómo se guarda un monstruo: su clave de Config.Species, la marca si es especial y "+nivel" si está mejorado.
+-- `variant` es una clave de Config.Variants, o "" si es normal.
+function Economy.entry(config: any, species: string, variant: string, level: number): string
+	return species .. (if variant ~= "" then config.Variants[variant].Mark else "") .. (if level > 0 then "+" .. level else "")
 end
 
-function Economy.parse(entry: string): (string, boolean)
-	local golden = string.sub(entry, -1) == "*"
-	return if golden then string.sub(entry, 1, -2) else entry, golden
+-- Devuelve especie, variante y nivel; la especie es "" si el texto no vale.
+function Economy.parse(config: any, entry: string): (string, string, number)
+	local species, mark, level = string.match(entry, "^(%a+)([%*%^]?)%+?(%d?)$")
+	if not species or not config.Species[species] or (tonumber(level) or 0) > #config.Boosts then
+		return "", "", 0
+	end
+	for id, info in config.Variants do
+		if info.Mark == mark then
+			return species, id, tonumber(level) or 0
+		end
+	end
+	return species, "", tonumber(level) or 0
 end
 
-function Economy.monsterIncome(config: any, rarity: string, golden: boolean): number
-	return config.Rarities[rarity].Income * (if golden then config.Golden.Income else 1)
+-- Por cuánto multiplica el nivel de mejora de un monstruo.
+function Economy.boost(config: any, level: number): number
+	return if level > 0 then config.Boosts[level].Times else 1
 end
 
-function Economy.monsterName(config: any, species: string, golden: boolean): string
-	return config.Species[species].Name .. (if golden then " dorado" else "")
+function Economy.monsterIncome(config: any, rarity: string, variant: string, level: number): number
+	local special = if variant ~= "" then config.Variants[variant].Income else 1
+	return config.Rarities[rarity].Income * special * Economy.boost(config, level)
 end
 
--- Los dorados salen por igual entre los monstruos de la zona: si no, el secreto sería casi imposible.
-function Economy.pickGolden(config: any, weights: { number }, roll: number): string
+function Economy.captureCost(config: any, rarity: string, variant: string): number
+	return config.Rarities[rarity].Cost * (if variant ~= "" then config.Variants[variant].Cost else 1)
+end
+
+-- Lo que cuesta la siguiente mejora, o nil si ya no hay más.
+function Economy.boostCost(config: any, rarity: string, variant: string, level: number): number?
+	local rule = config.Boosts[level + 1]
+	return if rule then Economy.monsterIncome(config, rarity, variant, 0) * rule.Seconds else nil
+end
+
+function Economy.monsterName(config: any, species: string, variant: string): string
+	return config.Species[species].Name .. (if variant ~= "" then config.Variants[variant].Suffix else "")
+end
+
+-- Los especiales salen por igual entre los monstruos de la zona: si no, el secreto sería casi imposible.
+function Economy.pickSpecial(config: any, weights: { number }, roll: number): string
 	local options = {}
 	for _, id in config.SpeciesOrder do
 		if weights[table.find(config.RarityOrder, config.Species[id].Rarity) :: number] > 0 then

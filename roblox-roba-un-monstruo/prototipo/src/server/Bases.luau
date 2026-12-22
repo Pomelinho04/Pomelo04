@@ -17,15 +17,16 @@ local function ownerId(base)
 end
 
 -- Copia los monstruos de la base a la partida guardada de su dueño.
-local function sync(base)
+function Bases.sync(base)
 	local data = base.owner and Data.get(base.owner)
 	if data then
 		local list = {}
 		for slot in base.slots do
 			local monster = base.monsters[slot]
-			list[slot] = if monster then Economy.entry(monster.species, monster.golden) else ""
+			list[slot] = if monster then Economy.entry(Config, monster.species, monster.variant, monster.level) else ""
 		end
 		data.Monsters = list
+		base.owner:SetAttribute("HasMonsters", next(base.monsters) ~= nil)
 	end
 end
 
@@ -35,8 +36,9 @@ function Bases.put(base, slot, monster)
 	monster.slot = slot
 	monster.spot = nil
 	monster.home = base.slots[slot]
+	monster.part:SetAttribute("Slot", slot)
 	monster.part:SetAttribute("OwnerId", ownerId(base))
-	sync(base)
+	Bases.sync(base)
 end
 
 local function addPracticeMonster(base, slot)
@@ -58,6 +60,9 @@ function Bases.clear(base)
 		Bases.beforeClear(monster)
 		base.monsters[slot] = nil
 		Monsters.destroy(monster)
+	end
+	if base.owner then
+		base.owner:SetAttribute("HasMonsters", false)
 	end
 end
 
@@ -152,8 +157,8 @@ end
 function Bases.restore(base, entries)
 	for slot, entry in table.clone(entries) do
 		if entry ~= "" then
-			local species, golden = Economy.parse(entry)
-			Bases.put(base, slot, Monsters.create(species, base.slots[slot], golden))
+			local species, variant, level = Economy.parse(Config, entry)
+			Bases.put(base, slot, Monsters.create(species, base.slots[slot], variant, level))
 		end
 	end
 	Bases.refresh(base)
@@ -208,7 +213,7 @@ function Bases.detach(monster)
 	if base then
 		base.monsters[slot] = nil
 		monster.base, monster.slot = nil, nil
-		sync(base)
+		Bases.sync(base)
 		if base.owner == nil then
 			task.delay(Config.BotRefill, addPracticeMonster, base, slot)
 		end

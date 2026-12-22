@@ -153,22 +153,55 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 			add("cyl", { size, 0.2, size }, { center[1] + math.cos(a) * d, top - 0.1 - i * 0.004, center[2] + math.sin(a) * d }, color, material, { shadow = false, solid = false })
 		end
 	end
-	local function tree(x: number, z: number, leaves: { string })
-		local h, s = rnd(5, 8), rnd(0.85, 1.25)
-		local leaf = pick(leaves)
-		add("cyl", { 1.3 * s, h, 1.3 * s }, { x, h / 2, z }, "#7A5132", "Wood", { solid = true })
-		add("ball", { 7 * s, 5.6 * s, 7 * s }, { x, h + 1.5 * s, z }, leaf)
-		add("ball", { 5 * s, 4.4 * s, 5 * s }, { x + rnd(-1.4, 1.4), h + 4 * s, z + rnd(-1.4, 1.4) }, leaf)
-		add("ball", { 4.2 * s, 3.4 * s, 4.2 * s }, { x + rnd(1.8, 2.8) * s, h + 0.4 * s, z + rnd(-1.5, 1.5) }, leaf)
-	end
-	local function pine(x: number, z: number, leaf: string, ground: number?)
-		local s, y = rnd(0.9, 1.5), ground or 0
-		add("cyl", { 1.1 * s, 3 * s, 1.1 * s }, { x, y + 1.5 * s, z }, "#6B4529", "Wood", { solid = true })
-		for i = 0, 3 do
-			local w = (6.4 - i * 1.5) * s
-			add("cyl", { w, 1.7 * s, w }, { x, y + (3.4 + i * 1.6) * s, z }, leaf)
+	-- Copa: una capa ancha y oscura abajo, bolas alrededor y luz arriba. `leaf` = { sombra, medio, luz }
+	local SOFT = { solid = false }
+	local function crown(x: number, y: number, z: number, s: number, leaf: { string })
+		add("ball", { 7.4 * s, 4 * s, 7.4 * s }, { x, y, z }, leaf[1])
+		local turn = rnd(0, math.pi * 2)
+		for i = 1, 3 do
+			local a, w = turn + i / 3 * math.pi * 2, rnd(4.2, 5.2) * s
+			add("ball", { w, w * 0.85, w }, { x + math.cos(a) * 2.5 * s, y + rnd(0.5, 1.5) * s, z + math.sin(a) * 2.5 * s }, leaf[2], nil, SOFT)
 		end
-		add("ball", { 1.2 * s, 2.4 * s, 1.2 * s }, { x, y + 9.9 * s, z }, leaf)
+		add("ball", { 5.4 * s, 4.2 * s, 5.4 * s }, { x + rnd(-0.4, 0.4), y + 2.4 * s, z + rnd(-0.4, 0.4) }, leaf[2], nil, SOFT)
+		add("ball", { 3.4 * s, 2.6 * s, 3.4 * s }, { x + rnd(-0.9, 0.9) * s, y + 3.9 * s, z + rnd(-0.9, 0.9) * s }, leaf[3], nil, SOFT)
+	end
+	local function tree(x: number, z: number, leaf: { string }, fruit: string?)
+		local h, s = rnd(5.5, 8), rnd(0.85, 1.25)
+		-- Tronco que se ensancha abajo, y una rama
+		add("cyl", { 1.25 * s, h, 1.25 * s }, { x, h / 2, z }, "#7A5132", "Wood")
+		add("cyl", { 1.9 * s, 1.3 * s, 1.9 * s }, { x, 0.65 * s, z }, "#6E482C", "Wood", SOFT)
+		add("cyl", { 0.5 * s, 3 * s, 0.5 * s }, { x + 1.1 * s, h * 0.68, z }, "#7A5132", "Wood", { r = { 0, 0, -48 }, solid = false })
+		crown(x, h + 0.8 * s, z, s, leaf)
+		if fruit then
+			for i = 1, 3 do
+				local a = i * 1.9
+				add("ball", { 0.8, 0.8, 0.8 }, { x + math.cos(a) * 3.3 * s, h + rnd(-0.4, 1) * s, z + math.sin(a) * 3.3 * s }, fruit, nil, { solid = false, shadow = false })
+			end
+		end
+	end
+	-- Abedul: alto, de tronco blanco con marcas y copa estrecha
+	local function birch(x: number, z: number, leaf: { string })
+		local s = rnd(0.9, 1.2)
+		local h = 9 * s
+		add("cyl", { 0.95 * s, h, 0.95 * s }, { x, h / 2, z }, "#EDE8DC")
+		for i = 1, 3 do
+			local a = i * 2.3 + x
+			add("block", { 0.5 * s, 0.22, 0.2 }, { x + math.sin(a) * 0.42 * s, i * 1.5 * s, z + math.cos(a) * 0.42 * s }, "#4A4540", nil, { r = { 0, math.deg(a), 0 }, solid = false, shadow = false })
+		end
+		add("ball", { 4.8 * s, 5 * s, 4.8 * s }, { x, h - 0.4 * s, z }, leaf[1])
+		add("ball", { 4 * s, 4.6 * s, 4 * s }, { x + 0.4 * s, h + 2 * s, z - 0.3 * s }, leaf[2], nil, SOFT)
+		add("ball", { 2.6 * s, 3.4 * s, 2.6 * s }, { x, h + 4.3 * s, z }, leaf[3], nil, SOFT)
+	end
+	-- Pino de faldas caídas que se aclaran hacia la punta
+	local function pine(x: number, z: number, ground: number?)
+		local s, y = rnd(0.9, 1.5), ground or 0
+		local tones = { "#1F6B45", "#2A8052", "#379B63", "#52B87C" }
+		add("cyl", { 1.1 * s, 3 * s, 1.1 * s }, { x, y + 1.5 * s, z }, "#6B4529", "Wood")
+		for i = 0, 3 do
+			local w = (7.2 - i * 1.6) * s
+			add("ball", { w, w * 0.3 + 2.4 * s, w }, { x, y + (3.2 + i * 2) * s, z }, tones[i + 1], nil, { solid = i < 2 })
+		end
+		add("ball", { 1 * s, 3 * s, 1 * s }, { x, y + 10.7 * s, z }, tones[4], nil, SOFT)
 	end
 	local function rock(x: number, z: number, size: number, color: string, material: string?)
 		add("block", { size, size * 0.8, size * 0.9 }, { x, size * 0.25, z }, color, material or "Slate", { r = { rnd(-20, 20), rnd(0, 90), rnd(-20, 20) }, solid = true })
@@ -260,18 +293,48 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 				if rnd(0, 1) < 0.3 then -- un pino en la ladera, sobre la arista
 					local t = rnd(0.25, 0.6)
 					local m, r = middle[i], rim[i]
-					pine(m[1] + (r[1] - m[1]) * t, m[3] + (r[3] - m[3]) * t, pick({ "#2F8F5B", "#3AA067", "#277A4E" }), m[2] + (r[2] - m[2]) * t - 0.6)
+					pine(m[1] + (r[1] - m[1]) * t, m[3] + (r[3] - m[3]) * t, m[2] + (r[2] - m[2]) * t - 0.6)
 				end
 			end
 		end
 	end
-	local function puddle(x: number, z: number, size: number)
+	-- Charca: orilla de arena, agua clara, fondo oscuro, piedras, juncos y nenúfares
+	local FLAT = { solid = false, shadow = false }
+	local function pond(x: number, z: number, size: number, water: { string }, shore: string)
+		local spots = { { 0, 0, size } }
+		local turn = rnd(0, math.pi * 2)
 		for i = 0, 2 do
-			local a = i * 2.1 + x
-			local d = if i == 0 then 0 else size * 0.34
-			local w = size * (if i == 0 then 1.15 else rnd(0.6, 0.85))
-			add("cyl", { w + 1, 0.1, w + 1 }, { x + math.cos(a) * d, 0.05 + i * 0.004, z + math.sin(a) * d }, "#8A7350", "Ground", { shadow = false, solid = false })
-			add("cyl", { w, 0.1, w }, { x + math.cos(a) * d, 0.1 + i * 0.004, z + math.sin(a) * d }, "#5FB4E8", "Glass", { t = 0.1, shadow = false, solid = false })
+			local a = turn + i * 2.1 + rnd(-0.3, 0.3)
+			table.insert(spots, { math.cos(a) * size * 0.32, math.sin(a) * size * 0.32, size * rnd(0.55, 0.75) })
+		end
+		-- Cada capa es la misma forma, más pequeña y un poco más alta
+		for layer, info in { { 1.3, shore, "Sand" }, { 0, water[1], "SmoothPlastic" }, { -1.5, water[2], "SmoothPlastic" } } :: { { any } } do
+			for i, spot in spots do
+				local w = spot[3] + info[1]
+				add("cyl", { w, 0.1, w }, { x + spot[1], layer * 0.06 + i * 0.003 + 0.07, z + spot[2] }, info[2], info[3], FLAT)
+			end
+		end
+		for i = 1, 2 do -- brillos
+			add("block", { size * rnd(0.12, 0.24), 0.04, 0.14 }, { x + rnd(-0.25, 0.25) * size, 0.33, z + rnd(-0.3, 0.3) * size }, "#FFFFFF", nil, { r = { 0, 25, 0 }, t = 0.35, solid = false, shadow = false })
+		end
+		for i = 1, 5 do -- piedras de la orilla, sin tapar un lado
+			local a, w = turn + i * 0.8, rnd(0.8, 1.6)
+			add("ball", { w * 1.2, w * 0.8, w }, { x + math.cos(a) * size * 0.68, 0.2, z + math.sin(a) * size * 0.68 }, pick({ "#A3A7AE", "#8C9098", "#B9BCC2" }), "Slate", FLAT)
+		end
+		for i = 1, 2 do -- juncos
+			local a, h = turn - 0.5 - i * 0.16, rnd(2, 3.4)
+			local rx, rz = x + math.cos(a) * size * 0.6, z + math.sin(a) * size * 0.6
+			add("cyl", { 0.16, h, 0.16 }, { rx, h / 2, rz }, "#7D9B4E", nil, FLAT)
+			add("cyl", { 0.4, 0.9, 0.4 }, { rx, h, rz }, "#6B4529", nil, FLAT)
+		end
+		for i = 1, 2 do -- nenúfares
+			local a = turn + i * 2.6
+			local lx, lz = x + math.cos(a) * size * 0.25, z + math.sin(a) * size * 0.25
+			add("cyl", { 1.7, 0.08, 1.7 }, { lx, 0.33, lz }, "#5DBB4A", nil, FLAT)
+			if i == 1 then
+				add("ball", { 0.8, 0.5, 0.8 }, { lx, 0.55, lz }, "#FF9EC4", nil, FLAT)
+				add("ball", { 0.35, 0.4, 0.35 }, { lx, 0.72, lz }, "#FFE066", nil, FLAT)
+			end
 		end
 	end
 	local function mushroom(x: number, z: number, cap: string, glow: boolean)
@@ -335,7 +398,7 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 	local z1 = zones[1]
 	for _, center in z1.Centers do
 		blob(center, z1.Radius, "#8FD66B", "Grass", 0.16)
-		scatter(5, center, z1.Radius * 0.6, z1.Radius * 1.15, 4, function(x, z) tree(x, z, { "#FF9EC4", "#FFB7D5" }) end)
+		scatter(5, center, z1.Radius * 0.6, z1.Radius * 1.15, 4, function(x, z) tree(x, z, { "#F07FAE", "#FF9EC4", "#FFC4DC" }) end)
 		scatter(18, center, 4, z1.Radius, 0.6, flower)
 		scatter(4, center, z1.Radius * 0.4, z1.Radius * 1.1, 2.2, function(x, z) bush(x, z, "#5DBB55") end)
 	end
@@ -345,16 +408,7 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 	for _, center in z2.Centers do
 		blob(center, z2.Radius, "#5A7050", "Ground", 0.16)
 		scatter(4, center, z2.Radius * 0.3, z2.Radius * 0.95, 5.5, function(x, z)
-			add("cyl", { 10, 0.2, 10 }, { x, 0.12, z }, "#3F8F7E", "Glass", { t = 0.15, shadow = false, solid = false })
-			for i = 1, 3 do
-				local a = i * 2.1 + x
-				add("cyl", { 1.8, 0.1, 1.8 }, { x + math.cos(a) * 3, 0.26, z + math.sin(a) * 3 }, "#6DBB4A", nil, { shadow = false, solid = false })
-			end
-			for i = 1, 3 do
-				local h = rnd(2, 3.6)
-				add("cyl", { 0.18, h, 0.18 }, { x + 4.6 + i * 0.35, h / 2, z + i * 0.7 - 1.5 }, "#7D9B4E", nil, { shadow = false, solid = false })
-				add("cyl", { 0.42, 0.9, 0.42 }, { x + 4.6 + i * 0.35, h, z + i * 0.7 - 1.5 }, "#6B4529", nil, { shadow = false, solid = false })
-			end
+			pond(x, z, 8.5, { "#5DB39A", "#2F7F6C" }, "#4A5A3C")
 		end)
 		scatter(5, center, z2.Radius * 0.5, z2.Radius * 1.15, 2.5, deadTree)
 		scatter(8, center, z2.Radius * 0.2, z2.Radius * 1.1, 2.6, function(x, z)
@@ -465,12 +519,22 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 		fill(12, size, function(x, z) hill(x, z, size, size * rnd(0.4, 0.52), false) end)
 	end
 	fill(26, 12, function(x, z) hill(x, z, 12, rnd(2.5, 4.5), true) end)
-	fill(24, 6, function(x, z) puddle(x, z, rnd(6, 10)) end)
-	fill(115, 5.5, function(x, z) tree(x, z, { "#5DBB55", "#4CA84A", "#74CB62", "#8AD15A" }) end)
-	fill(45, 4.8, function(x, z) pine(x, z, pick({ "#2F8F5B", "#3AA067", "#277A4E" })) end)
+	fill(18, 8, function(x, z) pond(x, z, rnd(7.5, 11), { "#7CD3F2", "#3C9FDB" }, "#D8C08C") end)
+	fill(64, 5.5, function(x, z)
+		local kind = rnd(0, 1)
+		if kind < 0.45 then
+			tree(x, z, { "#3F9142", "#55B04E", "#83D163" })
+		elseif kind < 0.7 then
+			tree(x, z, { "#5E9A35", "#7DBB45", "#A9DB62" }, "#E5484D")
+		else
+			tree(x, z, { "#D9772B", "#F09A3E", "#FFC65C" })
+		end
+	end)
+	fill(26, 4, function(x, z) birch(x, z, { "#6FB54A", "#8FCF5E", "#B5E57C" }) end)
+	fill(38, 4.8, function(x, z) pine(x, z) end)
 	fill(28, 4, function(x, z) rock(x, z, rnd(2, 4.5), "#9A9AA3") end)
 	fill(45, 2.6, function(x, z) bush(x, z, pick({ "#5DBB55", "#4CA84A" })) end)
-	fill(75, 0.6, flower)
+	fill(55, 0.6, flower)
 
 	-- Montañas que cierran el mapa
 	for i = 0, 29 do

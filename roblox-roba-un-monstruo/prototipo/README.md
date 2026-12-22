@@ -27,10 +27,22 @@ Las mejoras son **placas en el suelo de tu base**: písalas para usarlas. Brilla
 - **Red** (azul): abre la siguiente zona del mapa.
 - **Hueco** (verde): sitio para otro monstruo. Con los 12 de abajo completos, cada compra añade un trozo del piso 2 y luego del 3, hasta 28.
 - **Velocidad** (turquesa): 10 niveles. Cada compra suma 1 a tu velocidad, de 16 a 26. También corres y cargas más rápido.
-- **Cerrojo** (naranja): cierra la base 60 s y tarda 120 s en recargar. **Quien esté dentro y no sea el dueño muere**; si llevaba un monstruo, este vuelve a su sitio.
-- **Renacer** (morada): +50 % de ingresos para siempre y un premio único. Pide confirmación, porque empiezas de cero: solo conservas el pase, el índice, los bates y las auras. Cada renacer cuesta un 50 % más que el anterior.
+- **Cerrojo** (naranja): cierra la base 60 s y tarda 20 s en recargar. **Quien esté dentro y no sea el dueño muere**; si llevaba un monstruo, este vuelve a su sitio.
+- **Renacer** (morada): +50 % de ingresos para siempre y un premio único. Pide confirmación, porque empiezas de cero: solo conservas el pase, el índice, los bates y las auras. El primero cuesta 500.000 y cada uno sube 500.000: 1.000.000, 1.500.000...
 
-## Dorados e índice
+## Precios y mejoras
+
+Capturar un salvaje cuesta monedas; si se escapa, se devuelven. Robar es gratis. Con la base vacía, los comunes normales también.
+
+| | Común | Poco común | Raro | Épico | Legendario | Mítico | Secreto |
+|---|---|---|---|---|---|---|---|
+| Normal | 20 | 120 | 600 | 3.000 | 15.000 | 80.000 | 500.000 |
+| Dorado (×5) | 100 | 600 | 3.000 | 15.000 | 75.000 | 400.000 | 2.500.000 |
+| Arcoíris (×10) | 200 | 1.200 | 6.000 | 30.000 | 150.000 | 800.000 | 5.000.000 |
+
+En **⬆️ Mejorar monstruos** cada uno sube a ×2, ×5, ×10 y ×30. Cuesta 150, 600, 2.000 y 10.000 segundos de lo que da sin mejorar. La mejora va con el monstruo: si lo roban, se la llevan. Los números están en `Config > Rarities`, `Variants` y `Boosts`.
+
+## Dorados, arcoíris e índice
 
 Hay 17 monstruos: los siete de siempre y diez dinosaurios. Los de la misma rareza salen por igual y dan lo mismo. La lista está en `Config > Species`; su clave es lo que se guarda en la partida, así que no se cambia.
 
@@ -40,6 +52,10 @@ El **índice** guarda los que has tenido alguna vez, también los robados, y no 
 
 - Los 17 normales: **Espada del rey dragón**, el único bate «Único legendario».
 - 10 dorados distintos: **Aura dorada**.
+
+Otras dos pestañas enseñan los arcoíris y todas las auras, con cómo se consigue cada una.
+
+**Arcoíris:** 1 de cada 30.000 salvajes. Cambia de color sin parar y da **25 veces más**. El servidor avisa de cuál ha salido, pero no de dónde. Solo salen monstruos nuevos cuando alguien se lleva los que hay: con seis jugadores capturando sin parar puede tardar decenas de horas. Para verlos más, baja `Config > Variants > Rainbow > Odds`.
 
 ## Tienda con Robux
 
@@ -74,7 +90,7 @@ Delante de cada base hay tres cajas que se pagan con monedas del juego:
 |---|---|---|---|---|---|---|
 | Básica | 1.000 | 75 % | 22 % | 3 % | — | — |
 | Brillante | 10.000 | 25 % | 50 % | 21 % | 4 % | — |
-| Legendaria | 1.000.000 | — | — | 45 % | 45 % | 10 % |
+| Legendaria | 300.000 | — | — | 45 % | 45 % | 10 % |
 
 Salen 13 bates distintos. Si sale uno repetido, vuelve el 25 % del precio. Todos pegan igual: la rareza cambia la estela, las chispas, la luz y la onda del golpe.
 
@@ -88,7 +104,9 @@ Empieza uno cada 5 minutos, con 10 segundos de aviso. Nunca hay dos a la vez ni 
 | Tormenta eléctrica | 45 s | Los rayos matan dentro del círculo marcado en el suelo |
 | Lluvia de meteoritos | 45 s | Matan dentro del círculo, que es más grande |
 | Huracán | 50 s | Te arrastra desde 65 studs. De cerca solo se escapa corriendo; tocarlo mata |
-| Erupción volcánica | 50 s | Los tres volcanes lanzan lava, sobre todo alrededor. Mata el impacto y también el charco, que dura 7 s |
+| Erupción volcánica | 50 s | Los tres volcanes lanzan unas 160 bombas de lava por todo el mapa. Mata el impacto y también el charco, que dura 7 s |
+
+Cada evento tiene su sonido. Están en `src/client/Sounds.luau`: para cambiar uno, basta con cambiar su número.
 
 El tiempo entre eventos está en `Config > Weather`; todo lo demás, en `Climate`.
 

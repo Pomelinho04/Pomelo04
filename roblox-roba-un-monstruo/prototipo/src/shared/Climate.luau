@@ -10,7 +10,7 @@ Climate.Kinds = {
 	Tormenta = { Label = "Tormenta eléctrica", Icon = "⛈️", Color = "#FFE53B", Time = 45, Tip = "¡Sal de los círculos o ve a tu base!", Dark = 0.8 },
 	Meteoritos = { Label = "Lluvia de meteoritos", Icon = "☄️", Color = "#FF6A13", Time = 45, Tip = "¡Sal de los círculos o ve a tu base!", Dark = 0.55 },
 	Huracan = { Label = "Huracán", Icon = "🌪️", Color = "#C9D3E6", Time = 50, Tip = "¡Te arrastra! Aléjate o ve a tu base", Dark = 0.65 },
-	Volcan = { Label = "Erupción volcánica", Icon = "🌋", Color = "#FF4A1C", Time = 50, Tip = "¡Cae lava! No pises los charcos", Dark = 0.6 },
+	Volcan = { Label = "Erupción volcánica", Icon = "🌋", Color = "#FF4A1C", Time = 50, Tip = "¡Llueve lava en todo el mapa! No pises los charcos", Dark = 0.6 },
 } :: { [string]: Kind }
 Climate.Order = { "Lluvia", "Tormenta", "Meteoritos", "Huracan", "Volcan" }
 
@@ -19,7 +19,7 @@ Climate.Order = { "Lluvia", "Tormenta", "Meteoritos", "Huracan", "Volcan" }
 Climate.Strikes = {
 	Tormenta = { Every = 1.5, Warn = 1.6, Radius = 6, Near = 12, Chance = 0.7, Linger = 0, Text = "⚡ Te ha caído un rayo" },
 	Meteoritos = { Every = 0.9, Warn = 2.2, Radius = 8, Near = 16, Chance = 0.7, Linger = 0, Text = "☄️ Te ha aplastado un meteorito" },
-	Volcan = { Every = 0.8, Warn = 2.8, Radius = 7, Near = 16, Chance = 0.45, Linger = 7, Text = "🌋 Te ha quemado la lava" },
+	Volcan = { Every = 0.2, Warn = 2.8, Radius = 7, Near = 16, Chance = 0.13, Linger = 7, Text = "🌋 Te ha quemado la lava" },
 }
 Climate.Tornado = { Speed = 13, Kill = 8, Pull = 65, PullSpeed = 24, BaseGap = 50, Text = "🌪️ Te ha tragado el huracán" }
 

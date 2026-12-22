@@ -63,6 +63,10 @@ local function stop(carry, won, reason)
 		math.round(100 * s.wins / math.max(s.tries, 1))
 	))
 
+	if not won and carry.paid > 0 then
+		Coins.add(carry.player, carry.paid) -- solo se paga si llega a tu base
+	end
+
 	Remotes.CarryChanged:FireClient(carry.player, nil)
 	if carry.victim and carry.victim.owner then
 		Remotes.Alarm:FireClient(carry.victim.owner, nil)
@@ -72,7 +76,7 @@ end
 local function escape(carry, reason)
 	stop(carry, false, reason)
 	Monsters.flee(carry.monster)
-	Remotes.Notice:FireClient(carry.player, "¡Se ha escapado!", "bad")
+	Remotes.Notice:FireClient(carry.player, if carry.paid > 0 then "¡Se ha escapado! Recuperas tus monedas" else "¡Se ha escapado!", "bad")
 	if carry.victim and carry.victim.owner then
 		Remotes.Notice:FireClient(carry.victim.owner, "¡Tu monstruo vuelve a casa!", "good")
 	end
@@ -106,7 +110,7 @@ local function deliver(carry)
 
 	Carry.onDelivered(carry.player, carry.monster, victimOwner ~= nil and not carry.revenge)
 
-	local name = Economy.monsterName(Config, carry.monster.species, carry.monster.golden)
+	local name = Economy.monsterName(Config, carry.monster.species, carry.monster.variant)
 	Remotes.Notice:FireClient(carry.player, "¡" .. name .. " es tuyo!", "good")
 	if victimOwner then
 		-- Las dos partidas se guardan pronto para que no se pierda ni se duplique.
@@ -161,6 +165,16 @@ function Carry.interact(player, monster)
 		return
 	end
 
+	local cost = if monster.spot then Coins.captureCost(player, monster) else 0
+	local missing = cost - Data.get(player).Coins
+	if missing > 0 then
+		Remotes.Notice:FireClient(player, "Te faltan " .. Economy.format(math.ceil(missing)) .. " monedas para capturarlo", "bad")
+		return
+	end
+	if cost > 0 then
+		Coins.add(player, -cost)
+	end
+
 	local now = os.clock()
 	local victim = monster.base
 	local revenge = Protect.isRevenge(player, monster)
@@ -194,6 +208,7 @@ function Carry.interact(player, monster)
 		weld = weld,
 		fury = fury,
 		revenge = revenge,
+		paid = cost,
 		startedAt = now,
 		startPosition = root.Position,
 		nextSync = 0,

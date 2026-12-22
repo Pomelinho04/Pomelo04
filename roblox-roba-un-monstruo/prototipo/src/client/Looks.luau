@@ -22,7 +22,8 @@ folder.Parent = workspace
 
 function Looks.add(root)
 	local info = Config.Rarities[root:GetAttribute("Rarity")]
-	local golden = root:GetAttribute("Golden") == true
+	local variant = root:GetAttribute("Variant") or ""
+	local special = Config.Variants[variant]
 	local model = Instance.new("Model")
 	local name = Config.Species[root:GetAttribute("Species")].Name
 	model.Name = name
@@ -30,9 +31,7 @@ function Looks.add(root)
 	local items = {}
 	for _, piece in MonsterArt[name] do
 		local part = Shapes.make(piece)
-		if golden then
-			Shapes.gild(part, piece)
-		end
+		Shapes.dress(part, piece, variant)
 		part.Parent = model
 		table.insert(items, {
 			part = part,
@@ -41,22 +40,23 @@ function Looks.add(root)
 			size = part.Size,
 			color = part.Color,
 			phase = math.atan2(piece.p[3], piece.p[1]),
+			rainbow = if variant == "Rainbow" and Shapes.paintable(piece) then piece else nil,
 		})
 	end
-	if golden or SPARKLES[root:GetAttribute("Rarity")] then
+	if special or SPARKLES[root:GetAttribute("Rarity")] then
 		local sparkles = Instance.new("ParticleEmitter")
-		sparkles.Color = ColorSequence.new(Color3.fromHex(if golden then Config.Golden.Color else info.Color))
+		sparkles.Color = ColorSequence.new(Color3.fromHex(if special then special.Color else info.Color))
 		sparkles.LightEmission = 0.8
-		sparkles.Rate = if golden then 24 else 8
+		sparkles.Rate = if special then 24 else 8
 		sparkles.Lifetime = NumberRange.new(0.8, 1.5)
 		sparkles.Speed = NumberRange.new(1, 2)
 		sparkles.SpreadAngle = Vector2.new(180, 180)
 		sparkles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) })
 		sparkles.Parent = root
 	end
-	if golden then
+	if special then
 		local light = Instance.new("PointLight")
-		light.Color = Color3.fromHex(Config.Golden.Color)
+		light.Color = Color3.fromHex(special.Color)
 		light.Range = 14
 		light.Parent = root
 	end
@@ -184,8 +184,11 @@ function Looks.step(now, dt)
 				end
 				item.part.Size = size
 			end
+			if item.rainbow then
+				item.part.Color = Shapes.rainbow(item.rainbow, now * 0.25)
+			end
 			if recolored then
-				if item.tag == "body" then
+				if item.tag == "body" and not item.rainbow then
 					item.part.Color = item.color:Lerp(RED, rage * 0.75)
 				elseif item.tag == "brow" then
 					item.part.Transparency = if rage > 0 then 0 else 1
