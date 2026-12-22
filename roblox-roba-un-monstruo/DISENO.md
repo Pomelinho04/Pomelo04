@@ -1,0 +1,242 @@
+# Roba un Monstruo: diseño del juego
+
+**En una frase:** captura monstruos que dan dinero, roba los de tus rivales y que no se te escapen por el camino.
+
+| | |
+|---|---|
+| Género | Simulador de colección con robo entre jugadores |
+| Servidor | 8 jugadores, 8 bases |
+| Plataforma principal | Móvil (todo se juega con el pulgar y un botón) |
+| Sesión prevista | 15-40 minutos |
+| Lo que lo hace distinto | **La Furia:** el monstruo que llevas lucha por escapar |
+
+## 1. Bucle de juego
+
+1. Sales al bosque y capturas un monstruo con tu red.
+2. Lo llevas a tu base mientras controlas su Furia.
+3. En la base genera monedas cada segundo.
+4. Mejoras la red y compras huecos para tener monstruos más raros.
+5. Robas a otros jugadores y defiendes lo tuyo.
+6. Renaces: empiezas de nuevo con más ingresos para siempre.
+
+**Primeros 60 segundos.** El jugador aparece junto a un monstruo común. Una flecha le dice que lo capture, otra le lleva a su base y las monedas empiezan a subir. Sin ventanas de texto. Esa primera captura no puede fallar.
+
+## 2. La Furia (mecánica central)
+
+Mientras cargas un monstruo, una barra sobre su cabeza sube de 0 a 100.
+
+- Cada 2,5 s el monstruo tira hacia un lado y sale una flecha grande. Tienes 1 s para deslizar o pulsar hacia el lado contrario.
+- **Acierto:** −20 de Furia. **Fallo:** +10.
+- **Golpe de otro jugador:** +30.
+- **A 100 se escapa.** Si era salvaje, vuelve al bosque. Si era robado, vuelve corriendo a la base de su dueño.
+- Cargando te mueves al 80 % de velocidad y no puedes golpear.
+
+| Rareza | Furia/s salvaje | Furia/s robado | Fallos que puedes permitirte en un robo de 16 s |
+|---|---|---|---|
+| Común | 4 | 6 | Muchos |
+| Poco común | 4,5 | 6,5 | Muchos |
+| Raro | 5 | 7 | 3 |
+| Épico | 6 | 8 | 2 |
+| Legendario | 7 | 9 | 2 |
+| Mítico | 9 | 11 | 1 |
+| Secreto | 10 | 12 | 0 |
+
+Los fallos permitidos están calculados sin recibir golpes. Las bases vecinas deben quedar a unos 200 studs: a velocidad de carga (12,8 studs/s) son unos 16 s.
+
+**Que se vea:** a partir de 70 el monstruo se hincha, se pone rojo y tiembla la cámara. Es el momento que la gente grabará.
+
+## 3. Robo y defensa
+
+**Robar:** entra en una base abierta, mantén pulsado 2 s sobre un monstruo y llévatelo. El dueño recibe una alarma y ve al ladrón con una línea roja. El robo cuenta al cruzar tu puerta.
+
+**Defender:**
+- **Cerrojo:** cierra la base 60 s; luego tarda 120 s en recargar.
+- **Bate:** gratis para todos. Empuja y suma 30 de Furia. Recarga de 3 s.
+- **Trampas:** hasta 2 en tu base; frenan al ladrón 2 s.
+
+**Para que perder no eche a la gente:**
+- Los nuevos no pueden ser robados en sus primeros 10 minutos de juego, salvo que roben antes.
+- Tu monstruo **favorito** nunca se puede robar.
+- Tras sufrir un robo, tu base queda protegida 90 s.
+- Máximo 3 monstruos perdidos por sesión.
+- **Venganza:** durante 5 minutos, recuperar lo tuyo genera la mitad de Furia.
+- Desconectado no te roban nada. Si alguien se va a mitad de un robo, el monstruo vuelve a su dueño.
+- Hace falta un hueco libre para robar.
+
+## 4. Monstruos
+
+Todos son originales. La versión inicial lleva 20:
+
+| Rareza | Monedas/s | Monstruos |
+|---|---|---|
+| Común | 1 | Mocolino, Pelusón, Piedrito, Charquito, Ramitas |
+| Poco común | 4 | Tostadiente, Globosapo, Calcetroll, Setacorn |
+| Raro | 15 | Lavapato, Cactusaurio, Medusombra, Yetipolo |
+| Épico | 60 | Relampagato, Gólem Chicle, Vampiñón |
+| Legendario | 250 | Dragoncholo, Krakenito |
+| Mítico | 1.000 | Fénix Glacial |
+| Secreto | 5.000 | El Pomelo Ancestral |
+
+Vender uno da 30 s de sus ingresos. La **Monstruopedia** guarda los descubiertos y premia cada rareza completada con un adorno.
+
+## 5. Mapa
+
+Las 8 bases forman un anillo y el bosque queda en el centro. Cada red abre una zona más profunda.
+
+| Zona | Red | Precio | Común | Poco común | Raro | Épico | Legendario | Mítico | Secreto |
+|---|---|---|---|---|---|---|---|---|---|
+| Pradera | 1 | Gratis | 70 % | 25 % | 5 % | | | | |
+| Pantano | 2 | 150 | 25 % | 50 % | 22 % | 3 % | | | |
+| Cuevas | 3 | 1.500 | | 30 % | 50 % | 18 % | 2 % | | |
+| Volcán | 4 | 12.000 | | | 40 % | 45 % | 14 % | 1 % | |
+| Abismo | 5 | 90.000 | | | | 50 % | 42 % | 7,8 % | 0,2 % |
+
+Un viaje completo debería durar entre 40 s (Pradera) y 90 s (Abismo).
+
+**Evento cada 10 minutos, Luna Roja:** durante 90 s aparece un monstruo Legendario o mejor en el centro. Solo hay uno y todo el servidor lo quiere.
+
+## 6. Economía y renacer
+
+Empiezas con 6 huecos y puedes llegar a 12. Precios del 7.º al 12.º: 100, 600, 4.000, 25.000, 100.000 y 300.000.
+
+**Renacer** cuesta 1.000.000 y **se duplica** cada vez.
+- Pierdes: monedas, red, huecos comprados y monstruos no favoritos.
+- Conservas: favorito, Monstruopedia y adornos.
+- Ganas: +50 % de ingresos base por renacer (×1,5, ×2, ×2,5...).
+- En los renaceres 3 y 6 ganas otro hueco de favorito.
+
+### Ritmo simulado
+
+Mediana de 400 partidas simuladas por fila, con un 70 % de viajes con éxito:
+
+| Momento | Minuto |
+|---|---|
+| Red 2 | 3 |
+| Red 3 | 6 |
+| Red 4 | 12 |
+| Red 5 | 21 |
+| 12 huecos | 30 |
+| Primer renacer | 40 |
+
+| Renacer | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Minutos desde el anterior | 40 | 39 | 42 | 48 | 57 | 72 | 95 | 131 |
+
+Con un 50 % de éxito, el primero tarda 47 minutos. Probé también a multiplicar el precio por 4, pero el quinto pasaba de 4 horas.
+
+**Límites de la simulación:** no incluye robos, Luna Roja, ingresos sin conexión, pases ni el favorito conservado. Casi todos aceleran el progreso; los robos sufridos lo frenan. Hay que reajustar con jugadores reales.
+
+## 7. Volver mañana
+
+- **Ingresos sin conexión:** 25 % de lo normal, con un máximo de 4 horas.
+- **Racha diaria** de 7 días; fallar un día no la reinicia.
+- **3 misiones al día:** capturar, robar y defender.
+- **Tablas:** más robos de la semana y mayores ingresos por segundo.
+- **Actualización semanal:** 1 o 2 monstruos nuevos, con cuenta atrás dentro del juego.
+
+## 8. Dinero real
+
+Precios orientativos.
+
+| Producto | Tipo | Robux |
+|---|---|---|
+| Ingresos ×2 | Pase | 299 |
+| +2 huecos | Pase | 199 |
+| Bates con aspecto especial | Pase | 99 |
+| Paquete inicial (monedas y adorno) | Una vez | 49 |
+| Ingresos ×2, 30 minutos | Producto | 39 |
+| Luna Roja para todo el servidor | Producto | 79 |
+
+**Reglas:** no se venden huevos sorpresa, ruletas ni suerte. Tampoco inmunidad al robo, ni ventajas en la Furia. La Luna Roja de pago trae un monstruo **anunciado antes de comprar**, no uno al azar. Como cualquiera puede capturarlo, la compra debe avisar de que no garantiza conseguirlo.
+
+Si algún día se añade azar pagado (directamente o con monedas compradas), habrá que mostrar las probabilidades y respetar `ArePaidRandomItemsRestricted`. Por eso el paquete inicial **no puede dar monedas que sirvan para comprar azar**.
+
+## 9. Interfaz
+
+- **Siempre visible:** monedas e ingresos/s arriba; cerrojo y bate a la derecha.
+- **Al cargar:** solo la barra de Furia, la flecha y el camino a casa.
+- **Menús (izquierda):** Tienda, Monstruopedia, Misiones, Renacer.
+- La Furia usa color, icono y vibración, para que no dependa solo del color.
+
+## 10. Plan técnico (Luau)
+
+```
+ServerScriptService/
+  DataService      guardar y cargar, con bloqueo de sesión
+  MonsterService   aparición, captura y venta
+  CarryService     carga y Furia
+  StealService     robos, alarma y protecciones
+  BaseService      huecos, cerrojo y trampas
+  EconomyService   ingresos, mejoras y renacer
+  EventService     Luna Roja
+  ShopService      pases y productos
+ReplicatedStorage/
+  Config           todos los números de este documento
+  Remotes
+StarterPlayerScripts/
+  CarryController, UIController, EffectsController
+```
+
+**Reglas para evitar trampas y duplicados:**
+- El servidor decide monedas, Furia, capturas y robos. El cliente solo envía intenciones.
+- Comprobar distancia, tiempo y velocidad en cada acción.
+- Cada monstruo tiene un ID único y un solo dueño. El cambio de dueño ocurre al completar el robo, nunca antes.
+- Las flechas de Furia las genera el servidor, que valida la respuesta con margen para la latencia.
+
+```lua
+-- ReplicatedStorage/Config
+return {
+	Fury = { Max = 100, PromptEvery = 2.5, PromptWindow = 1, Success = -20,
+		Fail = 10, Hit = 30, StolenExtra = 2, CarrySpeed = 0.8 },
+	Rarities = {
+		Comun      = { Income = 1,    Fury = 4 },
+		PocoComun  = { Income = 4,    Fury = 4.5 },
+		Raro       = { Income = 15,   Fury = 5 },
+		Epico      = { Income = 60,   Fury = 6 },
+		Legendario = { Income = 250,  Fury = 7 },
+		Mitico     = { Income = 1000, Fury = 9 },
+		Secreto    = { Income = 5000, Fury = 10 },
+	},
+	NetCosts = { 0, 150, 1500, 12000, 90000 },
+	StartSlots = 6,
+	SlotCosts = { 100, 600, 4000, 25000, 100000, 300000 },
+	Rebirth = { BaseCost = 1000000, CostGrowth = 2, IncomeBonus = 0.5 },
+	Lock = { Duration = 60, Cooldown = 120 },
+	SellSeconds = 30,
+}
+```
+
+## 11. Orden de construcción
+
+1. **Prototipo:** 2 bases, cubos como monstruos, captura, Furia y robo. **No seguir hasta que cargar un cubo sea divertido.**
+2. **Bucle completo:** ingresos, redes, huecos, guardado y renacer.
+3. **Contenido:** mapa, 20 monstruos, sonido y tutorial.
+4. **Retención y tienda:** misiones, Monstruopedia, Luna Roja y pases.
+5. **Prueba cerrada** con 20-50 jugadores, ajuste y lanzamiento.
+
+**Fuera de la primera versión:** intercambios, clanes, mascotas y mutaciones.
+
+## 12. Lanzamiento y medición
+
+**Icono:** un jugador huyendo con un monstruo rojo a punto de estallar.
+
+**Vídeos cortos:** «Robé el Secreto y se escapó a un metro de mi base», «Me robaron y me vengué», «¿Puedes robarlo sin fallar?».
+
+| Qué medir | Objetivo inicial propio | Si no llega |
+|---|---|---|
+| Completa la primera captura | 90 % | Simplificar el inicio |
+| Vuelve al día siguiente | 20 % | Revisar robos sufridos y misiones |
+| Sesión media | 15 min | Acelerar las redes 2 y 3 |
+| Robos completados con éxito | 35-50 % | Ajustar la Furia |
+
+Son metas de partida, no medias oficiales de Roblox.
+
+## 13. Riesgos
+
+| Riesgo | Respuesta |
+|---|---|
+| Parecer otro clon | La Furia aparece en icono, tráiler y primer minuto |
+| Frustración por robos | Las protecciones de la sección 3 |
+| La Furia cansa | Las flechas son más fáciles en monstruos comunes |
+| Abuso entre amigos o cuentas | Límite de robos repetidos a la misma persona |
+| Nombre ocupado | Buscarlo en Roblox antes de crear el icono |
