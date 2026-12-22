@@ -7,9 +7,11 @@ local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
 local Monsters = require(script.Parent.Monsters)
 local Protect = require(script.Parent.Protect)
+local Upgrades = require(script.Parent.Upgrades)
 local Remotes = ReplicatedStorage.Remotes
 
 local Carry = {}
+Carry.onChange = nil -- lo asigna Main: function(player, carrying)
 local active = {} -- [Player] = carga en curso
 local stats = { steal = { tries = 0, wins = 0 }, wild = { tries = 0, wins = 0 } }
 local random = Random.new()
@@ -33,7 +35,8 @@ end
 local function stop(carry, won, reason)
 	active[carry.player] = nil
 	carry.weld:Destroy()
-	carry.humanoid.WalkSpeed = Config.WalkSpeed
+	carry.humanoid.WalkSpeed = Upgrades.walkSpeed(carry.player)
+	Carry.onChange(carry.player, false)
 
 	local part = carry.monster.part
 	part.Anchored = true
@@ -85,7 +88,7 @@ local function deliver(carry)
 	end
 	-- Llegar mucho más rápido de lo posible huele a teletransporte.
 	local distance = (carry.root.Position - carry.startPosition).Magnitude
-	local maxSpeed = Config.WalkSpeed * Config.CarrySpeedFactor * 1.5
+	local maxSpeed = Upgrades.walkSpeed(carry.player) * Config.CarrySpeedFactor * 1.5
 	if os.clock() - carry.startedAt < distance / maxSpeed then
 		escape(carry, "velocidad imposible")
 		return
@@ -124,7 +127,7 @@ function Carry.interact(player, monster)
 	end
 	local base = Bases.of(player)
 	if not base then
-		Remotes.Notice:FireClient(player, "No quedan bases: el prototipo es para 2", "bad")
+		Remotes.Notice:FireClient(player, "No quedan bases libres en este servidor", "bad")
 		return
 	end
 	if monster.base == base then
@@ -172,8 +175,8 @@ function Carry.interact(player, monster)
 		fury.rate *= Config.Protect.RevengeFury
 		Remotes.Notice:FireClient(player, "🔥 ¡Venganza! Se enfada la mitad", "good")
 	end
-	humanoid:UnequipTools()
-	humanoid.WalkSpeed = Config.WalkSpeed * Config.CarrySpeedFactor
+	Carry.onChange(player, true)
+	humanoid.WalkSpeed = Upgrades.walkSpeed(player) * Config.CarrySpeedFactor
 
 	local part = monster.part
 	part.CFrame = root.CFrame * CFrame.new(0, 5, 0)

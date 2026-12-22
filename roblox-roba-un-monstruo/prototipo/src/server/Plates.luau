@@ -7,6 +7,7 @@ local Bases = require(script.Parent.Bases)
 local Carry = require(script.Parent.Carry)
 local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
+local Upgrades = require(script.Parent.Upgrades)
 local Remotes = ReplicatedStorage.Remotes
 
 local Plates = {}
@@ -25,6 +26,12 @@ end
 local ACTIONS = {
 	Red = Coins.buyNet,
 	Hueco = Coins.buySlot,
+	Velocidad = function(player)
+		Upgrades.buy(player, "Speed")
+	end,
+	Robo = function(player)
+		Upgrades.buy(player, "Steal")
+	end,
 	Cerrojo = Bases.lock,
 	Renacer = offerRebirth,
 }

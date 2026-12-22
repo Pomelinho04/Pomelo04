@@ -7,14 +7,32 @@ export type Data = {
 	Net: number,
 	Slots: number,
 	Rebirths: number,
+	Speed: number, -- niveles de mejora
+	Steal: number,
+	Bats: { string }, -- bates conseguidos
+	Bat: string, -- el que lleva
 	Monsters: { string }, -- un texto por hueco posible; "" es vacío
 	Favorites: { number }, -- huecos favoritos, del más antiguo al más nuevo
 }
 export type RebirthRules = { BaseCost: number, CostGrowth: number, IncomeBonus: number, ExtraFavoriteAt: { number } }
-export type Limits = { StartSlots: number, MaxSlots: number, MaxNet: number, Rebirth: RebirthRules }
+export type UpgradeRule = { Max: number, BaseCost: number, Growth: number, Step: number }
+export type Limits = {
+	StartSlots: number,
+	MaxSlots: number,
+	MaxNet: number,
+	Rebirth: RebirthRules,
+	Upgrades: { Speed: UpgradeRule, Steal: UpgradeRule },
+	Bats: { [string]: any },
+	DefaultBat: string,
+}
 
 function Economy.rebirthCost(rules: RebirthRules, rebirths: number): number
 	return rules.BaseCost * rules.CostGrowth ^ rebirths
+end
+
+-- Lo que cuesta pasar del nivel `level` al siguiente.
+function Economy.upgradeCost(rule: UpgradeRule, level: number): number
+	return rule.BaseCost * rule.Growth ^ level
 end
 
 function Economy.multiplier(rules: RebirthRules, rebirths: number): number
@@ -75,11 +93,21 @@ function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean):
 			table.insert(favorites, slot)
 		end
 	end
+	local bats: { string } = { limits.DefaultBat }
+	for _, id in (if type(source.Bats) == "table" then source.Bats else {}) :: { any } do
+		if type(id) == "string" and limits.Bats[id] and not table.find(bats, id) then
+			table.insert(bats, id)
+		end
+	end
 	return {
 		Coins = whole(source.Coins, 0, 1e15),
 		Net = whole(source.Net, 1, limits.MaxNet),
 		Slots = slots,
 		Rebirths = rebirths,
+		Speed = whole(source.Speed, 0, limits.Upgrades.Speed.Max),
+		Steal = whole(source.Steal, 0, limits.Upgrades.Steal.Max),
+		Bats = bats,
+		Bat = if type(source.Bat) == "string" and table.find(bats, source.Bat) then source.Bat else limits.DefaultBat,
 		Monsters = monsters,
 		Favorites = favorites,
 	}

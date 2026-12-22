@@ -4,6 +4,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Bats = require(ReplicatedStorage.Shared.Bats)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 
@@ -31,6 +32,9 @@ local function clean(raw)
 		MaxSlots = Config.StartSlots + #Config.SlotCosts,
 		MaxNet = #Config.Nets,
 		Rebirth = Config.Rebirth,
+		Upgrades = Config.Upgrades,
+		Bats = Bats.Items,
+		DefaultBat = Bats.Default,
 	}, isRarity)
 end
 

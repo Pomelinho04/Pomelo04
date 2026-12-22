@@ -18,6 +18,9 @@
         "Alarm": { "$className": "RemoteEvent" },
         "RebirthOffer": { "$className": "RemoteEvent" },
         "Rebirth": { "$className": "RemoteEvent" },
+        "BatHit": { "$className": "RemoteEvent" },
+        "EquipBat": { "$className": "RemoteEvent" },
+        "CrateResult": { "$className": "RemoteEvent" },
         "Knock": { "$className": "RemoteEvent" },
         "Notice": { "$className": "RemoteEvent" }
       }

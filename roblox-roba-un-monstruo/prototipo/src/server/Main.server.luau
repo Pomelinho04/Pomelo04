@@ -3,17 +3,18 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Config = require(ReplicatedStorage.Shared.Config)
 local World = require(script.Parent.World)
 local Monsters = require(script.Parent.Monsters)
 local Bases = require(script.Parent.Bases)
 local Carry = require(script.Parent.Carry)
 local Coins = require(script.Parent.Coins)
+local Crates = require(script.Parent.Crates)
 local Data = require(script.Parent.Data)
 local Bat = require(script.Parent.Bat)
 local Plates = require(script.Parent.Plates)
 local Protect = require(script.Parent.Protect)
 local Rebirth = require(script.Parent.Rebirth)
+local Upgrades = require(script.Parent.Upgrades)
 local Remotes = ReplicatedStorage.Remotes
 
 Players.CharacterAutoLoads = false
@@ -21,16 +22,28 @@ Players.CharacterAutoLoads = false
 Monsters.onTriggered = Carry.interact
 Monsters.onFavorite = Bases.toggleFavorite
 Bases.beforeClear = Carry.cancelMonster
+-- Con un monstruo encima no hay bate, y todos ven los brazos en alto.
+Carry.onChange = function(player, carrying)
+	if player.Character then
+		player.Character:SetAttribute("Carrying", carrying)
+	end
+	if carrying then
+		Bat.take(player)
+	elseif player.Parent and player:FindFirstChild("Backpack") then
+		Bat.give(player)
+	end
+end
 
 local layout = World.build()
 Bases.init(layout.bases)
+Crates.setup(layout.crates)
 for _, spot in layout.spots do
 	Monsters.spawnWild(spot)
 end
 
 local function onCharacter(player, character)
 	local humanoid = character:WaitForChild("Humanoid")
-	humanoid.WalkSpeed = Config.WalkSpeed
+	humanoid.WalkSpeed = Upgrades.walkSpeed(player)
 	Bat.give(player)
 	humanoid.Died:Once(function()
 		Carry.drop(player, "caído")
@@ -90,6 +103,7 @@ game:BindToClose(function()
 	end
 end)
 
+Remotes.EquipBat.OnServerEvent:Connect(Crates.equip)
 Remotes.FuryAnswer.OnServerEvent:Connect(Carry.answer)
 Remotes.Rebirth.OnServerEvent:Connect(function(player)
 	if Plates.isOn(player, "Renacer") then

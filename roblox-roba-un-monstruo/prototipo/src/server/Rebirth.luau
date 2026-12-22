@@ -35,7 +35,10 @@ function Rebirth.request(player)
 	data.Rebirths += 1
 	data.Coins = 0
 	data.Net = 1
-	data.Slots = Config.StartSlots
+	-- Con pisos construidos, los huecos ya son para siempre.
+	if data.Slots <= Config.GroundSlots then
+		data.Slots = Config.StartSlots
+	end
 	data.Favorites = favorites
 	Bases.restore(base, kept)
 	Coins.publish(player)

@@ -9,9 +9,13 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Economy = require(ReplicatedStorage.Shared:WaitForChild("Economy"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local Hands = require(script.Parent:WaitForChild("Hands"))
 local Looks = require(script.Parent:WaitForChild("Looks"))
+local Skins = require(script.Parent:WaitForChild("Skins"))
 local Sprint = require(script.Parent:WaitForChild("Sprint"))
 local Swing = require(script.Parent:WaitForChild("Swing"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
+local make, round = Ui.make, Ui.round
 local player = Players.LocalPlayer
 
 local GREEN = Color3.fromRGB(70, 200, 90)
@@ -25,19 +29,6 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "Prototipo"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
-
-local function make(className, properties, parent)
-	local object = Instance.new(className)
-	for key, value in properties do
-		object[key] = value
-	end
-	object.Parent = parent
-	return object
-end
-
-local function round(parent, radius)
-	make("UICorner", { CornerRadius = UDim.new(0, radius) }, parent)
-end
 
 local message = make("TextLabel", {
 	AnchorPoint = Vector2.new(0.5, 0),
@@ -375,7 +366,7 @@ local function refresh(part)
 		else
 			prompt.ActionText = "Robar"
 		end
-		prompt.HoldDuration = Config.HoldSteal
+		prompt.HoldDuration = Config.HoldSteal - (player:GetAttribute("Steal") or 0) * Config.Upgrades.Steal.Step
 	end
 end
 
@@ -455,13 +446,12 @@ local function refreshMoney()
 	end
 	coinsText.Text = "💰 " .. Economy.format(coins) .. "  +" .. Economy.format(player:GetAttribute("Income") or 0) .. "/s"
 	noSave.Visible = player:GetAttribute("NoSave") == true
-
 end
 
 for _, name in { "Coins", "Income", "NoSave" } do
 	player:GetAttributeChangedSignal(name):Connect(refreshMoney)
 end
-for _, name in { "Net", "Rebirths" } do
+for _, name in { "Net", "Rebirths", "Steal" } do
 	player:GetAttributeChangedSignal(name):Connect(function()
 		refreshMoney()
 		for part in bars do
@@ -477,7 +467,9 @@ Remotes.RebirthOffer.OnClientEvent:Connect(function(open)
 		local rebirths = player:GetAttribute("Rebirths") or 0
 		confirmText.Text = "Ingresos ×"
 			.. Economy.multiplier(Config.Rebirth, rebirths + 1)
-			.. " para siempre.\nPierdes monedas, red, huecos comprados y todos los monstruos sin ⭐."
+			.. " para siempre.\nPierdes monedas, red"
+			.. (if (player:GetAttribute("Slots") or 0) > Config.GroundSlots then "" else ", huecos comprados")
+			.. " y todos los monstruos sin ⭐. Conservas bates y mejoras."
 	end
 	confirm.Visible = open
 end)
@@ -489,9 +481,13 @@ confirmYes.Activated:Connect(function()
 	Remotes.Rebirth:FireServer()
 end)
 
----------------------------------------------------------------- Cerrojo
+---------------------------------------------------------------- Placas y cerrojo
 
-local PLATE_COLORS = { Red = "#4FA8FF", Hueco = "#5BD66B", Cerrojo = "#FFB52E", Renacer = "#C77DFF" }
+local PLATE_COLORS = {}
+for _, info in Config.Map.Plates do
+	PLATE_COLORS[info[1]] = info[2]
+end
+local UPGRADE_PLATES = { Velocidad = { "Speed", "👟 Velocidad " }, Robo = { "Steal", "🖐 Robar rápido " } }
 
 -- Devuelve el texto de la placa y si se puede usar ahora.
 local function plateInfo(kind, now, lockedUntil)
@@ -508,7 +504,15 @@ local function plateInfo(kind, now, lockedUntil)
 		if not cost then
 			return "Huecos al máximo", false
 		end
-		return "Hueco " .. slots + 1 .. "\n💰 " .. Economy.format(cost), coins >= cost
+		return (if slots >= Config.GroundSlots then "Piso: hueco " else "Hueco ") .. slots + 1 .. "\n💰 " .. Economy.format(cost), coins >= cost
+	elseif UPGRADE_PLATES[kind] then
+		local name, label = UPGRADE_PLATES[kind][1], UPGRADE_PLATES[kind][2]
+		local rule, level = Config.Upgrades[name], player:GetAttribute(name) or 0
+		if level >= rule.Max then
+			return label .. "\nal máximo", false
+		end
+		local cost = Economy.upgradeCost(rule, level)
+		return label .. level + 1 .. "\n💰 " .. Economy.format(cost), coins >= cost
 	elseif kind == "Renacer" then
 		local cost = Economy.rebirthCost(Config.Rebirth, player:GetAttribute("Rebirths") or 0)
 		return "Renacer\n💰 " .. Economy.format(cost), coins >= cost
@@ -595,6 +599,9 @@ end
 local shaking = false
 Swing.start()
 Sprint.start(gui)
+Skins.start(gui)
+Remotes.BatHit.OnClientEvent:Connect(Swing.hit)
+RunService.PreSimulation:Connect(Hands.step)
 RunService.RenderStepped:Connect(function(dt)
 	refreshBases()
 	Looks.step(os.clock(), dt)

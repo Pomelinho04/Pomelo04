@@ -1,6 +1,8 @@
 -- Uso: luau tests/economia.luau   (desde la carpeta prototipo)
 local Config = require("../src/shared/Config")
 local Economy = require("../src/shared/Economy")
+local Bats = require("../src/shared/Bats")
+local PropArt = require("../src/shared/PropArt")
 
 -- Las zonas suman 100 % y el reparto coincide con los pesos.
 for zone, net in Config.Nets do
@@ -19,7 +21,7 @@ end
 assert(#Config.BotRarities <= Config.StartSlots)
 
 local function isRarity(v) return type(v) == "string" and Config.Rarities[v] ~= nil end
-local function clean(raw) return Economy.sanitize(raw, { StartSlots = 6, MaxSlots = 12, MaxNet = 5, Rebirth = Config.Rebirth }, isRarity) end
+local function clean(raw) return Economy.sanitize(raw, { StartSlots = 6, MaxSlots = 12, MaxNet = 5, Rebirth = Config.Rebirth, Upgrades = Config.Upgrades, Bats = Bats.Items, DefaultBat = Bats.Default }, isRarity) end
 local new = clean(nil)
 assert(new.Coins == 0 and new.Net == 1 and #new.Monsters == 12 and new.Slots == 6 and new.Rebirths == 0 and #new.Favorites == 0 and new.Monsters[1] == "")
 local bad = clean({ Coins = 0 / 0, Net = 99, Monsters = { "Raro", "NoExiste", 7 } })
@@ -34,6 +36,24 @@ assert(#fav.Favorites == 1 and fav.Favorites[1] == 3)
 local list = { "", "", "", "", "", "", "", "", "Mitico" }
 assert(clean({ Slots = 6, Monsters = list }).Slots == 9, "no se pierde un monstruo por falta de hueco")
 
+-- Bates, mejoras y huecos.
+assert(old.Speed == 0 and old.Bat == "Madera" and #old.Bats == 1, "partidas antiguas")
+local bats = clean({ Bats = { "Lava", "Lava", "Falso", 3 }, Bat = "Galaxia", Speed = 99, Steal = -1 })
+assert(#bats.Bats == 2 and bats.Bat == "Madera" and bats.Speed == Config.Upgrades.Speed.Max and bats.Steal == 0)
+assert(clean({ Bats = { "Lava" }, Bat = "Lava" }).Bat == "Lava")
+assert(#PropArt.slots(15) == Config.StartSlots + #Config.SlotCosts, "un sitio por hueco")
+for i, slot in PropArt.slots(15) do assert((slot.tile ~= nil) == (i > Config.GroundSlots)) end
+for _, crate in Bats.Crates do
+	local total, counts = 0, {}
+	for _, w in crate.Weights do total += w end
+	assert(total == 100)
+	for i = 0, 9999 do
+		local r = Bats.Items[Bats.roll(crate, i / 10000, (i * 7 % 100) / 100)].Rarity
+		counts[r] = (counts[r] or 0) + 1
+	end
+	for i, r in Bats.RarityOrder do assert(math.abs((counts[r] or 0) - crate.Weights[i] * 100) <= 1, crate.Name .. " " .. r) end
+end
+assert(Config.HoldSteal - Config.Upgrades.Steal.Max * Config.Upgrades.Steal.Step > 0.3)
 
 local R = Config.Rebirth
 assert(Economy.rebirthCost(R, 0) == R.BaseCost and Economy.rebirthCost(R, 3) == R.BaseCost * 8)

@@ -45,10 +45,11 @@ function Sprint.step(carrying, dt)
 		return
 	end
 	local running = not carrying and (toggled or held())
+	local walk = Config.WalkSpeed + (Players.LocalPlayer:GetAttribute("Speed") or 0) * Config.Upgrades.Speed.Step
 	local speed = if carrying
-		then Config.WalkSpeed * Config.CarrySpeedFactor
-		elseif running then Config.SprintSpeed
-		else Config.WalkSpeed
+		then walk * Config.CarrySpeedFactor
+		elseif running then walk * Config.SprintFactor
+		else walk
 	if math.abs(humanoid.WalkSpeed - speed) > 0.01 then
 		humanoid.WalkSpeed = speed
 	end

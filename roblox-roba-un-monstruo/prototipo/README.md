@@ -8,7 +8,7 @@ Necesitas un ordenador con Roblox Studio.
 
 1. Descarga `RobaUnMonstruo.rbxlx` y ábrelo con Roblox Studio.
 2. Pulsa **Play**. A solas ya puedes capturar en el bosque y robar en la base de práctica.
-3. Para probar alarma y bate, inicia desde las opciones de prueba de Studio un servidor local con **2 jugadores**.
+3. Para probar alarma y bate, inicia desde las opciones de prueba de Studio un servidor local con **2 a 6 jugadores**.
 
 ## Controles
 
@@ -19,17 +19,34 @@ Necesitas un ordenador con Roblox Studio.
 | Marcar favorito | Mantener F | Mantener el botón | Mantener Y |
 | Correr | Mantener Shift | Botón «Correr» | L3 |
 | Bate | 1 y clic | Tocar el bate y la pantalla | Equipar y R2 |
+| Cambiar de bate | B o botón «Bates» | Botón «Bates» | — |
 
 Entra en tu base con el monstruo para quedártelo. Con todos los huecos llenos, vende uno.
 
 Las mejoras son **placas en el suelo de tu base**: písalas para usarlas. Brillan cuando puedes, y hay que salir y volver a pisar para repetir.
 
 - **Red** (azul): abre la siguiente zona del mapa.
-- **Hueco** (verde): sitio para otro monstruo, hasta 12.
+- **Hueco** (verde): sitio para otro monstruo. Con los 12 de abajo completos, cada compra añade un trozo del piso 2 y luego del 3, hasta 28.
+- **Velocidad** (turquesa): 10 niveles; andando se pasa de 16 a 24, y también corres y cargas más rápido.
+- **Robar rápido** (roja): 8 niveles; robar baja de 2 s a 0,56 s de botón.
 - **Cerrojo** (naranja): impide robarte durante 60 s y tarda 120 s en recargar.
-- **Renacer** (morada): +50 % de ingresos para siempre. Pide confirmación, porque pierdes monedas, red, huecos comprados y todo monstruo sin ⭐.
+- **Renacer** (morada): +50 % de ingresos para siempre. Pide confirmación, porque pierdes monedas, red, huecos comprados y todo monstruo sin ⭐. Conservas bates y mejoras y, si ya tienes algún trozo de piso, también todos los huecos.
 
 El **favorito** ⭐ no se puede robar y se conserva al renacer. Empiezas con uno; ganas otro en los renaceres 3 y 6.
+
+Cargando un monstruo llevas los brazos en alto y te quedas sin bate hasta soltarlo.
+
+## Cajas y bates
+
+Delante de cada base hay tres cajas que se pagan con monedas del juego:
+
+| Caja | Precio | Común | Raro | Épico | Legendario | Mítico |
+|---|---|---|---|---|---|---|
+| Básica | 1.000 | 75 % | 22 % | 3 % | — | — |
+| Brillante | 10.000 | 25 % | 50 % | 21 % | 4 % | — |
+| Legendaria | 1.000.000 | — | — | 45 % | 45 % | 10 % |
+
+Hay 13 bates. Si sale uno repetido, vuelve el 25 % del precio. Todos pegan igual: la rareza cambia la estela, las chispas, la luz y la onda del golpe.
 
 ## Protección contra robos
 
@@ -46,7 +63,7 @@ Al abrir el archivo sin publicar, el juego funciona **sin guardar** y lo avisa a
 
 1. Publica el juego en Roblox desde Studio (puede quedarse privado).
 2. En la configuración del juego, apartado de seguridad, activa el acceso de Studio a los servicios de API.
-3. Limita el servidor a **2 jugadores**. Un tercero solo puede mirar.
+3. Limita el servidor a **6 jugadores**: hay 6 bases, y las que no tienen dueño son de práctica. Un séptimo solo puede mirar.
 
 Se guarda cada minuto, al salir, tras cada robo entre jugadores y al comprar, marcar favorito o renacer. Studio usa los mismos datos que el juego publicado: para empezar de cero, cambia `StoreName` en `Config`.
 
@@ -65,10 +82,10 @@ Todos los números están en `ReplicatedStorage > Shared > Config`. Lo primero q
 
 ## Qué no incluye todavía
 
-Ingresos sin conexión, trampas, Luna Roja, tienda y sonido. Es solo para 2 jugadores.
+Ingresos sin conexión, trampas, Luna Roja, tienda y sonido.
 
 ## Para programar
 
-- `src/shared/MonsterArt.luau`, `PropArt.luau` y `MapArt.luau`: el aspecto de monstruos, bases, bate y mapa, pieza a pieza. En `vistas/` hay imágenes orientativas; no son capturas de Roblox.
+- `src/shared/MonsterArt.luau`, `PropArt.luau`, `Bats.luau` y `MapArt.luau`: el aspecto de monstruos, bases, bates y mapa, pieza a pieza. `Bats.luau` tiene también los precios y probabilidades de las cajas. En `vistas/` hay imágenes orientativas; no son capturas de Roblox.
 - `src/`: el código. El `.rbxlx` se genera con `rojo build -o RobaUnMonstruo.rbxlx`; los cambios hechos en Studio no vuelven solos a `src/`.
 - `luau tests/furia.luau` y `luau tests/economia.luau`: comprueban la Furia y la economía.

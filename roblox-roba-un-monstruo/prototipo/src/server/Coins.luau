@@ -16,6 +16,10 @@ function Coins.publish(player)
 	player:SetAttribute("Net", data.Net)
 	player:SetAttribute("Slots", data.Slots)
 	player:SetAttribute("Rebirths", data.Rebirths)
+	player:SetAttribute("Speed", data.Speed)
+	player:SetAttribute("Steal", data.Steal)
+	player:SetAttribute("Bat", data.Bat)
+	player:SetAttribute("Bats", table.concat(data.Bats, ","))
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
 		stats.Monedas.Value = data.Coins
@@ -81,7 +85,7 @@ function Coins.buySlot(player)
 	Coins.publish(player)
 	Bases.refresh(Bases.of(player))
 	Data.saveSoon(player)
-	Remotes.Notice:FireClient(player, "¡Ya tienes " .. data.Slots .. " huecos!", "good")
+	Remotes.Notice:FireClient(player, (if data.Slots > Config.GroundSlots then "¡Nuevo trozo de piso! " else "") .. "Ya tienes " .. data.Slots .. " huecos", "good")
 end
 
 -- Lo que se gana al vender un monstruo.

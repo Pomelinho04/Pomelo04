@@ -1,8 +1,10 @@
 -- Construye el mapa del prototipo con piezas simples.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Bats = require(ReplicatedStorage.Shared.Bats)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapArt = require(ReplicatedStorage.Shared.MapArt)
+local Economy = require(ReplicatedStorage.Shared.Economy)
 local PropArt = require(ReplicatedStorage.Shared.PropArt)
 local Shapes = require(ReplicatedStorage.Shared.Shapes)
 
@@ -44,43 +46,44 @@ function World.build()
 	map.Name = "Mapa"
 	map.Parent = workspace
 
-	local grass = part("Suelo", Vector3.new(560, 4, 800), Vector3.new(0, -2, -10), Color3.fromRGB(95, 160, 85), map)
+	local grass = part("Suelo", Vector3.new(1100, 4, 1100), Vector3.new(0, -2, 0), Color3.fromRGB(95, 160, 85), map)
 	grass.Material = Enum.Material.Grass
 
 	local scenery = Instance.new("Model")
 	scenery.Name = "Paisaje"
-	for _, piece in MapArt.build(Config.Map.BaseX, Config.Map.Zones) do
+	for _, piece in MapArt.build(Config.Map.Bases, Config.Map.Zones, Config.Map.Radius) do
 		local object = Shapes.make(piece)
 		object.CFrame = Shapes.offset(piece)
 		object.Parent = scenery
 	end
 	scenery.Parent = map
 
-	-- Límite invisible con forma de óvalo, justo antes de las montañas
-	for i = 1, 32 do
-		local a, b = (i - 1) / 32 * math.pi * 2, i / 32 * math.pi * 2
-		local from = Vector3.new(math.cos(a) * 225, 0, math.sin(a) * 345 - 10)
-		local to = Vector3.new(math.cos(b) * 225, 0, math.sin(b) * 345 - 10)
+	-- Límite invisible en círculo, justo antes de las montañas
+	for i = 1, 40 do
+		local a, b = (i - 1) / 40 * math.pi * 2, i / 40 * math.pi * 2
+		local from = Vector3.new(math.cos(a), 0, math.sin(a)) * Config.Map.Radius
+		local to = Vector3.new(math.cos(b), 0, math.sin(b)) * Config.Map.Radius
 		local wall = part("Limite", Vector3.new(2, 80, (to - from).Magnitude + 2), (from + to) * 0.5, Color3.new(1, 1, 1), map)
 		wall.CFrame = CFrame.new((from + to) * 0.5 + Vector3.new(0, 40, 0))
 			* CFrame.Angles(0, math.atan2(to.X - from.X, to.Z - from.Z), 0)
 		wall.Transparency = 1
 	end
 
-	local layout = { bases = {}, spots = {} }
+	local layout = { bases = {}, spots = {}, crates = {} }
 	local half = Config.Map.BaseHalfSize
 
-	for index, x in Config.Map.BaseX do
+	for index, place in Config.Map.Bases do
+		local x, z = place[1], place[2]
+		local origin = CFrame.new(x, 0, z)
 		local color = Color3.fromHex(Config.Map.BaseColors[index])
-		local floor = part("Base" .. index, Vector3.new(half * 2, 0.4, half * 2), Vector3.new(x, 0.2, 0), color, map)
-
-		floor.Transparency = 1 -- encima van los tablones del decorado
+		local floor = part("Base" .. index, Vector3.new(half * 2, 0.4, half * 2), Vector3.new(x, 0.2, z), color, map)
+		floor.Transparency = 1 -- encima va el decorado
 		CollectionService:AddTag(floor, "Base")
 		local decor = Instance.new("Model")
 		decor.Name = "Decorado" .. index
 		for _, piece in PropArt.base(Config.Map.BaseColors[index], half) do
 			local object = Shapes.make(piece)
-			object.CFrame = CFrame.new(x, 0, 0) * Shapes.offset(piece)
+			object.CFrame = origin * Shapes.offset(piece)
 			object.Parent = decor
 		end
 		decor.Parent = map
@@ -89,56 +92,108 @@ function World.build()
 		local spawnPad = Instance.new("SpawnLocation")
 		spawnPad.Name = "Aparicion" .. index
 		spawnPad.Size = Vector3.new(6, 0.4, 6)
-		spawnPad.Position = Vector3.new(x, 0.3, half + 5.5)
+		spawnPad.Position = Vector3.new(x, 0.3, z + half + 5.5)
 		spawnPad.Anchored = true
 		spawnPad.Neutral = true
 		spawnPad.Duration = 0
 		spawnPad.Transparency = 1
 		spawnPad.Parent = map
 
+		local walls = {}
 		-- El cliente los muestra y los hace sólidos mientras el cerrojo está echado.
 		for _, side in { { 0, half, half * 2, 1 }, { 0, -half, half * 2, 1 }, { half, 0, 1, half * 2 }, { -half, 0, 1, half * 2 } } do
-			local wall = part("Muro", Vector3.new(side[3], 14, side[4]), Vector3.new(x + side[1], 7, side[2]), color, floor)
+			local wall = part("Muro", Vector3.new(side[3], 14, side[4]), Vector3.new(x + side[1], 7, z + side[2]), color, floor)
 			wall.Transparency = 1
 			wall.CanCollide = false
 			wall.CanQuery = false
 			wall.Material = Enum.Material.Neon
+			table.insert(walls, wall)
 		end
 
 		-- Placas que se pisan. El texto lo pone el cliente del dueño.
 		local plates = {}
-		for i, info in { { "Red", "#4FA8FF" }, { "Hueco", "#5BD66B" }, { "Cerrojo", "#FFB52E" }, { "Renacer", "#C77DFF" } } do
+		for i, info in Config.Map.Plates do
 			local size = Config.Map.PlateSize
-			local position = Vector3.new(x - 11.25 + (i - 1) * 7.5, 0.6, half - 4)
+			local position = Vector3.new(x - 12.25 + (i - 1) * 4.9, 0.6, z + half - 4)
 			local plate = part("Placa", Vector3.new(size, 0.36, size), position, Color3.fromHex(info[2]), floor)
 			plate:SetAttribute("Kind", info[1])
 			local text = sign(plate)
-			text.Parent.Size = UDim2.fromScale(6, 2.6)
+			text.Parent.Size = UDim2.fromScale(4.7, 2.1)
 			text.Parent.StudsOffsetWorldSpace = Vector3.new(0, 3, 0)
 			text.Parent.AlwaysOnTop = false
 			text.Parent.MaxDistance = 70
 			plates[info[1]] = plate
 		end
 
-		local slots, pads = {}, {}
-		for row = 0, 2 do
-			for column = 0, 3 do
-				local slot = Vector3.new(x - 10.5 + column * 7, 0.8, -11 + row * 6.4)
-				local pad = Shapes.make({ k = "cyl", s = { 4.8, 0.5, 4.8 }, p = { slot.X, 0.65, slot.Z }, c = "#EBEBEB", solid = true })
-				pad.Name = "Hueco"
-				pad.CFrame = Shapes.offset({ k = "cyl", p = { slot.X, 0.65, slot.Z } })
+		-- Los huecos de los pisos existen desde el principio, pero fuera del mapa hasta comprarlos.
+		local slots, pads, extras = {}, {}, {}
+		for number, info in PropArt.slots(half) do
+			local piece = { k = "cyl", s = { 4.8, 0.5, 4.8 }, p = { info.x, info.y + 0.25, info.z }, c = "#FFFFFF", solid = true }
+			local pad = Shapes.make(piece)
+			pad.Name = "Hueco"
+			pad.CFrame = origin * Shapes.offset(piece)
+			table.insert(pads, pad)
+			table.insert(slots, Vector3.new(x + info.x, info.y + 0.5 + Config.Map.MonsterSize / 2, z + info.z))
+			if info.tile then
+				local tile = Shapes.make(info.tile)
+				tile.Name = "Piso"
+				tile.CFrame = origin * Shapes.offset(info.tile)
+				extras[number] = { pad, tile }
+			else
 				pad.Parent = map
-				table.insert(pads, pad)
-				table.insert(slots, slot + Vector3.new(0, Config.Map.MonsterSize / 2 + 0.1, 0))
 			end
+		end
+		local ramps = {}
+		for floorNumber, pieces in PropArt.ramps(Config.Map.BaseColors[index], half) do
+			local ramp = Instance.new("Model")
+			ramp.Name = "Rampa" .. floorNumber
+			for _, piece in pieces do
+				local object = Shapes.make(piece)
+				object.CFrame = origin * Shapes.offset(piece)
+				object.Parent = ramp
+			end
+			ramps[floorNumber] = ramp
+		end
+
+		for number, crate in Bats.Crates do
+			local spot = origin * CFrame.new((number - 2) * 7, 0, half + 15)
+			local model = Instance.new("Model")
+			model.Name = crate.Name
+			for _, piece in PropArt.crate(crate.Color, crate.Trim) do
+				local object = Shapes.make(piece)
+				object.CFrame = spot * Shapes.offset(piece)
+				object.Parent = model
+			end
+			local anchor = part("Caja", Vector3.new(1, 1, 1), spot.Position + Vector3.new(0, 2, 0), color, model)
+			anchor.Transparency = 1
+			anchor.CanCollide = false
+			local text = sign(anchor)
+			text.Text = crate.Name .. "\n💰 " .. Economy.format(crate.Cost) .. "\n" .. Bats.odds(crate)
+			text.Parent.Size = UDim2.fromScale(6.6, 3)
+			text.Parent.StudsOffsetWorldSpace = Vector3.new(0, 3.4, 0)
+			text.Parent.AlwaysOnTop = false
+			text.Parent.MaxDistance = 60
+			local prompt = Instance.new("ProximityPrompt")
+			prompt.ObjectText = crate.Name
+			prompt.ActionText = "Abrir por " .. Economy.format(crate.Cost)
+			prompt.HoldDuration = 0.5
+			prompt.MaxActivationDistance = 8
+			prompt.RequiresLineOfSight = false
+			prompt.Parent = anchor
+			model.Parent = map
+			table.insert(layout.crates, { prompt = prompt, index = number })
 		end
 
 		table.insert(layout.bases, {
 			index = index,
-			center = Vector3.new(x, 0, 0),
+			center = Vector3.new(x, 0, z),
 			label = label,
 			floor = floor,
 			pads = pads,
+			extras = extras,
+			ramps = ramps,
+			walls = walls,
+			folder = map,
 			plates = plates,
 			lockedUntil = 0,
 			favoriteReadyAt = 0,

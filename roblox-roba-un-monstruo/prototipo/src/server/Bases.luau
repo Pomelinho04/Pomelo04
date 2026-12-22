@@ -71,6 +71,21 @@ function Bases.refresh(base)
 	for slot, pad in base.pads do
 		pad.Color = if slot <= count then Color3.fromRGB(255, 255, 255) else Color3.fromRGB(175, 180, 190)
 	end
+	for slot, parts in base.extras do
+		for _, part in parts do
+			part.Parent = if slot <= count then base.folder else nil
+		end
+	end
+	local perFloor = (#base.pads - Config.GroundSlots) / 2
+	for floor, ramp in base.ramps do
+		ramp.Parent = if count > Config.GroundSlots + (floor - 2) * perFloor then base.folder else nil
+	end
+	-- Con pisos, los muros del cerrojo tienen que ser más altos.
+	local height = if count > Config.GroundSlots then 36 else 14
+	for _, wall in base.walls do
+		wall.Size = Vector3.new(wall.Size.X, height, wall.Size.Z)
+		wall.Position = Vector3.new(wall.Position.X, height / 2, wall.Position.Z)
+	end
 	local data = base.owner and Data.get(base.owner)
 	for slot, monster in base.monsters do
 		monster.part:SetAttribute("Favorite", data ~= nil and table.find(data.Favorites, slot) ~= nil)

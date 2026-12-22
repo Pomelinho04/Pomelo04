@@ -3,6 +3,8 @@ local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Bats = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Bats"))
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local Swing = {}
@@ -82,6 +84,45 @@ local function add(tool)
 		playing[tool] = nil
 		known[tool] = nil
 	end)
+end
+
+-- Efecto de un golpe acertado, según la rareza del bate.
+function Swing.hit(position, id)
+	local item = Bats.Items[id]
+	local rarity = Bats.Rarities[item.Rarity]
+	local colors = ColorSequence.new(Color3.fromHex(item.Color), Color3.fromHex(item.Color2))
+	local function ghost(shape, size)
+		local part = Instance.new("Part")
+		part.Shape = shape
+		part.Size = size
+		part.Color = Color3.fromHex(item.Color)
+		part.Material = Enum.Material.Neon
+		part.Anchored = true
+		part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+		part.CastShadow = false
+		part.CFrame = CFrame.new(position)
+		part.Parent = workspace
+		Debris:AddItem(part, 1.5)
+		return part
+	end
+	local center = ghost(Enum.PartType.Ball, Vector3.new(1, 1, 1))
+	center.Transparency = 1
+	local burst = Instance.new("ParticleEmitter")
+	burst.Enabled = false
+	burst.Color = colors
+	burst.LightEmission = 0.8
+	burst.Lifetime = NumberRange.new(0.4, 0.9)
+	burst.Speed = NumberRange.new(8, 18)
+	burst.SpreadAngle = Vector2.new(180, 180)
+	burst.Size = NumberSequence.new(0.7, 0)
+	burst.Parent = center
+	burst:Emit(rarity.Burst)
+	if rarity.Wave > 0 then
+		local wave = ghost(Enum.PartType.Cylinder, Vector3.new(0.3, 2, 2))
+		wave.CFrame = CFrame.new(position - Vector3.new(0, 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		wave.Transparency = 0.3
+		TweenService:Create(wave, TweenInfo.new(0.5), { Size = Vector3.new(0.3, rarity.Wave, rarity.Wave), Transparency = 1 }):Play()
+	end
 end
 
 function Swing.start()

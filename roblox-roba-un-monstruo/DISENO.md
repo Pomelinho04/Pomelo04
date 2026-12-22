@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Género | Simulador de colección con robo entre jugadores |
-| Servidor | 8 jugadores, 8 bases |
+| Servidor | 2 a 6 jugadores, 6 bases (las libres son de práctica) |
 | Plataforma principal | Móvil (todo se juega con el pulgar y un botón) |
 | Sesión prevista | 15-40 minutos |
 | Lo que lo hace distinto | **La Furia:** el monstruo que llevas lucha por escapar |
@@ -47,11 +47,11 @@ Los fallos permitidos salen de `prototipo/tests/furia.luau`: 16 s, reacción de 
 
 ## 3. Robo y defensa
 
-**Robar:** entra en una base abierta, mantén pulsado 2 s sobre un monstruo y llévatelo. El dueño recibe una alarma y ve al ladrón con una línea roja. El robo cuenta al cruzar tu puerta.
+**Robar:** entra en una base abierta, mantén pulsado 2 s (menos con mejoras) sobre un monstruo y llévatelo. El dueño recibe una alarma y ve al ladrón con una línea roja. El robo cuenta al cruzar tu puerta.
 
 **Defender:**
 - **Cerrojo:** cierra la base 60 s; luego tarda 120 s en recargar. No detiene a quien ya se lleva un monstruo.
-- **Bate:** gratis para todos. Empuja y suma 30 de Furia. Tras acertar, recarga de 3 s; fallar no la gasta.
+- **Bate:** gratis para todos, pero no se puede usar mientras cargas. Empuja y suma 30 de Furia. Tras acertar, recarga de 3 s; fallar no la gasta.
 - **Trampas:** hasta 2 en tu base; frenan al ladrón 2 s.
 
 **Para que perder no eche a la gente:**
@@ -81,13 +81,11 @@ Vender uno da 30 s de sus ingresos. La **Monstruopedia** guarda los descubiertos
 
 ## 5. Mapa
 
-Cada red abre una zona, y las zonas están repartidas por el mapa, cada vez más lejos: Pradera entre las bases, Pantano al norte, dos Cuevas (una por lado), Volcán al sur y Abismo al fondo. Los caminos hasta ellas quedan sin obstáculos. Rodea todo una cordillera.
+Seis bases en círculo, a 190 studs de sus vecinas. Cada red abre una zona. Pradera, Pantano, Cuevas y Volcán tienen tres copias, y toda base queda a la misma distancia de la suya. El Abismo es único y está en el centro: ahí coincide todo el servidor. Los caminos quedan sin obstáculos; el resto del decorado choca. Rodea todo una cordillera.
 
-El prototipo tiene 2 bases. Con 8 habrá que recolocar zonas y bases.
+**Correr:** con Shift, un 50 % más rápido. Cargando un monstruo no se puede.
 
-**Correr:** con Shift se pasa de 16 a 24 studs/s. Cargando un monstruo no se puede.
-
-**Bases:** plataforma lisa con el color del jugador. Red, huecos, cerrojo y renacer son placas del suelo que se pisan.
+**Bases:** plataforma lisa con el color del jugador. Red, huecos, velocidad, robo rápido, cerrojo y renacer son placas del suelo que se pisan.
 
 | Zona | Red | Precio | Común | Poco común | Raro | Épico | Legendario | Mítico | Secreto |
 |---|---|---|---|---|---|---|---|---|---|
@@ -103,10 +101,16 @@ Un viaje completo debería durar entre 40 s (Pradera) y 90 s (Abismo).
 
 ## 6. Economía y renacer
 
-Empiezas con 6 huecos y puedes llegar a 12. Precios del 7.º al 12.º: 100, 600, 4.000, 25.000, 100.000 y 300.000.
+Empiezas con 6 huecos y puedes llegar a 28. Precios del 7.º al 12.º: 100, 600, 4.000, 25.000, 100.000 y 300.000.
+
+**Pisos:** del 13.º al 20.º se construye el piso 2 trozo a trozo (de 400.000 a 2 M) y del 21.º al 28.º, el piso 3 (de 3 M a 16 M). Desde el primer trozo, renacer ya no quita huecos.
+
+**Mejoras:** velocidad (10 niveles desde 250) y robo rápido (8 niveles desde 500). Cada nivel cuesta el triple. No se pierden al renacer.
+
+**Cajas de bates:** 1.000, 10.000 y 1.000.000 de monedas, con las probabilidades a la vista. Solo cambian aspecto y efectos, nunca la fuerza.
 
 **Renacer** cuesta 1.000.000 y **se duplica** cada vez.
-- Pierdes: monedas, red, huecos comprados y monstruos no favoritos.
+- Pierdes: monedas, red, huecos comprados (salvo que ya tengas pisos) y monstruos no favoritos.
 - Conservas: favorito, Monstruopedia y adornos.
 - Ganas: +50 % de ingresos base por renacer (×1,5, ×2, ×2,5...).
 - En los renaceres 3 y 6 ganas otro hueco de favorito.
@@ -117,15 +121,15 @@ Un bot jugó 40 partidas sobre el código real: 70 % de viajes sin fallos en la 
 
 | Red 2 | Red 3 | Red 4 | Red 5 | 12 huecos | Primer renacer |
 |---|---|---|---|---|---|
-| min 2 | min 4 | min 9 | min 19 | min 24 | min 31 |
+| min 2 | min 6 | min 10 | min 22 | min 27 | min 33 |
 
 | Renacer | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|---|---|
-| Minutos desde el anterior | 31 | 18 | 20 | 29* | 35* | 51* | 86* |
+| Minutos desde el anterior | 33 | 16 | 20 | 23 | 35* | 51* | 86* |
 
-\* Medidos con el mapa anterior.
+\* Medidos con un mapa anterior.
 
-El segundo es más rápido porque conservas el favorito: premia haber renacido. El resultado varía mucho con la suerte (el primero fue de 19 a 57 minutos).
+El segundo es más rápido porque conservas el favorito: premia haber renacido. El resultado varía mucho con la suerte (el primero fue de 24 a 40 minutos).
 
 Las redes subieron de precio porque, con los originales (150, 1.500, 12.000 y 90.000), se llegaba a la red 5 en unos 9 minutos.
 
@@ -158,7 +162,7 @@ Si algún día se añade azar pagado (directamente o con monedas compradas), hab
 
 ## 9. Interfaz
 
-- **Siempre visible:** monedas e ingresos/s. Las mejoras no están en pantalla, sino en las placas de la base.
+- **Siempre visible:** monedas, ingresos/s y botón de bates. Las mejoras no están en pantalla, sino en las placas de la base.
 - **Al cargar:** solo la barra de Furia, la flecha y el camino a casa.
 - **Menús (izquierda):** Tienda, Monstruopedia, Misiones.
 - La Furia usa color, icono y vibración, para que no dependa solo del color.

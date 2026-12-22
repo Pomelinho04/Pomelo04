@@ -15,7 +15,7 @@ local Config = {
 	},
 
 	WalkSpeed = 16,
-	SprintSpeed = 24, -- con Shift; cargando no se corre
+	SprintFactor = 1.5, -- con Shift; cargando no se corre
 	CarrySpeedFactor = 0.8,
 	PickupDistance = 14,
 	HoldWild = 1,
@@ -24,7 +24,17 @@ local Config = {
 	WildRespawn = 8,
 	BotRefill = 30,
 	StartSlots = 6,
-	SlotCosts = { 100, 600, 4000, 25000, 100000, 300000 }, -- huecos 7 a 12
+	GroundSlots = 12, -- a partir de aquí se construyen los pisos, que no se pierden al renacer
+	SlotCosts = {
+		100, 600, 4000, 25000, 100000, 300000, -- huecos 7 a 12
+		400000, 500000, 650000, 800000, 1e6, 1.3e6, 1.6e6, 2e6, -- piso 2, trozo a trozo
+		3e6, 4e6, 5e6, 6.5e6, 8e6, 1e7, 1.3e7, 1.6e7, -- piso 3
+	},
+	-- Mejoras por niveles. No se pierden al renacer. Coste del nivel n: BaseCost × Growth^(n-1)
+	Upgrades = {
+		Speed = { Max = 10, BaseCost = 250, Growth = 3, Step = 0.8 }, -- studs/s andando
+		Steal = { Max = 8, BaseCost = 500, Growth = 3, Step = 0.18 }, -- segundos menos al robar
+	},
 	Rebirth = {
 		BaseCost = 1000000,
 		CostGrowth = 2,
@@ -55,19 +65,26 @@ local Config = {
 	} :: { [string]: { Label: string, Monster: string, Income: number, Fury: number, Color: string } },
 
 	Map = {
-		-- 214 entre centros: unos 199 studs de hueco a puerta, 16 s cargando.
-		BaseX = { -107, 107 },
-		BaseColors = { "#5096FF", "#FF8250" },
-		BaseHalfSize = 15,
-		-- Una zona por red. Las Cuevas son dobles: cada base tiene una cerca.
-		Zones = {
-			{ Centers = { { 0, 0 } }, Radius = 36, Nests = 4 },
-			{ Centers = { { 0, -135 } }, Radius = 42, Nests = 4 },
-			{ Centers = { { -150, -185 }, { 150, -185 } }, Radius = 34, Nests = 3 },
-			{ Centers = { { 0, 185 } }, Radius = 44, Nests = 4 },
-			{ Centers = { { 0, -275 } }, Radius = 46, Nests = 4 },
+		-- Seis bases en círculo, a 190 studs de sus vecinas y del centro.
+		Bases = {
+			{ 190, 0 }, { 95, 164.5 }, { -95, 164.5 }, { -190, 0 }, { -95, -164.5 }, { 95, -164.5 },
 		},
-		PlateSize = 6,
+		BaseColors = { "#5096FF", "#FF8250", "#5BD66B", "#FF5C8A", "#FFC93C", "#A875FF" },
+		Radius = 425,
+		BaseHalfSize = 15,
+		-- Una zona por red. Cada base tiene una copia cerca y a la misma distancia que las demás.
+		Zones = {
+			{ Centers = { { 143, 82.5 }, { -143, 82.5 }, { 0, -165 } }, Radius = 32, Nests = 4 },
+			{ Centers = { { 0, 245 }, { -212, -122.5 }, { 212, -122.5 } }, Radius = 40, Nests = 4 },
+			{ Centers = { { 251, 145 }, { -251, 145 }, { 0, -290 } }, Radius = 32, Nests = 3 },
+			{ Centers = { { 0, 345 }, { -299, -172.5 }, { 299, -172.5 } }, Radius = 38, Nests = 4 },
+			{ Centers = { { 0, 0 } }, Radius = 50, Nests = 7 },
+		},
+		PlateSize = 4.3,
+		Plates = {
+			{ "Red", "#4FA8FF" }, { "Hueco", "#5BD66B" }, { "Velocidad", "#3DDBD9" },
+			{ "Robo", "#FF6B6B" }, { "Cerrojo", "#FFB52E" }, { "Renacer", "#C77DFF" },
+		},
 		MonsterSize = 3,
 	},
 	-- Lo que guarda la base sin dueño, para practicar robos a solas.

@@ -11,6 +11,7 @@ local Looks = {}
 local looks = {} -- [cubo] = aspecto
 
 local FAR = 150 -- más lejos no se anima
+local HIDE = 300 -- más lejos ni se dibuja, para que vaya fluido en móvil
 local LOOK_AT = 40 -- te miran si estás cerca
 local RED = Color3.fromRGB(230, 45, 40)
 local SPARKLES = { Legendario = true, Mitico = true, Secreto = true }
@@ -105,7 +106,18 @@ function Looks.step(now, dt)
 	for root, look in looks do
 		local state = root:GetAttribute("State")
 		local position = root.Position
-		if look.drawn and state == "Home" and position == look.last and (position - eye).Magnitude > FAR then
+		local distance = (position - eye).Magnitude
+		if distance > HIDE and not root:GetAttribute("RevengeFor") then
+			if look.model.Parent then
+				look.model.Parent = nil
+				look.drawn = false
+			end
+			look.last = position
+			continue
+		elseif not look.model.Parent then
+			look.model.Parent = folder
+		end
+		if look.drawn and state == "Home" and position == look.last and distance > FAR then
 			continue
 		end
 
