@@ -15,7 +15,7 @@ Necesitas un ordenador con Roblox Studio.
 | Acción | Ordenador | Móvil | Mando |
 |---|---|---|---|
 | Capturar, robar o vender | Mantener E | Mantener el botón | Mantener X |
-| Responder a la flecha | Q izquierda, E derecha | Botones grandes | L1 / R1 |
+| Calmar al monstruo | Pulsar la letra que salga: W, A, S o D | Tocar la letra | Cruceta: arriba W, izquierda A, abajo S, derecha D |
 | Marcar favorito | Mantener F | Mantener el botón | Mantener Y |
 | Correr, también cargando | Mantener Shift | Botón «Correr» | L3 |
 | Bate | 1 y clic | Tocar el bate y la pantalla | Equipar y R2 |
@@ -27,12 +27,14 @@ Las mejoras son **placas en el suelo de tu base**: písalas para usarlas. Brilla
 
 - **Red** (azul): abre la siguiente zona del mapa.
 - **Hueco** (verde): sitio para otro monstruo. Con los 12 de abajo completos, cada compra añade un trozo del piso 2 y luego del 3, hasta 28.
-- **Velocidad** (turquesa): 10 niveles; andando se pasa de 16 a 24, y también corres y cargas más rápido.
-- **Robar rápido** (roja): 8 niveles; robar baja de 2 s a 0,56 s de botón.
-- **Cerrojo** (naranja): impide robarte durante 60 s y tarda 120 s en recargar.
-- **Renacer** (morada): +50 % de ingresos para siempre. Pide confirmación, porque pierdes monedas, red, huecos comprados y todo monstruo sin ⭐. Ganas un premio único y conservas bates, auras y mejoras y, si ya tienes algún trozo de piso, también todos los huecos.
+- **Velocidad** (turquesa): 10 niveles. Cada compra suma 1 a tu velocidad, de 16 a 26. También corres y cargas más rápido.
+- **Robar en** (roja): 8 niveles. Cada compra quita 0,2 s al robar, de 2 s a 0,4 s.
+- **Cerrojo** (naranja): cierra la base 60 s y tarda 120 s en recargar. **Quien esté dentro y no sea el dueño muere**; si llevaba un monstruo, este vuelve a su sitio.
+- **Renacer** (morada): +50 % de ingresos para siempre y un premio único. Pide confirmación, porque empiezas de cero: solo conservas el pase, los bates y las auras. Cada renacer cuesta un 50 % más que el anterior.
 
-El **favorito** ⭐ no se puede robar y se conserva al renacer. Empiezas con uno; ganas otro en los renaceres 3 y 6.
+El **favorito** ⭐ no se puede robar, pero sí se pierde al renacer. Empiezas con uno; ganas otro en los renaceres 3 y 6.
+
+Al cargar, una letra equivocada no cuenta como fallo, porque con esas teclas también andas; dejar pasar el segundo, sí. Si ya tienes pulsada la letra que sale, suéltala y vuelve a pulsarla.
 
 Cargando un monstruo llevas los brazos en alto y te quedas sin bate hasta soltarlo.
 

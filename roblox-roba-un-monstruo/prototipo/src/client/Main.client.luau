@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Economy = require(ReplicatedStorage.Shared:WaitForChild("Economy"))
+local Fury = require(ReplicatedStorage.Shared:WaitForChild("Fury"))
 local Prizes = require(ReplicatedStorage.Shared:WaitForChild("Prizes"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Hands = require(script.Parent:WaitForChild("Hands"))
@@ -48,7 +49,7 @@ local message = make("TextLabel", {
 local furyFrame = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 56),
-	Size = UDim2.new(0.5, 0, 0, 26),
+	Size = UDim2.new(0.4, 0, 0, 26),
 	BackgroundColor3 = DARK,
 	Visible = false,
 }, gui)
@@ -65,36 +66,21 @@ local furyText = make("TextLabel", {
 	Text = "Furia",
 }, furyFrame)
 
-local arrow = make("TextLabel", {
+-- Letra que hay que pulsar para calmar al monstruo. En móvil se toca.
+local calm = make("TextButton", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.35),
-	Size = UDim2.fromOffset(150, 150),
-	BackgroundTransparency = 1,
+	Size = UDim2.fromOffset(116, 116),
+	BackgroundColor3 = WHITE,
+	AutoButtonColor = false,
 	Font = Enum.Font.GothamBlack,
-	TextScaled = true,
-	TextColor3 = Color3.fromRGB(255, 225, 60),
-	TextStrokeTransparency = 0,
+	TextSize = 74,
+	TextColor3 = DARK,
 	Text = "",
 	Visible = false,
 }, gui)
-
-local buttons = {}
-for _, side in { -1, 1 } do
-	local button = make("TextButton", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, side * 90, 0.62, 0),
-		Size = UDim2.fromOffset(130, 90),
-		BackgroundColor3 = DARK,
-		BackgroundTransparency = 0.2,
-		Font = Enum.Font.GothamBlack,
-		TextScaled = true,
-		TextColor3 = WHITE,
-		Text = if side == -1 then "⬅ Q" else "E ➡",
-		Visible = false,
-	}, gui)
-	round(button, 16)
-	buttons[side] = button
-end
+round(calm, 22)
+Ui.stroke(calm, Ui.GOLD, 6)
+local calmTime = Ui.bar({ Position = UDim2.new(0, 0, 1, 14), Size = UDim2.new(1, 0, 0, 12) }, Ui.GOLD, calm)
 
 local shieldText = make("TextLabel", {
 	AnchorPoint = Vector2.new(1, 0),
@@ -172,52 +158,52 @@ local function show(text, color)
 	end)
 end
 
----------------------------------------------------------------- Furia: tirones
+---------------------------------------------------------------- Furia: letras
 
 local carried: BasePart? = nil
-local current: { id: number, side: number }? = nil
+local current: { id: number, key: number, start: number }? = nil
 
 local function clearPrompt()
 	current = nil
-	arrow.Visible = false
-	for _, button in buttons do
-		button.BackgroundColor3 = DARK
-	end
+	calm.Visible = false
 end
 
-local function answer(side)
+local function answer(key)
 	local prompt = current
-	if carried and prompt then
-		Remotes.FuryAnswer:FireServer(prompt.id, side)
+	-- Las otras letras no cuentan como fallo: también sirven para andar.
+	if carried and prompt and prompt.key == key then
+		Remotes.FuryAnswer:FireServer(prompt.id, key)
 		clearPrompt()
 	end
 end
 
-for side, button in buttons do
-	-- InputBegan responde al tocar, sin esperar a soltar.
-	button.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-			answer(side)
-		end
-	end)
-end
+-- InputBegan responde al tocar, sin esperar a soltar.
+calm.InputBegan:Connect(function(input)
+	if current and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
+		answer(current.key)
+	end
+end)
 
+-- En mando, la cruceta: arriba W, izquierda A, abajo S, derecha D.
+local PAD = { "DPadUp", "DPadLeft", "DPadDown", "DPadRight" }
 UserInputService.InputBegan:Connect(function(input)
 	if UserInputService:GetFocusedTextBox() then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonL1 then
-		answer(-1)
-	elseif input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR1 then
-		answer(1)
+	for key, letter in Fury.KEYS do
+		if input.KeyCode == Enum.KeyCode[letter] or input.KeyCode == Enum.KeyCode[PAD[key]] then
+			answer(key)
+		end
 	end
 end)
 
-Remotes.FuryPrompt.OnClientEvent:Connect(function(id, side)
-	current = { id = id, side = side }
-	arrow.Text = if side == -1 then "⬅" else "➡"
-	arrow.Visible = true
-	buttons[side].BackgroundColor3 = Color3.fromRGB(220, 170, 30)
+Remotes.FuryPrompt.OnClientEvent:Connect(function(id, key)
+	current = { id = id, key = key, start = os.clock() }
+	calm.Text = Fury.KEYS[key]
+	-- Sale cerca del centro, cada vez en un sitio
+	calm.Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.2, 0.42 + (math.random() - 0.5) * 0.12)
+	calmTime(1)
+	calm.Visible = true
 	task.delay(Config.Fury.PromptWindow, function()
 		if current and current.id == id then
 			clearPrompt()
@@ -239,13 +225,10 @@ Remotes.CarryChanged.OnClientEvent:Connect(function(part)
 	carried = part
 	clearPrompt()
 	furyFrame.Visible = part ~= nil
-	for _, button in buttons do
-		button.Visible = part ~= nil
-	end
-	-- E también activa los botones del mundo: se apagan mientras cargas.
+	-- Cargando no se usan los botones del mundo.
 	ProximityPromptService.Enabled = part == nil
 	if part then
-		show("¡Llévalo a tu base! Pulsa hacia la flecha", WHITE)
+		show("¡Llévalo a tu base! Pulsa la letra que salga para calmarlo", WHITE)
 	end
 end)
 
@@ -358,6 +341,7 @@ local function refresh(part)
 		else
 			prompt.ActionText = "Robar"
 		end
+		prompt.ActionText ..= " (" .. Economy.upgradeText("Steal", Config, player:GetAttribute("Steal") or 0) .. ")"
 		prompt.HoldDuration = Config.HoldSteal - (player:GetAttribute("Steal") or 0) * Config.Upgrades.Steal.Step
 	end
 end
@@ -452,9 +436,7 @@ Remotes.RebirthOffer.OnClientEvent:Connect(function(open)
 		local gift = if prize then Ui.item(if prize.Bat then "Bat" else "Aura", prize.Bat or prize.Aura).Name else "Caja legendaria gratis"
 		confirmText.Text = "🎁 " .. gift .. "\nIngresos "
 			.. Economy.times(Config.Rebirth, rebirths + 1)
-			.. " para siempre.\nPierdes monedas, red"
-			.. (if (player:GetAttribute("Slots") or 0) > Config.GroundSlots then "" else ", huecos comprados")
-			.. " y todos los monstruos sin ⭐. Conservas bates, auras y mejoras."
+			.. " para siempre.\nPierdes TODO: monstruos (también ⭐), monedas, red, huecos, pisos y mejoras.\nConservas el pase, los bates y las auras."
 	end
 	confirm.Visible = open
 end)
@@ -472,7 +454,7 @@ local PLATE_COLORS = {}
 for _, info in Config.Map.Plates do
 	PLATE_COLORS[info[1]] = info[2]
 end
-local UPGRADE_PLATES = { Velocidad = { "Speed", "👟 Velocidad " }, Robo = { "Steal", "🖐 Robar rápido " } }
+local UPGRADE_PLATES = { Velocidad = { "Speed", "👟 Velocidad" }, Robo = { "Steal", "🖐 Robar en" } }
 
 -- Devuelve el texto de la placa y si se puede usar ahora.
 local function plateInfo(kind, now, lockedUntil)
@@ -494,10 +476,10 @@ local function plateInfo(kind, now, lockedUntil)
 		local name, label = UPGRADE_PLATES[kind][1], UPGRADE_PLATES[kind][2]
 		local rule, level = Config.Upgrades[name], player:GetAttribute(name) or 0
 		if level >= rule.Max then
-			return label .. "\nal máximo", false
+			return label .. " " .. Economy.upgradeText(name, Config, level) .. "\n(máximo)", false
 		end
 		local cost = Economy.upgradeCost(rule, level)
-		return label .. level + 1 .. "\n💰 " .. Economy.format(cost), coins >= cost
+		return label .. "\n" .. Economy.upgradeText(name, Config, level) .. " → " .. Economy.upgradeText(name, Config, level + 1) .. "\n💰 " .. Economy.format(cost), coins >= cost
 	elseif kind == "Renacer" then
 		local cost = Economy.rebirthCost(Config.Rebirth, player:GetAttribute("Rebirths") or 0)
 		return "Renacer\n💰 " .. Economy.format(cost), coins >= cost
@@ -532,23 +514,16 @@ local lastShields = ""
 local function refreshBases()
 	local shields = ""
 	local now = workspace:GetServerTimeNow()
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	for _, floor in CollectionService:GetTagged("Base") do
 		local lockedUntil = floor:GetAttribute("LockedUntil") or 0
 		local locked = now < lockedUntil
 		local mine = floor:GetAttribute("OwnerId") == player.UserId
 
-		-- Los muros solo frenan a los demás. A quien ya está dentro le dejan salir.
-		local inside = false
-		if root then
-			local offset = root.Position - floor.Position
-			local reach = Config.Map.BaseHalfSize + 2
-			inside = math.abs(offset.X) < reach and math.abs(offset.Z) < reach
-		end
+		-- Los muros solo frenan a los demás. Quien se queda dentro muere (lo decide el servidor).
 		for _, wall in floor:GetChildren() do
 			if wall.Name == "Muro" then
 				wall.Transparency = if locked then 0.6 else 1
-				wall.CanCollide = locked and not mine and not inside
+				wall.CanCollide = locked and not mine
 			end
 		end
 
@@ -592,6 +567,9 @@ RunService.RenderStepped:Connect(function(dt)
 	Looks.step(os.clock(), dt)
 	Swing.step()
 	Hud.step(dt)
+	if current then
+		calmTime(1 - (os.clock() - current.start) / Config.Fury.PromptWindow)
+	end
 	Skins.step(os.clock())
 	Sprint.step(carried ~= nil, dt)
 	local rageAt, max = Config.Fury.RageAt, Config.Fury.Max

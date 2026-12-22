@@ -80,7 +80,7 @@ assert(clean({ PassXp = 50, PassFree = 99, Auras = { "Fuego", "Fuego", "x" }, Au
 assert(Config.HoldSteal - Config.Upgrades.Steal.Max * Config.Upgrades.Steal.Step > 0.3)
 
 local R = Config.Rebirth
-assert(Economy.rebirthCost(R, 0) == R.BaseCost and Economy.rebirthCost(R, 3) == R.BaseCost * 8)
+assert(Economy.rebirthCost(R, 0) == R.BaseCost and Economy.rebirthCost(R, 1) == 1500000 and Economy.rebirthCost(R, 9) % 1 == 0)
 assert(Economy.multiplier(R, 2) == 2 and Economy.times(R, 1) == "×1,5" and Economy.times(R, 2) == "×2")
 assert(Economy.favoriteLimit(R, 2) == 1 and Economy.favoriteLimit(R, 3) == 2 and Economy.favoriteLimit(R, 9) == 3)
 

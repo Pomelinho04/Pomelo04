@@ -25,7 +25,7 @@
 
 Mientras cargas un monstruo, una barra sobre su cabeza sube de 0 a 100.
 
-- Cada 2,5 s el monstruo tira hacia un lado y sale una flecha grande. Tienes 1 s para deslizar o pulsar hacia el lado contrario.
+- Cada 2,5 s sale una letra (W, A, S o D) cerca del centro. Tienes 1 s para pulsarla, o tocarla en móvil. Otra letra no cuenta como fallo; no llegar a tiempo, sí.
 - **Acierto:** −20 de Furia. **Fallo:** +10.
 - **Golpe de otro jugador:** +30.
 - **A 100 se escapa.** Si era salvaje, vuelve al bosque. Si era robado, vuelve corriendo a la base de su dueño.
@@ -50,7 +50,7 @@ Los fallos permitidos salen de `prototipo/tests/furia.luau`: 16 s, reacción de 
 **Robar:** entra en una base abierta, mantén pulsado 2 s (menos con mejoras) sobre un monstruo y llévatelo. El dueño recibe una alarma y ve al ladrón con una línea roja. El robo cuenta al cruzar tu puerta.
 
 **Defender:**
-- **Cerrojo:** cierra la base 60 s; luego tarda 120 s en recargar. No detiene a quien ya se lleva un monstruo.
+- **Cerrojo:** cierra la base 60 s; luego tarda 120 s en recargar. Mata a cualquiera que esté dentro y no sea el dueño.
 - **Bate:** gratis para todos, pero no se puede usar mientras cargas. Empuja y suma 30 de Furia. Tras acertar, recarga de 3 s; fallar no la gasta.
 - **Trampas:** hasta 2 en tu base; frenan al ladrón 2 s.
 
@@ -103,36 +103,34 @@ Un viaje completo debería durar entre 40 s (Pradera) y 90 s (Abismo).
 
 Empiezas con 6 huecos y puedes llegar a 28. Precios del 7.º al 12.º: 100, 600, 4.000, 25.000, 100.000 y 300.000.
 
-**Pisos:** del 13.º al 20.º se construye el piso 2 trozo a trozo (de 400.000 a 2 M) y del 21.º al 28.º, el piso 3 (de 3 M a 16 M). Desde el primer trozo, renacer ya no quita huecos.
+**Pisos:** del 13.º al 20.º se construye el piso 2 trozo a trozo (de 400.000 a 2 M) y del 21.º al 28.º, el piso 3 (de 3 M a 16 M).
 
-**Mejoras:** velocidad (10 niveles desde 250) y robo rápido (8 niveles desde 500). Cada nivel cuesta el triple. No se pierden al renacer.
+**Mejoras:** velocidad (10 niveles desde 250) y robo rápido (8 niveles desde 500). Cada nivel cuesta el triple, suma 1 de velocidad o quita 0,2 s al robo. Se pierden al renacer.
 
 **Cajas de bates:** 1.000, 10.000 y 1.000.000 de monedas, con las probabilidades a la vista. Solo cambian aspecto y efectos, nunca la fuerza.
 
 **Pase de batalla:** 8 niveles, gratis y premium (80 Robux). El premium solo da bates y auras fijos: ni monedas, ni cajas, ni ventajas.
 
-**Renacer** cuesta 1.000.000 y **se duplica** cada vez.
-- Pierdes: monedas, red, huecos comprados (salvo que ya tengas pisos) y monstruos no favoritos.
-- Conservas: favorito, Monstruopedia y adornos.
+**Renacer** cuesta 1.000.000 y **un 50 % más** cada vez.
+- Pierdes todo lo demás: monstruos (también favoritos), monedas, red, huecos, pisos y mejoras.
+- Conservas: el pase, los bates y las auras.
 - Ganas: +50 % de ingresos base por renacer (×1,5, ×2, ×2,5...).
 - Cada renacer da un premio único: un bate o un aura hasta el 10, y después una caja legendaria.
 - En los renaceres 3 y 6 ganas otro hueco de favorito.
 
 ### Ritmo medido en el prototipo
 
-Un bot jugó 40 partidas sobre el código real: 70 % de viajes sin fallos en la Furia, siempre el mejor monstruo a la vista y el más valioso como favorito. Medianas:
+Un bot jugó 40 partidas sobre el código real: 70 % de viajes sin fallos en la Furia, siempre el mejor monstruo a la vista y el más valioso como favorito. Medianas de las últimas 16:
 
 | Red 2 | Red 3 | Red 4 | Red 5 | 12 huecos | Primer renacer |
 |---|---|---|---|---|---|
-| min 1 | min 5 | min 9 | min 20 | min 25 | min 33 |
+| min 1 | min 5 | min 9 | min 18 | min 25 | min 29 |
 
-| Renacer | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
-|---|---|---|---|---|---|---|---|
-| Minutos desde el anterior | 33 | 16 | 20 | 23* | 35* | 51* | 86* |
+| Renacer | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Minutos desde el anterior | 29 | 47 | 51 | 53 |
 
-\* Medidos con un mapa anterior.
-
-El segundo es más rápido porque conservas el favorito: premia haber renacido. El resultado varía mucho con la suerte (el primero fue de 26 a 44 minutos).
+Cada vuelta empieza de cero, con ingresos más altos y un precio mayor. El resultado varía mucho con la suerte (el primero fue de 19 a 40 minutos).
 
 Las redes subieron de precio porque, con los originales (150, 1.500, 12.000 y 90.000), se llegaba a la red 5 en unos 9 minutos.
 
@@ -166,7 +164,7 @@ Si algún día se añade azar pagado (directamente o con monedas compradas), hab
 ## 9. Interfaz
 
 - **Siempre visible:** monedas, ingresos/s, próximo objetivo y botones de skins y pase. Las mejoras no están en pantalla, sino en las placas de la base.
-- **Al cargar:** solo la barra de Furia, la flecha y el camino a casa.
+- **Al cargar:** solo la barra de Furia, la letra y el camino a casa.
 - **Menús (izquierda):** Tienda, Monstruopedia, Misiones.
 - La Furia usa color, icono y vibración, para que no dependa solo del color.
 
@@ -193,7 +191,7 @@ StarterPlayerScripts/
 - El servidor decide monedas, Furia, capturas y robos. El cliente solo envía intenciones.
 - Comprobar distancia, tiempo y velocidad en cada acción.
 - Cada monstruo tiene un ID único y un solo dueño. El cambio de dueño ocurre al completar el robo, nunca antes.
-- Las flechas de Furia las genera el servidor, que valida la respuesta con margen para la latencia.
+- Las letras de Furia las genera el servidor, que valida la respuesta con margen para la latencia.
 
 ```lua
 -- ReplicatedStorage/Config
@@ -212,7 +210,7 @@ return {
 	NetCosts = { 0, 400, 5000, 40000, 300000 },
 	StartSlots = 6,
 	SlotCosts = { 100, 600, 4000, 25000, 100000, 300000 },
-	Rebirth = { BaseCost = 1000000, CostGrowth = 2, IncomeBonus = 0.5 },
+	Rebirth = { BaseCost = 1000000, CostGrowth = 1.5, IncomeBonus = 0.5 },
 	Lock = { Duration = 60, Cooldown = 120 },
 	SellSeconds = 30,
 }
@@ -249,6 +247,6 @@ Son metas de partida, no medias oficiales de Roblox.
 |---|---|
 | Parecer otro clon | La Furia aparece en icono, tráiler y primer minuto |
 | Frustración por robos | Las protecciones de la sección 3 |
-| La Furia cansa | Las flechas son más fáciles en monstruos comunes |
+| La Furia cansa | Los comunes se enfadan más despacio y perdonan más fallos |
 | Abuso entre amigos o cuentas | Límite de robos repetidos a la misma persona |
 | Nombre ocupado | Buscarlo en Roblox antes de crear el icono |

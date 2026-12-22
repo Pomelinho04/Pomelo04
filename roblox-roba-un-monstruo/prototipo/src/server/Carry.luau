@@ -17,8 +17,8 @@ local active = {} -- [Player] = carga en curso
 local stats = { steal = { tries = 0, wins = 0 }, wild = { tries = 0, wins = 0 } }
 local random = Random.new()
 
-local function randomSide()
-	return if random:NextInteger(0, 1) == 0 then -1 else 1
+local function randomKey()
+	return random:NextInteger(1, #Fury.KEYS)
 end
 
 local function aliveParts(player)
@@ -210,12 +210,12 @@ function Carry.interact(player, monster)
 	end
 end
 
-function Carry.answer(player, id, side)
+function Carry.answer(player, id, key)
 	local carry = active[player]
-	if not carry or type(id) ~= "number" or (side ~= 1 and side ~= -1) then
+	if not carry or type(id) ~= "number" or type(key) ~= "number" or not Fury.KEYS[key] then
 		return
 	end
-	local success = Fury.answer(carry.fury, id, side, os.clock())
+	local success = Fury.answer(carry.fury, id, key, os.clock())
 	if success ~= nil then
 		Remotes.FuryResult:FireClient(player, if success then "ok" else "fail")
 	end
@@ -250,12 +250,12 @@ end
 function Carry.step(dt)
 	local now = os.clock()
 	for player, carry in table.clone(active) do
-		local missed, prompt = Fury.step(carry.fury, dt, now, randomSide)
+		local missed, prompt = Fury.step(carry.fury, dt, now, randomKey)
 		if missed then
 			Remotes.FuryResult:FireClient(player, "fail")
 		end
 		if prompt then
-			Remotes.FuryPrompt:FireClient(player, prompt.id, prompt.side)
+			Remotes.FuryPrompt:FireClient(player, prompt.id, prompt.key)
 		end
 
 		if carry.humanoid.Health <= 0 or carry.root.Parent == nil then

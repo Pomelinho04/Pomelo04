@@ -1,6 +1,6 @@
 --!strict
 -- Reglas de la Furia, sin nada de Roblox dentro: así se pueden probar solas.
--- Side: -1 = izquierda, 1 = derecha (el lado que hay que pulsar).
+-- key: posición en Fury.KEYS de la letra que hay que pulsar.
 
 export type Rules = {
 	Max: number,
@@ -12,7 +12,7 @@ export type Rules = {
 	Hit: number,
 	StolenExtra: number,
 }
-export type Prompt = { id: number, side: number, deadline: number }
+export type Prompt = { id: number, key: number, deadline: number }
 export type State = {
 	rules: Rules,
 	rate: number,
@@ -23,6 +23,7 @@ export type State = {
 }
 
 local Fury = {}
+Fury.KEYS = { "W", "A", "S", "D" }
 
 function Fury.new(rules: Rules, baseRate: number, stolen: boolean, now: number): State
 	return {
@@ -43,8 +44,8 @@ function Fury.escaped(state: State): boolean
 	return state.value >= state.rules.Max
 end
 
--- Avanza el tiempo. Devuelve si ha caducado un tirón y el tirón nuevo, si toca.
-function Fury.step(state: State, dt: number, now: number, randomSide: () -> number): (boolean, Prompt?)
+-- Avanza el tiempo. Devuelve si ha caducado una letra y la letra nueva, si toca.
+function Fury.step(state: State, dt: number, now: number, randomKey: () -> number): (boolean, Prompt?)
 	Fury.add(state, state.rate * dt)
 
 	local missed = false
@@ -60,7 +61,7 @@ function Fury.step(state: State, dt: number, now: number, randomSide: () -> numb
 		state.lastId += 1
 		local prompt: Prompt = {
 			id = state.lastId,
-			side = randomSide(),
+			key = randomKey(),
 			deadline = now + state.rules.PromptWindow + state.rules.LatencyGrace,
 		}
 		state.prompt = prompt
@@ -70,13 +71,13 @@ function Fury.step(state: State, dt: number, now: number, randomSide: () -> numb
 end
 
 -- true = acierto, false = fallo, nil = respuesta que no corresponde (se ignora).
-function Fury.answer(state: State, id: number, side: number, now: number): boolean?
+function Fury.answer(state: State, id: number, key: number, now: number): boolean?
 	local current = state.prompt
 	if current == nil or current.id ~= id or now > current.deadline then
 		return nil
 	end
 	state.prompt = nil
-	local success = side == current.side
+	local success = key == current.key
 	Fury.add(state, if success then state.rules.Success else state.rules.Fail)
 	return success
 end

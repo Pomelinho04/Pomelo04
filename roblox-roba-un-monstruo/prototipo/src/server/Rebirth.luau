@@ -1,4 +1,4 @@
--- Renacer: se pierde casi todo a cambio de más ingresos para siempre.
+-- Renacer: se pierde todo menos el pase, los bates y las auras, a cambio de más ingresos para siempre.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
@@ -8,6 +8,7 @@ local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
 local Pass = require(script.Parent.Pass)
 local Rewards = require(script.Parent.Rewards)
+local Upgrades = require(script.Parent.Upgrades)
 local Remotes = ReplicatedStorage.Remotes
 
 local Rebirth = {}
@@ -27,22 +28,16 @@ function Rebirth.request(player)
 		return
 	end
 
-	local kept, favorites = {}, {}
-	for i, slot in data.Favorites do
-		kept[i] = data.Monsters[slot]
-		favorites[i] = i
-	end
-
 	Bases.clear(base)
 	data.Rebirths += 1
 	data.Coins = 0
 	data.Net = 1
-	-- Con pisos construidos, los huecos ya son para siempre.
-	if data.Slots <= Config.GroundSlots then
-		data.Slots = Config.StartSlots
-	end
-	data.Favorites = favorites
-	Bases.restore(base, kept)
+	data.Slots = Config.StartSlots
+	data.Speed, data.Steal = 0, 0
+	data.Favorites = {}
+	data.Monsters = table.create(#base.slots, "")
+	Bases.refresh(base)
+	Upgrades.apply(player)
 	Coins.publish(player)
 	Data.saveSoon(player)
 	Remotes.Notice:FireClient(

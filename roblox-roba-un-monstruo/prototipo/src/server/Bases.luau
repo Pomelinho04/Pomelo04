@@ -1,4 +1,5 @@
 -- Bases, huecos y dueños. Una base sin jugador se llena de monstruos de práctica.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
@@ -126,7 +127,7 @@ function Bases.toggleFavorite(player, monster)
 		if #data.Favorites > Economy.favoriteLimit(Config.Rebirth, data.Rebirths) then
 			table.remove(data.Favorites, 1) -- sale el más antiguo
 		end
-		Remotes.Notice:FireClient(player, "⭐ Protegido: nadie puede robarlo y lo conservas al renacer", "good")
+		Remotes.Notice:FireClient(player, "⭐ Protegido: nadie puede robarlo", "good")
 	end
 	Bases.refresh(base)
 	Data.saveSoon(player)
@@ -136,7 +137,6 @@ function Bases.isLocked(base)
 	return workspace:GetServerTimeNow() < base.lockedUntil
 end
 
--- Quien ya se esté llevando un monstruo puede escapar: el cerrojo se echa a tiempo o no sirve.
 function Bases.lock(player)
 	local base = Bases.of(player)
 	if not base or not Data.get(player) then
@@ -224,6 +224,24 @@ end
 function Bases.contains(base, position)
 	local half = Config.Map.BaseHalfSize
 	return math.abs(position.X - base.center.X) <= half and math.abs(position.Z - base.center.Z) <= half
+end
+
+-- Con la base cerrada, cualquiera que no sea el dueño muere si está dentro. Llamar a menudo.
+function Bases.trap()
+	for _, base in Bases.list do
+		if base.owner and Bases.isLocked(base) then
+			for _, player in Players:GetPlayers() do
+				local character = player ~= base.owner and player.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart")
+				local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+				if root and humanoid and humanoid.Health > 0 and Bases.contains(base, root.Position) then
+					humanoid.Health = 0
+					Remotes.Notice:FireClient(player, "🔒 La base se cerró contigo dentro", "bad")
+					Remotes.Notice:FireClient(base.owner, "🔒 ¡" .. player.DisplayName .. " ha quedado atrapado!", "good")
+				end
+			end
+		end
+	end
 end
 
 -- Saca al monstruo de su hogar actual y programa el sustituto si hace falta.

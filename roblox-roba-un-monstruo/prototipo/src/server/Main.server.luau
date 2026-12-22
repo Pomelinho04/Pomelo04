@@ -120,6 +120,7 @@ Remotes.Rebirth.OnServerEvent:Connect(function(player)
 	end
 end)
 RunService.Heartbeat:Connect(Plates.step)
+RunService.Heartbeat:Connect(Bases.trap)
 RunService.Heartbeat:Connect(Carry.step)
 
 task.spawn(function()

@@ -44,12 +44,12 @@ for _, name in Config.RarityOrder do
 	assert(got == expected[name], name .. ": se esperaba " .. expected[name])
 end
 
--- Respuestas inválidas
+-- Respuestas inválidas (letra 1 buena, letra -1 mala)
 local s = Fury.new(Config.Fury, 0, false, 0)
 local _, p = Fury.step(s, 2.5, 2.5, right)
 assert(p and p.id == 1)
 assert(Fury.answer(s, 99, 1, 2.6) == nil, "id falso")
-assert(Fury.answer(s, 1, -1, 2.6) == false and s.value == 10, "lado malo")
+assert(Fury.answer(s, 1, -1, 2.6) == false and s.value == 10, "letra mala")
 assert(Fury.answer(s, 1, 1, 2.7) == nil, "no se responde dos veces")
 local _, p2 = Fury.step(s, 2.5, 5, right)
 assert(Fury.answer(s, p2.id, 1, 5 + 1.3) == nil, "tarde")

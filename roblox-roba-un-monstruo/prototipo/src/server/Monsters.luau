@@ -48,7 +48,7 @@ function Monsters.create(rarity, position)
 	prompt.Name = "Accion"
 	prompt.ObjectText = info.Monster
 	prompt.ActionText = "Capturar"
-	prompt.HoldDuration = Config.HoldWild
+	prompt.HoldDuration = 0.2 -- el tiempo de verdad lo pone cada cliente según sus mejoras
 	prompt.MaxActivationDistance = 9
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = part

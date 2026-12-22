@@ -34,7 +34,7 @@ export type Limits = {
 }
 
 function Economy.rebirthCost(rules: RebirthRules, rebirths: number): number
-	return rules.BaseCost * rules.CostGrowth ^ rebirths
+	return math.floor(rules.BaseCost * rules.CostGrowth ^ rebirths)
 end
 
 -- Lo que cuesta pasar del nivel `level` al siguiente.
@@ -127,6 +127,15 @@ function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean):
 		Monsters = monsters,
 		Favorites = favorites,
 	}
+end
+
+-- Lo que da una mejora en ese nivel: "18" de velocidad o "1,6 s" para robar.
+function Economy.upgradeText(kind: string, config: any, level: number): string
+	if kind == "Speed" then
+		return tostring(config.WalkSpeed + level * config.Upgrades.Speed.Step)
+	end
+	local seconds = config.HoldSteal - level * config.Upgrades.Steal.Step
+	return (string.gsub(string.format("%.1f s", seconds), "%.", ","))
 end
 
 -- El multiplicador de ingresos para enseñarlo: 1.5 -> "×1,5"

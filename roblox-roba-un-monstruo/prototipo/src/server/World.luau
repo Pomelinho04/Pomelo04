@@ -118,7 +118,7 @@ function World.build()
 			local plate = part("Placa", Vector3.new(size, 0.36, size), position, Color3.fromHex(info[2]), floor)
 			plate:SetAttribute("Kind", info[1])
 			local text = sign(plate)
-			text.Parent.Size = UDim2.fromScale(4.7, 2.1)
+			text.Parent.Size = UDim2.fromScale(4.7, 2.6)
 			text.Parent.StudsOffsetWorldSpace = Vector3.new(0, 3, 0)
 			text.Parent.AlwaysOnTop = false
 			text.Parent.MaxDistance = 70

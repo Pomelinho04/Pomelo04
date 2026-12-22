@@ -443,7 +443,7 @@ return Bats
 local Config = {
 	Fury = {
 		Max = 100,
-		PromptEvery = 2.5, -- segundos entre tirones
+		PromptEvery = 2.5, -- segundos entre letras
 		PromptWindow = 1, -- segundos para reaccionar
 		LatencyGrace = 0.25, -- margen extra en el servidor por la conexión
 		Success = -20,
@@ -463,20 +463,20 @@ local Config = {
 	WildRespawn = 8,
 	BotRefill = 30,
 	StartSlots = 6,
-	GroundSlots = 12, -- a partir de aquí se construyen los pisos, que no se pierden al renacer
+	GroundSlots = 12, -- a partir de aquí se construyen los pisos
 	SlotCosts = {
 		100, 600, 4000, 25000, 100000, 300000, -- huecos 7 a 12
 		400000, 500000, 650000, 800000, 1e6, 1.3e6, 1.6e6, 2e6, -- piso 2, trozo a trozo
 		3e6, 4e6, 5e6, 6.5e6, 8e6, 1e7, 1.3e7, 1.6e7, -- piso 3
 	},
-	-- Mejoras por niveles. No se pierden al renacer. Coste del nivel n: BaseCost × Growth^(n-1)
+	-- Mejoras por niveles. Se pierden al renacer. Coste del nivel n: BaseCost × Growth^(n-1)
 	Upgrades = {
-		Speed = { Max = 10, BaseCost = 250, Growth = 3, Step = 0.8 }, -- studs/s andando
-		Steal = { Max = 8, BaseCost = 500, Growth = 3, Step = 0.18 }, -- segundos menos al robar
+		Speed = { Max = 10, BaseCost = 250, Growth = 3, Step = 1 }, -- studs/s andando
+		Steal = { Max = 8, BaseCost = 500, Growth = 3, Step = 0.2 }, -- segundos menos al robar
 	},
 	Rebirth = {
 		BaseCost = 1000000,
-		CostGrowth = 2,
+		CostGrowth = 1.5,
 		IncomeBonus = 0.5,
 		ExtraFavoriteAt = { 3, 6 }, -- renaceres que dan otro favorito
 	},
@@ -600,7 +600,7 @@ export type Limits = {
 }
 
 function Economy.rebirthCost(rules: RebirthRules, rebirths: number): number
-	return rules.BaseCost * rules.CostGrowth ^ rebirths
+	return math.floor(rules.BaseCost * rules.CostGrowth ^ rebirths)
 end
 
 -- Lo que cuesta pasar del nivel `level` al siguiente.
@@ -695,6 +695,15 @@ function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean):
 	}
 end
 
+-- Lo que da una mejora en ese nivel: "18" de velocidad o "1,6 s" para robar.
+function Economy.upgradeText(kind: string, config: any, level: number): string
+	if kind == "Speed" then
+		return tostring(config.WalkSpeed + level * config.Upgrades.Speed.Step)
+	end
+	local seconds = config.HoldSteal - level * config.Upgrades.Steal.Step
+	return (string.gsub(string.format("%.1f s", seconds), "%.", ","))
+end
+
 -- El multiplicador de ingresos para enseñarlo: 1.5 -> "×1,5"
 function Economy.times(rules: RebirthRules, rebirths: number): string
 	return "×" .. (string.gsub(tostring(Economy.multiplier(rules, rebirths)), "%.", ","))
@@ -721,7 +730,7 @@ return Economy
           <string name="Name">Fury</string>
           <string name="Source"><![CDATA[--!strict
 -- Reglas de la Furia, sin nada de Roblox dentro: así se pueden probar solas.
--- Side: -1 = izquierda, 1 = derecha (el lado que hay que pulsar).
+-- key: posición en Fury.KEYS de la letra que hay que pulsar.
 
 export type Rules = {
 	Max: number,
@@ -733,7 +742,7 @@ export type Rules = {
 	Hit: number,
 	StolenExtra: number,
 }
-export type Prompt = { id: number, side: number, deadline: number }
+export type Prompt = { id: number, key: number, deadline: number }
 export type State = {
 	rules: Rules,
 	rate: number,
@@ -744,6 +753,7 @@ export type State = {
 }
 
 local Fury = {}
+Fury.KEYS = { "W", "A", "S", "D" }
 
 function Fury.new(rules: Rules, baseRate: number, stolen: boolean, now: number): State
 	return {
@@ -764,8 +774,8 @@ function Fury.escaped(state: State): boolean
 	return state.value >= state.rules.Max
 end
 
--- Avanza el tiempo. Devuelve si ha caducado un tirón y el tirón nuevo, si toca.
-function Fury.step(state: State, dt: number, now: number, randomSide: () -> number): (boolean, Prompt?)
+-- Avanza el tiempo. Devuelve si ha caducado una letra y la letra nueva, si toca.
+function Fury.step(state: State, dt: number, now: number, randomKey: () -> number): (boolean, Prompt?)
 	Fury.add(state, state.rate * dt)
 
 	local missed = false
@@ -781,7 +791,7 @@ function Fury.step(state: State, dt: number, now: number, randomSide: () -> numb
 		state.lastId += 1
 		local prompt: Prompt = {
 			id = state.lastId,
-			side = randomSide(),
+			key = randomKey(),
 			deadline = now + state.rules.PromptWindow + state.rules.LatencyGrace,
 		}
 		state.prompt = prompt
@@ -791,13 +801,13 @@ function Fury.step(state: State, dt: number, now: number, randomSide: () -> numb
 end
 
 -- true = acierto, false = fallo, nil = respuesta que no corresponde (se ignora).
-function Fury.answer(state: State, id: number, side: number, now: number): boolean?
+function Fury.answer(state: State, id: number, key: number, now: number): boolean?
 	local current = state.prompt
 	if current == nil or current.id ~= id or now > current.deadline then
 		return nil
 	end
 	state.prompt = nil
-	local success = side == current.side
+	local success = key == current.key
 	Fury.add(state, if success then state.rules.Success else state.rules.Fail)
 	return success
 end
@@ -1775,6 +1785,7 @@ return Aura
         <Properties>
           <string name="Name">Bases</string>
           <string name="Source"><![CDATA[-- Bases, huecos y dueños. Una base sin jugador se llena de monstruos de práctica.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
@@ -1902,7 +1913,7 @@ function Bases.toggleFavorite(player, monster)
 		if #data.Favorites > Economy.favoriteLimit(Config.Rebirth, data.Rebirths) then
 			table.remove(data.Favorites, 1) -- sale el más antiguo
 		end
-		Remotes.Notice:FireClient(player, "⭐ Protegido: nadie puede robarlo y lo conservas al renacer", "good")
+		Remotes.Notice:FireClient(player, "⭐ Protegido: nadie puede robarlo", "good")
 	end
 	Bases.refresh(base)
 	Data.saveSoon(player)
@@ -1912,7 +1923,6 @@ function Bases.isLocked(base)
 	return workspace:GetServerTimeNow() < base.lockedUntil
 end
 
--- Quien ya se esté llevando un monstruo puede escapar: el cerrojo se echa a tiempo o no sirve.
 function Bases.lock(player)
 	local base = Bases.of(player)
 	if not base or not Data.get(player) then
@@ -2000,6 +2010,24 @@ end
 function Bases.contains(base, position)
 	local half = Config.Map.BaseHalfSize
 	return math.abs(position.X - base.center.X) <= half and math.abs(position.Z - base.center.Z) <= half
+end
+
+-- Con la base cerrada, cualquiera que no sea el dueño muere si está dentro. Llamar a menudo.
+function Bases.trap()
+	for _, base in Bases.list do
+		if base.owner and Bases.isLocked(base) then
+			for _, player in Players:GetPlayers() do
+				local character = player ~= base.owner and player.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart")
+				local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+				if root and humanoid and humanoid.Health > 0 and Bases.contains(base, root.Position) then
+					humanoid.Health = 0
+					Remotes.Notice:FireClient(player, "🔒 La base se cerró contigo dentro", "bad")
+					Remotes.Notice:FireClient(base.owner, "🔒 ¡" .. player.DisplayName .. " ha quedado atrapado!", "good")
+				end
+			end
+		end
+	end
 end
 
 -- Saca al monstruo de su hogar actual y programa el sustituto si hace falta.
@@ -2211,8 +2239,8 @@ local active = {} -- [Player] = carga en curso
 local stats = { steal = { tries = 0, wins = 0 }, wild = { tries = 0, wins = 0 } }
 local random = Random.new()
 
-local function randomSide()
-	return if random:NextInteger(0, 1) == 0 then -1 else 1
+local function randomKey()
+	return random:NextInteger(1, #Fury.KEYS)
 end
 
 local function aliveParts(player)
@@ -2404,12 +2432,12 @@ function Carry.interact(player, monster)
 	end
 end
 
-function Carry.answer(player, id, side)
+function Carry.answer(player, id, key)
 	local carry = active[player]
-	if not carry or type(id) ~= "number" or (side ~= 1 and side ~= -1) then
+	if not carry or type(id) ~= "number" or type(key) ~= "number" or not Fury.KEYS[key] then
 		return
 	end
-	local success = Fury.answer(carry.fury, id, side, os.clock())
+	local success = Fury.answer(carry.fury, id, key, os.clock())
 	if success ~= nil then
 		Remotes.FuryResult:FireClient(player, if success then "ok" else "fail")
 	end
@@ -2444,12 +2472,12 @@ end
 function Carry.step(dt)
 	local now = os.clock()
 	for player, carry in table.clone(active) do
-		local missed, prompt = Fury.step(carry.fury, dt, now, randomSide)
+		local missed, prompt = Fury.step(carry.fury, dt, now, randomKey)
 		if missed then
 			Remotes.FuryResult:FireClient(player, "fail")
 		end
 		if prompt then
-			Remotes.FuryPrompt:FireClient(player, prompt.id, prompt.side)
+			Remotes.FuryPrompt:FireClient(player, prompt.id, prompt.key)
 		end
 
 		if carry.humanoid.Health <= 0 or carry.root.Parent == nil then
@@ -3004,6 +3032,7 @@ Remotes.Rebirth.OnServerEvent:Connect(function(player)
 	end
 end)
 RunService.Heartbeat:Connect(Plates.step)
+RunService.Heartbeat:Connect(Bases.trap)
 RunService.Heartbeat:Connect(Carry.step)
 
 task.spawn(function()
@@ -3070,7 +3099,7 @@ function Monsters.create(rarity, position)
 	prompt.Name = "Accion"
 	prompt.ObjectText = info.Monster
 	prompt.ActionText = "Capturar"
-	prompt.HoldDuration = Config.HoldWild
+	prompt.HoldDuration = 0.2 -- el tiempo de verdad lo pone cada cliente según sus mejoras
 	prompt.MaxActivationDistance = 9
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = part
@@ -3474,7 +3503,7 @@ return Protect
       <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">Rebirth</string>
-          <string name="Source"><![CDATA[-- Renacer: se pierde casi todo a cambio de más ingresos para siempre.
+          <string name="Source"><![CDATA[-- Renacer: se pierde todo menos el pase, los bates y las auras, a cambio de más ingresos para siempre.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
@@ -3484,6 +3513,7 @@ local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
 local Pass = require(script.Parent.Pass)
 local Rewards = require(script.Parent.Rewards)
+local Upgrades = require(script.Parent.Upgrades)
 local Remotes = ReplicatedStorage.Remotes
 
 local Rebirth = {}
@@ -3503,22 +3533,16 @@ function Rebirth.request(player)
 		return
 	end
 
-	local kept, favorites = {}, {}
-	for i, slot in data.Favorites do
-		kept[i] = data.Monsters[slot]
-		favorites[i] = i
-	end
-
 	Bases.clear(base)
 	data.Rebirths += 1
 	data.Coins = 0
 	data.Net = 1
-	-- Con pisos construidos, los huecos ya son para siempre.
-	if data.Slots <= Config.GroundSlots then
-		data.Slots = Config.StartSlots
-	end
-	data.Favorites = favorites
-	Bases.restore(base, kept)
+	data.Slots = Config.StartSlots
+	data.Speed, data.Steal = 0, 0
+	data.Favorites = {}
+	data.Monsters = table.create(#base.slots, "")
+	Bases.refresh(base)
+	Upgrades.apply(player)
 	Coins.publish(player)
 	Data.saveSoon(player)
 	Remotes.Notice:FireClient(
@@ -3599,7 +3623,7 @@ return Rewards
       <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">Upgrades</string>
-          <string name="Source"><![CDATA[-- Mejoras por niveles: velocidad y robar más rápido. No se pierden al renacer.
+          <string name="Source"><![CDATA[-- Mejoras por niveles: velocidad y robar más rápido. Se pierden al renacer.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
@@ -3608,11 +3632,18 @@ local Data = require(script.Parent.Data)
 local Remotes = ReplicatedStorage.Remotes
 
 local Upgrades = {}
-local MESSAGES = { Speed = "👟 ¡Corres más! Nivel ", Steal = "🖐 ¡Robas más rápido! Nivel " }
 
 function Upgrades.walkSpeed(player)
 	local data = Data.get(player)
 	return Config.WalkSpeed + (if data then data.Speed else 0) * Config.Upgrades.Speed.Step
+end
+
+-- El cliente también la fija (por el sprint); esto la deja bien en el servidor.
+function Upgrades.apply(player)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = Upgrades.walkSpeed(player)
+	end
 end
 
 function Upgrades.buy(player, kind)
@@ -3628,7 +3659,13 @@ function Upgrades.buy(player, kind)
 	data[kind] += 1
 	Coins.publish(player)
 	Data.saveSoon(player)
-	Remotes.Notice:FireClient(player, MESSAGES[kind] .. data[kind], "good")
+	local value = Economy.upgradeText(kind, Config, data[kind])
+	if kind == "Speed" then
+		Upgrades.apply(player)
+		Remotes.Notice:FireClient(player, "👟 ¡Más rápido! Velocidad " .. value, "good")
+	else
+		Remotes.Notice:FireClient(player, "🖐 Ahora robas en " .. value, "good")
+	end
 end
 
 return Upgrades
@@ -3758,7 +3795,7 @@ function World.build()
 			local plate = part("Placa", Vector3.new(size, 0.36, size), position, Color3.fromHex(info[2]), floor)
 			plate:SetAttribute("Kind", info[1])
 			local text = sign(plate)
-			text.Parent.Size = UDim2.fromScale(4.7, 2.1)
+			text.Parent.Size = UDim2.fromScale(4.7, 2.6)
 			text.Parent.StudsOffsetWorldSpace = Vector3.new(0, 3, 0)
 			text.Parent.AlwaysOnTop = false
 			text.Parent.MaxDistance = 70
@@ -4234,6 +4271,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Economy = require(ReplicatedStorage.Shared:WaitForChild("Economy"))
+local Fury = require(ReplicatedStorage.Shared:WaitForChild("Fury"))
 local Prizes = require(ReplicatedStorage.Shared:WaitForChild("Prizes"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Hands = require(script.Parent:WaitForChild("Hands"))
@@ -4274,7 +4312,7 @@ local message = make("TextLabel", {
 local furyFrame = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 56),
-	Size = UDim2.new(0.5, 0, 0, 26),
+	Size = UDim2.new(0.4, 0, 0, 26),
 	BackgroundColor3 = DARK,
 	Visible = false,
 }, gui)
@@ -4291,36 +4329,21 @@ local furyText = make("TextLabel", {
 	Text = "Furia",
 }, furyFrame)
 
-local arrow = make("TextLabel", {
+-- Letra que hay que pulsar para calmar al monstruo. En móvil se toca.
+local calm = make("TextButton", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.35),
-	Size = UDim2.fromOffset(150, 150),
-	BackgroundTransparency = 1,
+	Size = UDim2.fromOffset(116, 116),
+	BackgroundColor3 = WHITE,
+	AutoButtonColor = false,
 	Font = Enum.Font.GothamBlack,
-	TextScaled = true,
-	TextColor3 = Color3.fromRGB(255, 225, 60),
-	TextStrokeTransparency = 0,
+	TextSize = 74,
+	TextColor3 = DARK,
 	Text = "",
 	Visible = false,
 }, gui)
-
-local buttons = {}
-for _, side in { -1, 1 } do
-	local button = make("TextButton", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, side * 90, 0.62, 0),
-		Size = UDim2.fromOffset(130, 90),
-		BackgroundColor3 = DARK,
-		BackgroundTransparency = 0.2,
-		Font = Enum.Font.GothamBlack,
-		TextScaled = true,
-		TextColor3 = WHITE,
-		Text = if side == -1 then "⬅ Q" else "E ➡",
-		Visible = false,
-	}, gui)
-	round(button, 16)
-	buttons[side] = button
-end
+round(calm, 22)
+Ui.stroke(calm, Ui.GOLD, 6)
+local calmTime = Ui.bar({ Position = UDim2.new(0, 0, 1, 14), Size = UDim2.new(1, 0, 0, 12) }, Ui.GOLD, calm)
 
 local shieldText = make("TextLabel", {
 	AnchorPoint = Vector2.new(1, 0),
@@ -4398,52 +4421,52 @@ local function show(text, color)
 	end)
 end
 
----------------------------------------------------------------- Furia: tirones
+---------------------------------------------------------------- Furia: letras
 
 local carried: BasePart? = nil
-local current: { id: number, side: number }? = nil
+local current: { id: number, key: number, start: number }? = nil
 
 local function clearPrompt()
 	current = nil
-	arrow.Visible = false
-	for _, button in buttons do
-		button.BackgroundColor3 = DARK
-	end
+	calm.Visible = false
 end
 
-local function answer(side)
+local function answer(key)
 	local prompt = current
-	if carried and prompt then
-		Remotes.FuryAnswer:FireServer(prompt.id, side)
+	-- Las otras letras no cuentan como fallo: también sirven para andar.
+	if carried and prompt and prompt.key == key then
+		Remotes.FuryAnswer:FireServer(prompt.id, key)
 		clearPrompt()
 	end
 end
 
-for side, button in buttons do
-	-- InputBegan responde al tocar, sin esperar a soltar.
-	button.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-			answer(side)
-		end
-	end)
-end
+-- InputBegan responde al tocar, sin esperar a soltar.
+calm.InputBegan:Connect(function(input)
+	if current and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
+		answer(current.key)
+	end
+end)
 
+-- En mando, la cruceta: arriba W, izquierda A, abajo S, derecha D.
+local PAD = { "DPadUp", "DPadLeft", "DPadDown", "DPadRight" }
 UserInputService.InputBegan:Connect(function(input)
 	if UserInputService:GetFocusedTextBox() then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonL1 then
-		answer(-1)
-	elseif input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR1 then
-		answer(1)
+	for key, letter in Fury.KEYS do
+		if input.KeyCode == Enum.KeyCode[letter] or input.KeyCode == Enum.KeyCode[PAD[key]] then
+			answer(key)
+		end
 	end
 end)
 
-Remotes.FuryPrompt.OnClientEvent:Connect(function(id, side)
-	current = { id = id, side = side }
-	arrow.Text = if side == -1 then "⬅" else "➡"
-	arrow.Visible = true
-	buttons[side].BackgroundColor3 = Color3.fromRGB(220, 170, 30)
+Remotes.FuryPrompt.OnClientEvent:Connect(function(id, key)
+	current = { id = id, key = key, start = os.clock() }
+	calm.Text = Fury.KEYS[key]
+	-- Sale cerca del centro, cada vez en un sitio
+	calm.Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.2, 0.42 + (math.random() - 0.5) * 0.12)
+	calmTime(1)
+	calm.Visible = true
 	task.delay(Config.Fury.PromptWindow, function()
 		if current and current.id == id then
 			clearPrompt()
@@ -4465,13 +4488,10 @@ Remotes.CarryChanged.OnClientEvent:Connect(function(part)
 	carried = part
 	clearPrompt()
 	furyFrame.Visible = part ~= nil
-	for _, button in buttons do
-		button.Visible = part ~= nil
-	end
-	-- E también activa los botones del mundo: se apagan mientras cargas.
+	-- Cargando no se usan los botones del mundo.
 	ProximityPromptService.Enabled = part == nil
 	if part then
-		show("¡Llévalo a tu base! Pulsa hacia la flecha", WHITE)
+		show("¡Llévalo a tu base! Pulsa la letra que salga para calmarlo", WHITE)
 	end
 end)
 
@@ -4584,6 +4604,7 @@ local function refresh(part)
 		else
 			prompt.ActionText = "Robar"
 		end
+		prompt.ActionText ..= " (" .. Economy.upgradeText("Steal", Config, player:GetAttribute("Steal") or 0) .. ")"
 		prompt.HoldDuration = Config.HoldSteal - (player:GetAttribute("Steal") or 0) * Config.Upgrades.Steal.Step
 	end
 end
@@ -4678,9 +4699,7 @@ Remotes.RebirthOffer.OnClientEvent:Connect(function(open)
 		local gift = if prize then Ui.item(if prize.Bat then "Bat" else "Aura", prize.Bat or prize.Aura).Name else "Caja legendaria gratis"
 		confirmText.Text = "🎁 " .. gift .. "\nIngresos "
 			.. Economy.times(Config.Rebirth, rebirths + 1)
-			.. " para siempre.\nPierdes monedas, red"
-			.. (if (player:GetAttribute("Slots") or 0) > Config.GroundSlots then "" else ", huecos comprados")
-			.. " y todos los monstruos sin ⭐. Conservas bates, auras y mejoras."
+			.. " para siempre.\nPierdes TODO: monstruos (también ⭐), monedas, red, huecos, pisos y mejoras.\nConservas el pase, los bates y las auras."
 	end
 	confirm.Visible = open
 end)
@@ -4698,7 +4717,7 @@ local PLATE_COLORS = {}
 for _, info in Config.Map.Plates do
 	PLATE_COLORS[info[1]] = info[2]
 end
-local UPGRADE_PLATES = { Velocidad = { "Speed", "👟 Velocidad " }, Robo = { "Steal", "🖐 Robar rápido " } }
+local UPGRADE_PLATES = { Velocidad = { "Speed", "👟 Velocidad" }, Robo = { "Steal", "🖐 Robar en" } }
 
 -- Devuelve el texto de la placa y si se puede usar ahora.
 local function plateInfo(kind, now, lockedUntil)
@@ -4720,10 +4739,10 @@ local function plateInfo(kind, now, lockedUntil)
 		local name, label = UPGRADE_PLATES[kind][1], UPGRADE_PLATES[kind][2]
 		local rule, level = Config.Upgrades[name], player:GetAttribute(name) or 0
 		if level >= rule.Max then
-			return label .. "\nal máximo", false
+			return label .. " " .. Economy.upgradeText(name, Config, level) .. "\n(máximo)", false
 		end
 		local cost = Economy.upgradeCost(rule, level)
-		return label .. level + 1 .. "\n💰 " .. Economy.format(cost), coins >= cost
+		return label .. "\n" .. Economy.upgradeText(name, Config, level) .. " → " .. Economy.upgradeText(name, Config, level + 1) .. "\n💰 " .. Economy.format(cost), coins >= cost
 	elseif kind == "Renacer" then
 		local cost = Economy.rebirthCost(Config.Rebirth, player:GetAttribute("Rebirths") or 0)
 		return "Renacer\n💰 " .. Economy.format(cost), coins >= cost
@@ -4758,23 +4777,16 @@ local lastShields = ""
 local function refreshBases()
 	local shields = ""
 	local now = workspace:GetServerTimeNow()
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	for _, floor in CollectionService:GetTagged("Base") do
 		local lockedUntil = floor:GetAttribute("LockedUntil") or 0
 		local locked = now < lockedUntil
 		local mine = floor:GetAttribute("OwnerId") == player.UserId
 
-		-- Los muros solo frenan a los demás. A quien ya está dentro le dejan salir.
-		local inside = false
-		if root then
-			local offset = root.Position - floor.Position
-			local reach = Config.Map.BaseHalfSize + 2
-			inside = math.abs(offset.X) < reach and math.abs(offset.Z) < reach
-		end
+		-- Los muros solo frenan a los demás. Quien se queda dentro muere (lo decide el servidor).
 		for _, wall in floor:GetChildren() do
 			if wall.Name == "Muro" then
 				wall.Transparency = if locked then 0.6 else 1
-				wall.CanCollide = locked and not mine and not inside
+				wall.CanCollide = locked and not mine
 			end
 		end
 
@@ -4818,6 +4830,9 @@ RunService.RenderStepped:Connect(function(dt)
 	Looks.step(os.clock(), dt)
 	Swing.step()
 	Hud.step(dt)
+	if current then
+		calmTime(1 - (os.clock() - current.start) / Config.Fury.PromptWindow)
+	end
 	Skins.step(os.clock())
 	Sprint.step(carried ~= nil, dt)
 	local rageAt, max = Config.Fury.RageAt, Config.Fury.Max

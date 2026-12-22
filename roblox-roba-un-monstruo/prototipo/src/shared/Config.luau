@@ -4,7 +4,7 @@
 local Config = {
 	Fury = {
 		Max = 100,
-		PromptEvery = 2.5, -- segundos entre tirones
+		PromptEvery = 2.5, -- segundos entre letras
 		PromptWindow = 1, -- segundos para reaccionar
 		LatencyGrace = 0.25, -- margen extra en el servidor por la conexión
 		Success = -20,
@@ -24,20 +24,20 @@ local Config = {
 	WildRespawn = 8,
 	BotRefill = 30,
 	StartSlots = 6,
-	GroundSlots = 12, -- a partir de aquí se construyen los pisos, que no se pierden al renacer
+	GroundSlots = 12, -- a partir de aquí se construyen los pisos
 	SlotCosts = {
 		100, 600, 4000, 25000, 100000, 300000, -- huecos 7 a 12
 		400000, 500000, 650000, 800000, 1e6, 1.3e6, 1.6e6, 2e6, -- piso 2, trozo a trozo
 		3e6, 4e6, 5e6, 6.5e6, 8e6, 1e7, 1.3e7, 1.6e7, -- piso 3
 	},
-	-- Mejoras por niveles. No se pierden al renacer. Coste del nivel n: BaseCost × Growth^(n-1)
+	-- Mejoras por niveles. Se pierden al renacer. Coste del nivel n: BaseCost × Growth^(n-1)
 	Upgrades = {
-		Speed = { Max = 10, BaseCost = 250, Growth = 3, Step = 0.8 }, -- studs/s andando
-		Steal = { Max = 8, BaseCost = 500, Growth = 3, Step = 0.18 }, -- segundos menos al robar
+		Speed = { Max = 10, BaseCost = 250, Growth = 3, Step = 1 }, -- studs/s andando
+		Steal = { Max = 8, BaseCost = 500, Growth = 3, Step = 0.2 }, -- segundos menos al robar
 	},
 	Rebirth = {
 		BaseCost = 1000000,
-		CostGrowth = 2,
+		CostGrowth = 1.5,
 		IncomeBonus = 0.5,
 		ExtraFavoriteAt = { 3, 6 }, -- renaceres que dan otro favorito
 	},
