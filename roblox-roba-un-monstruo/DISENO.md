@@ -152,7 +152,9 @@ Las redes subieron de precio porque, con los originales (150, 1.500, 12.000 y 90
 
 - **Ingresos sin conexión:** 25 % de lo normal, con un máximo de 4 horas.
 - **Racha diaria** de 7 días; fallar un día no la reinicia.
-- **3 misiones al día:** capturar, robar y defender.
+- **Misiones (hechas):** 3 diarias y 3 semanales. Solo dan experiencia del pase, para no romper la economía.
+- **Jefe gigante (hecho):** cada 15 minutos. Hay que juntarse para vencerlo y siempre hay un motivo para quedarse un rato más.
+- **Amigos (hecho):** +10 % de ingresos por cada amigo en el servidor, hasta +50 %.
 - **Tablas:** más robos de la semana y mayores ingresos por segundo.
 - **Actualización semanal:** 1 o 2 monstruos nuevos, con cuenta atrás dentro del juego.
 
@@ -176,7 +178,7 @@ Si algún día se añade azar pagado (directamente o con monedas compradas), hab
 
 - **Siempre visible:** monedas, ingresos/s, próximo objetivo y botones de skins y pase. Las mejoras no están en pantalla, sino en las placas de la base.
 - **Al cargar:** solo la barra de Furia, la letra y el camino a casa.
-- **Menús (izquierda):** Skins, Pase, Tienda e Índice. Encima de las monedas, el tiempo hasta el siguiente evento.
+- **Menús (izquierda):** Skins, Pase, Tienda e Índice. Encima de las monedas, el tiempo hasta el siguiente evento y el siguiente jefe. Las misiones van dentro del Pase.
 - La Furia usa color, icono y vibración, para que no dependa solo del color.
 
 ## 10. Plan técnico (Luau)
@@ -232,7 +234,7 @@ return {
 1. **Prototipo:** 2 bases, cubos como monstruos, captura, Furia y robo. **No seguir hasta que cargar un cubo sea divertido.**
 2. **Bucle completo:** ingresos, redes, huecos, guardado y renacer.
 3. **Contenido:** mapa, 20 monstruos, sonido y tutorial.
-4. **Retención y tienda:** misiones, Luna Roja y temporadas del pase.
+4. **Retención y tienda:** misiones (hechas), jefes (hechos), Luna Roja y temporadas del pase.
 5. **Prueba cerrada** con 20-50 jugadores, ajuste y lanzamiento.
 
 **Fuera de la primera versión:** intercambios, clanes, mascotas y mutaciones.

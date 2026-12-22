@@ -14,6 +14,7 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Hands = require(script.Parent:WaitForChild("Hands"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local BoostMenu = require(script.Parent:WaitForChild("BoostMenu"))
+local BossBar = require(script.Parent:WaitForChild("BossBar"))
 local IndexMenu = require(script.Parent:WaitForChild("IndexMenu"))
 local Clouds = require(script.Parent:WaitForChild("Clouds"))
 local Looks = require(script.Parent:WaitForChild("Looks"))
@@ -43,7 +44,7 @@ gui.Parent = player:WaitForChild("PlayerGui")
 local message = make("TextLabel", {
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 12),
-	Size = UDim2.new(0.8, 0, 0, 34),
+	Size = UDim2.new(1, -476, 0, 34), -- deja sitio a la columna de la izquierda
 	BackgroundTransparency = 1,
 	Font = Enum.Font.GothamBlack,
 	TextScaled = true,
@@ -583,6 +584,7 @@ local shaking = false
 Swing.start()
 Weather.start(gui)
 Clouds.start()
+BossBar.start(gui)
 PvpButton.start(gui)
 Sprint.start(gui)
 Hud.start(gui, {
@@ -601,6 +603,7 @@ RunService.RenderStepped:Connect(function(dt)
 	Weather.step(dt)
 	Clouds.step(workspace:GetServerTimeNow(), Weather.dark)
 	PvpButton.step()
+	BossBar.step()
 	Hud.step(dt)
 	if current then
 		calmTime(1 - (os.clock() - current.start) / Config.Fury.PromptWindow)

@@ -78,6 +78,22 @@ local Config = {
 	-- Eventos climáticos: uno cada Every segundos, con Warning segundos de aviso.
 	-- Fade: segundos que tarda en llegar a toda su fuerza, y en irse.
 	Weather = { Every = 300, Warning = 10, Fade = 12 },
+	-- Jefe gigante. First cae a mitad entre dos eventos, para que no coincidan.
+	Boss = {
+		First = 450, Every = 900, Time = 125, Warning = 15,
+		Health = 600, HealthPerPlayer = 400, Damage = 10, -- por golpe de bate
+		Scale = 8, Reach = 19, Speed = 9, Sight = 120, BaseGap = 48,
+		StompEvery = 3.5, StompRange = 40, StompDamage = 40,
+		-- Premio para quien haga al menos MinDamage: Coins, o Seconds de sus ingresos si es más. El que más pega, × BestBonus.
+		MinDamage = 50, Coins = 1000, Seconds = 120, BestBonus = 1.5,
+		Kinds = {
+			{ Species = "Magmarex", Name = "Magmarex el Titán" },
+			{ Species = "Triceratoncho", Name = "Triceratón de Guerra" },
+			{ Species = "Espinorrey", Name = "Espinorrey Colosal" },
+			{ Species = "Rexito", Name = "Rexote el Hambriento" },
+		},
+	},
+	Friends = { Bonus = 0.1, Max = 5 }, -- ingresos de más por cada amigo en el servidor
 	FuryBlast = { Push = 70, Up = 45, Stun = 0.9 }, -- explosión al llegar la Furia al máximo
 	Lock = { Duration = 60, Cooldown = 20 },
 	SellSeconds = 30, -- vender da estos segundos de ingresos

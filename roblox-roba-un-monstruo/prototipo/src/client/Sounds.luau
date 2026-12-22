@@ -13,6 +13,7 @@ local IDS = {
 	Thunder = { Id = "rbxassetid://12222030", Volume = 1 }, -- HalloweenThunder
 	Explosion = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 0.9 },
 	Launch = { Id = "rbxassetid://9120705982", Volume = 0.7, Speed = 0.8 }, -- Whoosh Explosion 1
+	Roar = { Id = "rbxassetid://9114628818", Volume = 1, Speed = 0.6 }, -- Goliath Vocal Deep Growling Voice 22
 	Fall = { Id = "rbxasset://sounds/action_falling.ogg", Volume = 0.5, Speed = 1.4 },
 }
 local HEAR = 260 -- más lejos no se oye, ni se crea

@@ -17,6 +17,7 @@ export type Data = {
 	PassPaid: number,
 	Monsters: { string }, -- uno por hueco posible: "Raro", "Raro*" si es dorado, "Raro+2" si está mejorado, "" si está vacío
 	Index: { string }, -- los que ha tenido alguna vez, escritos igual pero sin nivel
+	Missions: { Day: number, Week: number, Daily: { number }, Weekly: { number } }, -- progreso; Day y Week, de cuándo es
 	Receipts: { string }, -- últimas compras con Robux ya entregadas
 }
 export type RebirthRules = { BaseCost: number, CostStep: number, IncomeBonus: number }
@@ -44,6 +45,11 @@ end
 
 function Economy.multiplier(rules: RebirthRules, rebirths: number): number
 	return 1 + rules.IncomeBonus * rebirths
+end
+
+-- Multiplicador por jugar con amigos.
+function Economy.friendBonus(rules: { Bonus: number, Max: number }, friends: number): number
+	return 1 + rules.Bonus * math.min(friends, rules.Max)
 end
 
 -- Cómo se guarda un monstruo: su clave de Config.Species, la marca si es especial y "+nivel" si está mejorado.
@@ -169,6 +175,11 @@ function Economy.sanitize(raw: any, limits: Limits, isMonster: (any) -> boolean)
 		end
 		return list
 	end
+	local missions = if type(source.Missions) == "table" then source.Missions else {}
+	local function progress(saved: any): { number }
+		local list = if type(saved) == "table" then saved else {}
+		return { whole(list[1], 0, 1e6), whole(list[2], 0, 1e6), whole(list[3], 0, 1e6) }
+	end
 	local bats = owned({ limits.DefaultBat }, source.Bats, limits.Bats)
 	local auras = owned({}, source.Auras, limits.Auras)
 	return {
@@ -186,6 +197,12 @@ function Economy.sanitize(raw: any, limits: Limits, isMonster: (any) -> boolean)
 		PassPaid = whole(source.PassPaid, 0, limits.MaxPass),
 		Monsters = monsters,
 		Index = index,
+		Missions = {
+			Day = whole(missions.Day, 0, 1e9),
+			Week = whole(missions.Week, 0, 1e9),
+			Daily = progress(missions.Daily),
+			Weekly = progress(missions.Weekly),
+		},
 		Receipts = receipts,
 	}
 end

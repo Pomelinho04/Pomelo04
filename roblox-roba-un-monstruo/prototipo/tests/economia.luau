@@ -137,6 +137,34 @@ local step = Config.Pass.XpStep
 assert(Prizes.level(0, step) == 0 and Prizes.level(step - 1, step) == 0 and Prizes.level(step, step) == 1 and Prizes.level(step * 3, step) == 2 and Prizes.level(1e9, step) == #Prizes.Pass)
 assert(clean({ PassXp = 50, PassFree = 99, Auras = { "Fuego", "Fuego", "x" }, Aura = "Nieve" }).Aura == "")
 
+local Missions = require("../src/shared/Missions")
+-- Misiones: cambian a medianoche y los lunes, y dos periodos seguidos no repiten
+local monday = 1767571200 -- lunes 5 de enero de 2026, 00:00 UTC
+local d1, w1 = Missions.period(monday)
+local d0, w0 = Missions.period(monday - 1)
+assert(d1 == d0 + 1 and w1 == w0 + 1 and select(2, Missions.period(monday + 7 * 86400 - 1)) == w1)
+local dayLeft, weekLeft = Missions.left(monday + 3600)
+assert(dayLeft == 23 * 3600 and weekLeft == 7 * 86400 - 3600)
+for _, pool in { Missions.Daily, Missions.Weekly } do
+	for number = 20000, 20060 do
+		local used = {}
+		for _, list in { Missions.pick(pool, number), Missions.pick(pool, number + 1) } do
+			assert(#list == 3)
+			for _, mission in list do
+				assert(not used[mission.Event], mission.Event)
+				used[mission.Event] = true
+			end
+		end
+	end
+end
+for _, raw in { "x", {}, { Day = -3, Week = 0 / 0, Daily = { "a", -1, 2.5 }, Weekly = 7 } } do
+	local saved = clean({ Missions = raw }).Missions
+	assert(saved.Day == 0 and saved.Week == 0 and #saved.Daily == 3 and #saved.Weekly == 3 and saved.Daily[1] == 0 and saved.Daily[2] == 0)
+end
+local kept = clean({ Missions = { Day = 9, Week = 2, Daily = { 1, 2, 3 }, Weekly = { 4, 5, 6 } } }).Missions
+assert(kept.Day == 9 and kept.Daily[3] == 3 and kept.Weekly[1] == 4)
+assert(Economy.friendBonus(Config.Friends, 0) == 1 and math.abs(Economy.friendBonus(Config.Friends, 9) - 1.5) < 1e-9)
+
 local R = Config.Rebirth
 assert(Economy.rebirthCost(R, 0) == 500000 and Economy.rebirthCost(R, 1) == 1000000 and Economy.rebirthCost(R, 2) == 1500000)
 assert(Economy.multiplier(R, 2) == 2 and Economy.times(R, 1) == "×1,5" and Economy.times(R, 2) == "×2")

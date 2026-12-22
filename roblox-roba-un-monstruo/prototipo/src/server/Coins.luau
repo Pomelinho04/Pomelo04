@@ -117,7 +117,7 @@ function Coins.step()
 					income += Economy.monsterIncome(Config, monster.rarity, monster.variant, monster.level)
 				end
 			end
-			income = math.floor(income * Economy.multiplier(Config.Rebirth, data.Rebirths) * (if player:GetAttribute("DoubleCoins") then 2 else 1))
+			income = math.floor(income * Economy.multiplier(Config.Rebirth, data.Rebirths) * (if player:GetAttribute("DoubleCoins") then 2 else 1) * Economy.friendBonus(Config.Friends, player:GetAttribute("Friends") or 0))
 			player:SetAttribute("Income", income)
 			Coins.add(player, income)
 		end

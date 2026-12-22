@@ -110,6 +110,22 @@ Cada evento tiene su sonido. Están en `src/client/Sounds.luau`: para cambiar un
 
 El tiempo entre eventos está en `Config > Weather`; todo lo demás, en `Climate`.
 
+## Jefes gigantes
+
+Llega uno cada 15 minutos; el primero, a los 7 minutos y medio, para no coincidir con los eventos. Se avisa 15 segundos antes y su cuenta atrás sale junto a la del evento. Hay cuatro (Magmarex, Triceratón, Espinorrey y Rexote) y no se repite el anterior.
+
+- Aparece en un punto al azar, persigue a quien esté cerca y nunca entra en las bases. Arriba salen su vida, la dirección y la distancia.
+- Se le pega con el bate. Tiene 600 de vida más 400 por jugador, y cada golpe quita 10.
+- Pisa donde estás: sal del círculo morado antes de 1,6 segundos o pierdes 40 de vida.
+- Si no lo vencéis en unos 2 minutos, se marcha.
+- **Premio:** 2 minutos de tus ingresos, con un mínimo de 1.000 monedas, para quien le dé al menos 5 golpes. El que más pega cobra la mitad más.
+
+Todo está en `Config > Boss`.
+
+## Jugar con amigos
+
+Cada amigo de Roblox que esté en tu mismo servidor te da **+10 % de ingresos**, hasta +50 %. Sale junto a tus ingresos con 👥. En las pruebas locales de Studio los jugadores no son amigos de verdad, así que solo se ve con el juego publicado. Está en `Config > Friends`.
+
 ## Premios por renacer
 
 | Renacer | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 y más |
@@ -119,6 +135,8 @@ El tiempo entre eventos está en `Config > Weather`; todo lo demás, en `Climate
 ## Pase de batalla
 
 Tiene 8 niveles. Se sube capturando (+10 a +40 según la rareza), robando a otro jugador (+40 más) y renaciendo (+150). Los premios llegan solos.
+
+**Misiones:** en la pestaña «Misiones» del pase hay 3 diarias (+50 a +90) y 3 semanales (+300 a +400). Solo dan experiencia del pase, nunca monedas. Son las mismas para todos, se cobran solas y cambian a medianoche y los lunes, en hora UTC. Renacer no las borra. Las listas están en `Missions`.
 
 - **Gratis:** monedas, dos bates y un aura.
 - **Premium:** cuatro bates y cuatro auras. Quien lo compra tarde recibe los de los niveles ya alcanzados.
@@ -166,7 +184,7 @@ Todos los números están en `ReplicatedStorage > Shared > Config`. Lo primero q
 
 ## Qué no incluye todavía
 
-Ingresos sin conexión, trampas, Luna Roja, temporadas del pase y sonido.
+Ingresos sin conexión, trampas, Luna Roja y temporadas del pase.
 
 ## Para programar
 

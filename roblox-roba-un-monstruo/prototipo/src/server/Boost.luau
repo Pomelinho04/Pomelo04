@@ -6,6 +6,7 @@ local Bases = require(script.Parent.Bases)
 local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
 local Monsters = require(script.Parent.Monsters)
+local Missions = require(script.Parent.Missions)
 local Remotes = ReplicatedStorage.Remotes
 
 local Boost = {}
@@ -29,6 +30,7 @@ function Boost.request(player, slot, entry)
 	Bases.sync(base)
 	Coins.publish(player)
 	Data.saveSoon(player)
+	Missions.add(player, "Boost")
 	Remotes.Notice:FireClient(player, "⬆️ " .. monster.part.Name .. " ahora da ×" .. Economy.boost(Config, monster.level), "good")
 end
 

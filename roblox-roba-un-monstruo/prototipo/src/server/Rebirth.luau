@@ -6,6 +6,7 @@ local Bases = require(script.Parent.Bases)
 local Carry = require(script.Parent.Carry)
 local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
+local Missions = require(script.Parent.Missions)
 local Pass = require(script.Parent.Pass)
 local Rewards = require(script.Parent.Rewards)
 local Upgrades = require(script.Parent.Upgrades)
@@ -46,6 +47,7 @@ function Rebirth.request(player)
 	)
 	Rewards.onRebirth(player)
 	Pass.addXp(player, Config.Pass.Xp.Rebirth)
+	Missions.add(player, "Rebirth")
 end
 
 return Rebirth

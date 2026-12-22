@@ -7,6 +7,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = ReplicatedStorage.Remotes
 
 local Weather = {}
+Weather.onEnd = nil -- lo asigna Main: function(cuándo empezó), al acabar un evento
 local random = Random.new()
 local startAt = workspace:GetServerTimeNow() + Config.Weather.Every
 local endAt = 0
@@ -139,6 +140,7 @@ function Weather.step(dt)
 		return
 	elseif now >= endAt then
 		clear()
+		Weather.onEnd(startAt)
 		startAt += Config.Weather.Every
 		workspace:SetAttribute("WeatherNext", startAt)
 		return

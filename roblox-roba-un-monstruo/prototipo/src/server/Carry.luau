@@ -14,7 +14,9 @@ local Remotes = ReplicatedStorage.Remotes
 
 local Carry = {}
 Carry.onChange = nil -- lo asigna Main: function(player, carrying)
-Carry.onDelivered = nil -- igual: function(player, monster, robado a otro jugador)
+Carry.onDelivered = nil -- igual: function(player, monster, robado a otro jugador, robado de una base, también de práctica)
+Carry.onCalm = nil -- igual: function(player), al acertar una letra
+Carry.onSold = nil -- igual: function(player)
 local active = {} -- [Player] = carga en curso
 local stats = { steal = { tries = 0, wins = 0 }, wild = { tries = 0, wins = 0 } }
 local random = Random.new()
@@ -108,7 +110,7 @@ local function deliver(carry)
 	Bases.put(base, slot, carry.monster)
 	Monsters.placeHome(carry.monster)
 
-	Carry.onDelivered(carry.player, carry.monster, victimOwner ~= nil and not carry.revenge)
+	Carry.onDelivered(carry.player, carry.monster, victimOwner ~= nil and not carry.revenge, carry.victim ~= nil and not carry.revenge)
 
 	local name = Economy.monsterName(Config, carry.monster.species, carry.monster.variant)
 	Remotes.Notice:FireClient(carry.player, "¡" .. name .. " es tuyo!", "good")
@@ -144,6 +146,7 @@ function Carry.interact(player, monster)
 		Bases.detach(monster)
 		Monsters.destroy(monster)
 		Coins.add(player, price)
+		Carry.onSold(player)
 		Remotes.Notice:FireClient(player, "Vendido por " .. price .. " monedas", "good")
 		return
 	end
@@ -227,6 +230,9 @@ function Carry.answer(player, id, key)
 	local success = Fury.answer(carry.fury, id, key, os.clock())
 	if success ~= nil then
 		Remotes.FuryResult:FireClient(player, if success then "ok" else "fail")
+		if success then
+			Carry.onCalm(player)
+		end
 	end
 end
 

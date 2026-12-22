@@ -15,7 +15,7 @@ local Hud = {}
 local refresh = nil
 local shownCoins = 0
 local coinsText = nil
-local eventText, eventEdge = nil, nil
+local eventText, eventEdge, bossText, bossEdge = nil, nil, nil, nil
 
 local function count(list)
 	return if list and list ~= "" then #string.split(list, ",") else 0
@@ -23,10 +23,13 @@ end
 
 function Hud.start(gui, open)
 	local left = Enum.TextXAlignment.Left
-	-- Cuánto falta para el siguiente evento
-	local eventFrame = Ui.frame({ Position = UDim2.new(0, 12, 0.16, -34), Size = UDim2.fromOffset(212, 28), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 9, gui)
-	eventEdge = Ui.stroke(eventFrame, Ui.SOFT, 2)
-	eventText = Ui.text({ Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 1, -8) }, 15, eventFrame)
+	-- Cuánto falta para el siguiente evento y para el siguiente jefe
+	local function timer(x)
+		local frame = Ui.frame({ Position = UDim2.new(0, x, 0.16, -34), Size = UDim2.fromOffset(102, 28), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 9, gui)
+		return Ui.text({ Position = UDim2.fromOffset(5, 4), Size = UDim2.new(1, -10, 1, -8) }, 14, frame), Ui.stroke(frame, Ui.SOFT, 2)
+	end
+	eventText, eventEdge = timer(12)
+	bossText, bossEdge = timer(122)
 	local card = Ui.frame({ Position = UDim2.new(0, 12, 0.16, 0), Size = UDim2.fromOffset(212, 96), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 14, gui)
 	Ui.stroke(card, Ui.GOLD, 2)
 	-- Moneda dibujada
@@ -62,8 +65,10 @@ function Hud.start(gui, open)
 			return -- todavía cargando la partida
 		end
 		local rebirths = player:GetAttribute("Rebirths") or 0
+		local friends = player:GetAttribute("Friends") or 0
 		income.Text = "+" .. Economy.format(player:GetAttribute("Income") or 0) .. "/s"
-			.. (if rebirths > 0 then "  ·  " .. Economy.times(Config.Rebirth, rebirths) else "")
+			.. (if rebirths > 0 then " · " .. Economy.times(Config.Rebirth, rebirths) else "")
+			.. (if friends > 0 then " · 👥+" .. math.round((Economy.friendBonus(Config.Friends, friends) - 1) * 100) .. "%" else "")
 		local nextNet = Config.Nets[(player:GetAttribute("Net") or 1) + 1]
 		local cost = if nextNet then nextNet.Cost else Economy.rebirthCost(Config.Rebirth, rebirths)
 		goal.Text = (if nextNet then "Red " .. nextNet.Zone else "Renacer")
@@ -75,7 +80,7 @@ function Hud.start(gui, open)
 		index.Text = count(player:GetAttribute("Index")) - rainbows .. " / " .. #Config.SpeciesOrder * 2
 		pass.Text = "Nivel " .. (Prizes.level(player:GetAttribute("PassXp") or 0, Config.Pass.XpStep))
 	end
-	for _, name in { "Coins", "Income", "Net", "Rebirths", "Bats", "Auras", "Index", "PassXp" } do
+	for _, name in { "Coins", "Income", "Net", "Rebirths", "Bats", "Auras", "Index", "PassXp", "Friends" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()
@@ -88,15 +93,22 @@ local function stepEvent()
 	if not eventText or not startAt then
 		return
 	end
-	local left = math.max(math.ceil(startAt - now), 0)
-	local text = "⏳ Próximo evento: " .. string.format("%d:%02d", left // 60, left % 60)
-	if info then
-		text = info.Icon .. " " .. info.Label
-			.. (if left > 0 then " en " .. left .. " s" else ": " .. math.max(math.ceil(workspace:GetAttribute("WeatherEnd") - now), 0) .. " s")
+	local function clock(at)
+		local left = math.max(math.ceil(at - now), 0)
+		return string.format("%d:%02d", left // 60, left % 60)
 	end
+	-- El nombre del evento ya sale en el cartel de arriba.
+	local active = info and now >= startAt
+	local text = (if info then info.Icon .. " " else "⏳ Evento ") .. clock(if active then workspace:GetAttribute("WeatherEnd") else startAt)
 	if eventText.Text ~= text then
 		eventText.Text = text
 		eventEdge.Color = if info then Color3.fromHex(info.Color) else Ui.SOFT
+	end
+	local boss = workspace:FindFirstChild("Jefe")
+	text = if boss then "👹 ¡AHORA!" else "👹 Jefe " .. clock(workspace:GetAttribute("BossNext") or now)
+	if bossText.Text ~= text then
+		bossText.Text = text
+		bossEdge.Color = if boss then Color3.fromRGB(192, 44, 255) else Ui.SOFT
 	end
 end
 

@@ -109,7 +109,7 @@ Remotes.Strike.OnClientEvent:Connect(function(kind, position, at)
 		top = math.max(top, groundAt(position.X + math.cos(angle) * rule.Radius, position.Z + math.sin(angle) * rule.Radius))
 	end
 	position = Vector3.new(position.X, top, position.Z)
-	local color = Color3.fromHex(Climate.Kinds[kind].Color)
+	local color = Color3.fromHex(rule.Color or Climate.Kinds[kind].Color)
 	-- Círculo de aviso: el borde marca la zona mortal y el centro se llena hasta el impacto.
 	local ring = part(Enum.PartType.Cylinder, Vector3.new(0.12, rule.Radius * 2, rule.Radius * 2), color, Enum.Material.Neon, 0.65)
 	ring.CFrame = CFrame.new(position + Vector3.new(0, 0.5, 0)) * FLAT

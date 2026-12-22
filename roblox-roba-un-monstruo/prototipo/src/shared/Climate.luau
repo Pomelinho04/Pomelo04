@@ -2,6 +2,8 @@
 -- Eventos climáticos: datos que usan el servidor y el cliente.
 export type Kind = { Label: string, Icon: string, Color: string, Time: number, Tip: string, Dark: number }
 
+export type Strike = { Every: number, Warn: number, Radius: number, Near: number, Chance: number, Linger: number, Text: string, Color: string? }
+
 local Climate = {}
 
 -- Dark: cuánto se oscurece el cielo, de 0 a 1.
@@ -14,13 +16,14 @@ Climate.Kinds = {
 } :: { [string]: Kind }
 Climate.Order = { "Lluvia", "Tormenta", "Meteoritos", "Huracan", "Volcan" }
 
--- Rayos, meteoritos y bombas de lava. Every: segundos entre caídas. Warn: aviso en el suelo.
+-- Rayos, meteoritos, bombas de lava y pisotones del jefe (que no es un evento: lo lanza Boss). Every: segundos entre caídas. Warn: aviso en el suelo.
 -- Chance: con qué frecuencia caen cerca (Near) de un jugador. Linger: segundos que quema el charco que dejan.
 Climate.Strikes = {
 	Tormenta = { Every = 1.5, Warn = 1.6, Radius = 6, Near = 12, Chance = 0.7, Linger = 0, Text = "⚡ Te ha caído un rayo" },
 	Meteoritos = { Every = 0.9, Warn = 2.2, Radius = 8, Near = 16, Chance = 0.7, Linger = 0, Text = "☄️ Te ha aplastado un meteorito" },
 	Volcan = { Every = 0.2, Warn = 2.8, Radius = 7, Near = 16, Chance = 0.13, Linger = 7, Text = "🌋 Te ha quemado la lava" },
-}
+	Jefe = { Every = 0, Warn = 1.6, Radius = 11, Near = 0, Chance = 0, Linger = 0, Text = "👹 Te ha pisado el jefe", Color = "#C02CFF" },
+} :: { [string]: Strike }
 Climate.Tornado = { Speed = 13, Kill = 8, Pull = 65, PullSpeed = 24, BaseGap = 50, Text = "🌪️ Te ha tragado el huracán" }
 
 -- Fuerza de 0 a 1: crece durante `fade` segundos y mengua antes del final.

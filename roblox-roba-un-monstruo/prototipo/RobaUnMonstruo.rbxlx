@@ -482,6 +482,8 @@ return Bats
 -- Eventos climáticos: datos que usan el servidor y el cliente.
 export type Kind = { Label: string, Icon: string, Color: string, Time: number, Tip: string, Dark: number }
 
+export type Strike = { Every: number, Warn: number, Radius: number, Near: number, Chance: number, Linger: number, Text: string, Color: string? }
+
 local Climate = {}
 
 -- Dark: cuánto se oscurece el cielo, de 0 a 1.
@@ -494,13 +496,14 @@ Climate.Kinds = {
 } :: { [string]: Kind }
 Climate.Order = { "Lluvia", "Tormenta", "Meteoritos", "Huracan", "Volcan" }
 
--- Rayos, meteoritos y bombas de lava. Every: segundos entre caídas. Warn: aviso en el suelo.
+-- Rayos, meteoritos, bombas de lava y pisotones del jefe (que no es un evento: lo lanza Boss). Every: segundos entre caídas. Warn: aviso en el suelo.
 -- Chance: con qué frecuencia caen cerca (Near) de un jugador. Linger: segundos que quema el charco que dejan.
 Climate.Strikes = {
 	Tormenta = { Every = 1.5, Warn = 1.6, Radius = 6, Near = 12, Chance = 0.7, Linger = 0, Text = "⚡ Te ha caído un rayo" },
 	Meteoritos = { Every = 0.9, Warn = 2.2, Radius = 8, Near = 16, Chance = 0.7, Linger = 0, Text = "☄️ Te ha aplastado un meteorito" },
 	Volcan = { Every = 0.2, Warn = 2.8, Radius = 7, Near = 16, Chance = 0.13, Linger = 7, Text = "🌋 Te ha quemado la lava" },
-}
+	Jefe = { Every = 0, Warn = 1.6, Radius = 11, Near = 0, Chance = 0, Linger = 0, Text = "👹 Te ha pisado el jefe", Color = "#C02CFF" },
+} :: { [string]: Strike }
 Climate.Tornado = { Speed = 13, Kill = 8, Pull = 65, PullSpeed = 24, BaseGap = 50, Text = "🌪️ Te ha tragado el huracán" }
 
 -- Fuerza de 0 a 1: crece durante `fade` segundos y mengua antes del final.
@@ -606,6 +609,22 @@ local Config = {
 	-- Eventos climáticos: uno cada Every segundos, con Warning segundos de aviso.
 	-- Fade: segundos que tarda en llegar a toda su fuerza, y en irse.
 	Weather = { Every = 300, Warning = 10, Fade = 12 },
+	-- Jefe gigante. First cae a mitad entre dos eventos, para que no coincidan.
+	Boss = {
+		First = 450, Every = 900, Time = 125, Warning = 15,
+		Health = 600, HealthPerPlayer = 400, Damage = 10, -- por golpe de bate
+		Scale = 8, Reach = 19, Speed = 9, Sight = 120, BaseGap = 48,
+		StompEvery = 3.5, StompRange = 40, StompDamage = 40,
+		-- Premio para quien haga al menos MinDamage: Coins, o Seconds de sus ingresos si es más. El que más pega, × BestBonus.
+		MinDamage = 50, Coins = 1000, Seconds = 120, BestBonus = 1.5,
+		Kinds = {
+			{ Species = "Magmarex", Name = "Magmarex el Titán" },
+			{ Species = "Triceratoncho", Name = "Triceratón de Guerra" },
+			{ Species = "Espinorrey", Name = "Espinorrey Colosal" },
+			{ Species = "Rexito", Name = "Rexote el Hambriento" },
+		},
+	},
+	Friends = { Bonus = 0.1, Max = 5 }, -- ingresos de más por cada amigo en el servidor
 	FuryBlast = { Push = 70, Up = 45, Stun = 0.9 }, -- explosión al llegar la Furia al máximo
 	Lock = { Duration = 60, Cooldown = 20 },
 	SellSeconds = 30, -- vender da estos segundos de ingresos
@@ -728,6 +747,7 @@ export type Data = {
 	PassPaid: number,
 	Monsters: { string }, -- uno por hueco posible: "Raro", "Raro*" si es dorado, "Raro+2" si está mejorado, "" si está vacío
 	Index: { string }, -- los que ha tenido alguna vez, escritos igual pero sin nivel
+	Missions: { Day: number, Week: number, Daily: { number }, Weekly: { number } }, -- progreso; Day y Week, de cuándo es
 	Receipts: { string }, -- últimas compras con Robux ya entregadas
 }
 export type RebirthRules = { BaseCost: number, CostStep: number, IncomeBonus: number }
@@ -755,6 +775,11 @@ end
 
 function Economy.multiplier(rules: RebirthRules, rebirths: number): number
 	return 1 + rules.IncomeBonus * rebirths
+end
+
+-- Multiplicador por jugar con amigos.
+function Economy.friendBonus(rules: { Bonus: number, Max: number }, friends: number): number
+	return 1 + rules.Bonus * math.min(friends, rules.Max)
 end
 
 -- Cómo se guarda un monstruo: su clave de Config.Species, la marca si es especial y "+nivel" si está mejorado.
@@ -880,6 +905,11 @@ function Economy.sanitize(raw: any, limits: Limits, isMonster: (any) -> boolean)
 		end
 		return list
 	end
+	local missions = if type(source.Missions) == "table" then source.Missions else {}
+	local function progress(saved: any): { number }
+		local list = if type(saved) == "table" then saved else {}
+		return { whole(list[1], 0, 1e6), whole(list[2], 0, 1e6), whole(list[3], 0, 1e6) }
+	end
 	local bats = owned({ limits.DefaultBat }, source.Bats, limits.Bats)
 	local auras = owned({}, source.Auras, limits.Auras)
 	return {
@@ -897,6 +927,12 @@ function Economy.sanitize(raw: any, limits: Limits, isMonster: (any) -> boolean)
 		PassPaid = whole(source.PassPaid, 0, limits.MaxPass),
 		Monsters = monsters,
 		Index = index,
+		Missions = {
+			Day = whole(missions.Day, 0, 1e9),
+			Week = whole(missions.Week, 0, 1e9),
+			Daily = progress(missions.Daily),
+			Weekly = progress(missions.Weekly),
+		},
 		Receipts = receipts,
 	}
 end
@@ -1575,6 +1611,64 @@ return MapArt
       </Item>
       <Item class="ModuleScript" referent="32">
         <Properties>
+          <string name="Name">Missions</string>
+          <string name="Source"><![CDATA[--!strict
+-- Misiones diarias y semanales. Solo dan experiencia para el pase.
+-- Son las mismas para todos y cambian solas: a medianoche (hora UTC) y los lunes.
+export type Mission = { Event: string, Goal: number, Xp: number, Icon: string, Text: string }
+
+local Missions = {}
+Missions.DAY = 86400
+local PER_LIST = 3
+
+-- Event es lo que se cuenta; lo avisa el servidor (Missions.add).
+Missions.Daily = {
+	{ Event = "Capture", Goal = 8, Xp = 60, Icon = "🥅", Text = "Captura 8 monstruos" },
+	{ Event = "Calm", Goal = 20, Xp = 60, Icon = "😌", Text = "Acierta 20 letras al calmarlos" },
+	{ Event = "Steal", Goal = 3, Xp = 80, Icon = "🥷", Text = "Roba 3 monstruos" },
+	{ Event = "Survive", Goal = 2, Xp = 70, Icon = "🌪️", Text = "Supera 2 eventos sin morir" },
+	{ Event = "Boost", Goal = 1, Xp = 60, Icon = "⬆️", Text = "Mejora 1 monstruo" },
+	{ Event = "Boss", Goal = 1, Xp = 90, Icon = "👹", Text = "Ayuda a vencer a 1 jefe" },
+	{ Event = "Uncommon", Goal = 5, Xp = 70, Icon = "💠", Text = "Captura 5 poco comunes o mejores" },
+	{ Event = "Sell", Goal = 4, Xp = 50, Icon = "💰", Text = "Vende 4 monstruos" },
+} :: { Mission }
+Missions.Weekly = {
+	{ Event = "Capture", Goal = 60, Xp = 300, Icon = "🥅", Text = "Captura 60 monstruos" },
+	{ Event = "Boss", Goal = 5, Xp = 400, Icon = "👹", Text = "Ayuda a vencer a 5 jefes" },
+	{ Event = "Rebirth", Goal = 1, Xp = 350, Icon = "♻️", Text = "Renace 1 vez" },
+	{ Event = "Steal", Goal = 20, Xp = 350, Icon = "🥷", Text = "Roba 20 monstruos" },
+	{ Event = "Calm", Goal = 150, Xp = 300, Icon = "😌", Text = "Acierta 150 letras al calmarlos" },
+	{ Event = "Survive", Goal = 12, Xp = 350, Icon = "🌪️", Text = "Supera 12 eventos sin morir" },
+	{ Event = "Boost", Goal = 8, Xp = 300, Icon = "⬆️", Text = "Mejora monstruos 8 veces" },
+} :: { Mission }
+
+-- Número del día y de la semana (empieza en lunes) para una hora Unix.
+function Missions.period(time: number): (number, number)
+	local day = math.floor(time / Missions.DAY)
+	return day, math.floor((day + 3) / 7)
+end
+
+-- Segundos que quedan de día y de semana.
+function Missions.left(time: number): (number, number)
+	local day, week = Missions.period(time)
+	return (day + 1) * Missions.DAY - time, ((week + 1) * 7 - 3) * Missions.DAY - time
+end
+
+-- Las tres que tocan. Dos periodos seguidos no repiten ninguna.
+function Missions.pick(pool: { Mission }, number: number): { Mission }
+	local list = {}
+	for i = 0, PER_LIST - 1 do
+		table.insert(list, pool[(number * PER_LIST + i) % #pool + 1])
+	end
+	return list
+end
+
+return Missions
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="33">
+        <Properties>
           <string name="Name">MonsterArt</string>
           <string name="Source"><![CDATA[--!strict
 -- Aspecto de los monstruos, como listas de piezas (sin nada de Roblox dentro).
@@ -2170,7 +2264,7 @@ return Art
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Prizes</string>
           <string name="Source"><![CDATA[--!strict
@@ -2223,7 +2317,7 @@ return Prizes
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">PropArt</string>
           <string name="Source"><![CDATA[--!strict
@@ -2347,7 +2441,7 @@ return PropArt
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">Shapes</string>
           <string name="Source"><![CDATA[-- Convierte las piezas de los módulos de arte en Parts.
@@ -2437,15 +2531,15 @@ return Shapes
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="36">
+  <Item class="ServerScriptService" referent="37">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="37">
+    <Item class="Folder" referent="38">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">Aura</string>
           <string name="Source"><![CDATA[-- Pone al personaje el aura elegida.
@@ -2497,7 +2591,7 @@ return Aura
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">Bases</string>
           <string name="Source"><![CDATA[-- Bases, huecos y dueños. Una base sin jugador se llena de monstruos de práctica.
@@ -2729,7 +2823,7 @@ return Bases
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">Bat</string>
           <string name="Source"><![CDATA[-- Bate: cada clic lo mueve. Si acierta, quita el monstruo y tumba; entre dos con PvP, quita vida.
@@ -2739,6 +2833,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Bats = require(ReplicatedStorage.Shared.Bats)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Shapes = require(ReplicatedStorage.Shared.Shapes)
+local Boss = require(script.Parent.Boss)
 local Carry = require(script.Parent.Carry)
 local Data = require(script.Parent.Data)
 local Pvp = require(script.Parent.Pvp)
@@ -2786,12 +2881,16 @@ local function swing(player, tool)
 	lastSwing[player] = now
 	tool:SetAttribute("Swings", (tool:GetAttribute("Swings") or 0) + 1) -- los demás ven el golpe
 
-	-- Fallar no gasta la recarga; acertar sí.
-	if now < (readyAt[player] or 0) then
-		return
+	-- Fallar no gasta la recarga; acertar a un jugador sí. Al jefe se le puede dar siempre.
+	local target, targetRoot = nil, nil
+	if now >= (readyAt[player] or 0) then
+		target, targetRoot = findTarget(player, root)
 	end
-	local target, targetRoot = findTarget(player, root)
 	if not target then
+		local where = Boss.hit(player, root)
+		if where then
+			Remotes.BatHit:FireAllClients(where, tool:GetAttribute("Skin"))
+		end
 		return
 	end
 	local offset = targetRoot.Position - root.Position
@@ -2920,7 +3019,7 @@ return Bat
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">Boost</string>
           <string name="Source"><![CDATA[-- Mejora un monstruo de tu base: ×2, ×5, ×10 y ×30. La mejora va con él, también si te lo roban.
@@ -2931,6 +3030,7 @@ local Bases = require(script.Parent.Bases)
 local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
 local Monsters = require(script.Parent.Monsters)
+local Missions = require(script.Parent.Missions)
 local Remotes = ReplicatedStorage.Remotes
 
 local Boost = {}
@@ -2954,6 +3054,7 @@ function Boost.request(player, slot, entry)
 	Bases.sync(base)
 	Coins.publish(player)
 	Data.saveSoon(player)
+	Missions.add(player, "Boost")
 	Remotes.Notice:FireClient(player, "⬆️ " .. monster.part.Name .. " ahora da ×" .. Economy.boost(Config, monster.level), "good")
 end
 
@@ -2961,7 +3062,252 @@ return Boost
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
+        <Properties>
+          <string name="Name">Boss</string>
+          <string name="Source"><![CDATA[-- Jefe gigante: aparece cada cierto tiempo, persigue a quien esté cerca y se le pega con el bate.
+-- El cliente lo dibuja sobre la pieza con la etiqueta "Jefe" (atributos Health, MaxHealth, Title y EndsAt).
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Climate = require(ReplicatedStorage.Shared.Climate)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Economy = require(ReplicatedStorage.Shared.Economy)
+local Coins = require(script.Parent.Coins)
+local Remotes = ReplicatedStorage.Remotes
+
+local Boss = {}
+Boss.onDefeated = nil -- lo asigna Main: function(player), para cada uno que ha ayudado
+local RULE = Config.Boss
+local STOMP = Climate.Strikes.Jefe
+local random = Random.new()
+local nextAt = workspace:GetServerTimeNow() + RULE.First
+workspace:SetAttribute("BossNext", nextAt)
+local warned = false
+local lastKind = 0
+local boss = nil
+
+local function flat(vector)
+	return Vector3.new(vector.X, 0, vector.Z)
+end
+
+local function randomPoint()
+	local angle, distance = random:NextNumber() * math.pi * 2, math.sqrt(random:NextNumber()) * Config.Map.Radius * 0.75
+	return Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance)
+end
+
+-- Aparta un punto de las bases: ahí los jugadores están a salvo.
+local function outside(position)
+	for _, base in Config.Map.Bases do
+		local center = Vector3.new(base[1], 0, base[2])
+		local away = position - center
+		if away.Magnitude < RULE.BaseGap then
+			return center + (if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)) * RULE.BaseGap
+		end
+	end
+	return position
+end
+
+-- Altura del suelo contando las montañas.
+local function groundAt(position)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { workspace.Mapa.Colinas }
+	local hit = workspace:Raycast(Vector3.new(position.X, 60, position.Z), Vector3.new(0, -60, 0), params)
+	return if hit then hit.Position.Y else 0
+end
+
+-- Jugadores vivos fuera de las bases
+local function exposed()
+	local list = {}
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if root and humanoid and humanoid.Health > 0 and not Climate.isSafe(root.Position.X, root.Position.Z, Config.Map.Bases, Config.Map.BaseHalfSize, 0) then
+			table.insert(list, { player = player, root = root, humanoid = humanoid })
+		end
+	end
+	return list
+end
+
+function Boss.spawn(now)
+	local kind = random:NextInteger(1, #RULE.Kinds)
+	if kind == lastKind then
+		kind = kind % #RULE.Kinds + 1
+	end
+	lastKind = kind
+	local info = RULE.Kinds[kind]
+	local health = RULE.Health + RULE.HealthPerPlayer * #Players:GetPlayers()
+	local spot = outside(randomPoint())
+	local part = Instance.new("Part")
+	part.Name = "Jefe"
+	part.Size = Vector3.new(1, 1, 1)
+	part.Transparency = 1
+	part.Anchored = true
+	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+	part.CFrame = CFrame.new(spot + Vector3.new(0, groundAt(spot) + 1.5 * RULE.Scale, 0))
+	part:SetAttribute("Species", info.Species)
+	part:SetAttribute("Rarity", Config.Species[info.Species].Rarity)
+	part:SetAttribute("Variant", "")
+	part:SetAttribute("State", "Boss")
+	part:SetAttribute("Scale", RULE.Scale)
+	part:SetAttribute("Title", info.Name)
+	part:SetAttribute("Health", health)
+	part:SetAttribute("MaxHealth", health)
+	part:SetAttribute("EndsAt", now + RULE.Time)
+	part.Parent = workspace
+	CollectionService:AddTag(part, "Jefe")
+	boss = {
+		part = part, name = info.Name, health = health, endAt = now + RULE.Time,
+		position = spot, ground = groundAt(spot), goal = outside(randomPoint()), look = Vector3.new(0, 0, -1),
+		hits = {}, stomps = {}, nextStomp = now + 4, nextLook = 0,
+	}
+	Remotes.Notice:FireAllClients("👹 ¡" .. info.Name .. " ha aparecido! Id a por él con el bate", "bad")
+end
+
+local function remove()
+	boss.part:Destroy()
+	boss = nil
+end
+
+local function defeat()
+	local dead = boss
+	remove()
+	Remotes.Boom:FireAllClients(dead.position + Vector3.new(0, dead.ground + RULE.Scale, 0), 24)
+	local best, most = nil, 0
+	for player, damage in dead.hits do
+		if damage > most then
+			best, most = player, damage
+		end
+	end
+	Remotes.Notice:FireAllClients("🏆 ¡" .. dead.name .. " ha caído! El que más ha pegado: " .. best.DisplayName, "good")
+	for player, damage in dead.hits do
+		if player.Parent and damage >= RULE.MinDamage then
+			local prize = math.max(RULE.Coins, (player:GetAttribute("Income") or 0) * RULE.Seconds)
+			prize = math.floor(prize * (if player == best then RULE.BestBonus else 1))
+			Coins.add(player, prize)
+			Remotes.Notice:FireClient(player, "👹 Premio por el jefe: +" .. Economy.format(prize) .. " monedas", "good")
+			Boss.onDefeated(player)
+		end
+	end
+end
+
+-- Golpe de bate. Devuelve dónde ha dado, o nil si no llega.
+function Boss.hit(player, root)
+	if not boss then
+		return nil
+	end
+	local offset = flat(boss.position - root.Position)
+	if offset.Magnitude > RULE.Reach or offset.Magnitude > 4 and offset:Dot(root.CFrame.LookVector) <= 0 then
+		return nil
+	end
+	local where = root.Position + root.CFrame.LookVector * 4 + Vector3.new(0, 2, 0)
+	boss.hits[player] = (boss.hits[player] or 0) + RULE.Damage
+	boss.health -= RULE.Damage
+	boss.part:SetAttribute("Health", math.max(boss.health, 0))
+	if boss.health <= 0 then
+		defeat()
+	end
+	return where
+end
+
+local function stomp(targets, now)
+	-- Pisa donde está el más cercano; si no hay nadie a mano, no ataca.
+	local target, best = nil, RULE.StompRange
+	for _, option in targets do
+		local distance = flat(option.root.Position - boss.position).Magnitude
+		if distance < best then
+			target, best = option, distance
+		end
+	end
+	if not target then
+		return
+	end
+	local position = flat(target.root.Position)
+	table.insert(boss.stomps, { position = position, at = now + STOMP.Warn })
+	Remotes.Strike:FireAllClients("Jefe", position, now + STOMP.Warn)
+end
+
+local function land(targets, position)
+	for _, target in targets do
+		local away = flat(target.root.Position - position)
+		if target.humanoid.Health > 0 and away.Magnitude <= STOMP.Radius then
+			target.humanoid.Health = math.max(target.humanoid.Health - RULE.StompDamage, 0)
+			local push = if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
+			Remotes.Knock:FireClient(target.player, push * 45 + Vector3.new(0, 30, 0))
+			if target.humanoid.Health <= 0 then
+				Remotes.Notice:FireClient(target.player, STOMP.Text, "bad")
+			end
+		end
+	end
+end
+
+local function move(targets, now, dt)
+	-- Va a por el jugador más cercano; si no, pasea.
+	local goal, best = boss.goal, RULE.Sight
+	for _, option in targets do
+		local distance = flat(option.root.Position - boss.position).Magnitude
+		if distance < best then
+			goal, best = flat(option.root.Position), distance
+		end
+	end
+	local way = goal - boss.position
+	if goal == boss.goal and way.Magnitude < 5 then
+		boss.goal = outside(randomPoint())
+	elseif way.Magnitude > (if goal == boss.goal then 1 else 8) then
+		boss.look = way.Unit
+		local before = boss.position
+		boss.position = outside(before + way.Unit * math.min(RULE.Speed * dt, way.Magnitude))
+		if goal == boss.goal and flat(boss.position - before).Magnitude < RULE.Speed * dt * 0.3 then
+			boss.goal = outside(randomPoint()) -- atascado contra una base
+		end
+	end
+	if now >= boss.nextLook then
+		boss.nextLook = now + 0.25
+		boss.height = groundAt(boss.position)
+	end
+	boss.ground += ((boss.height or 0) - boss.ground) * math.min(dt * 3, 1)
+	local feet = boss.position + Vector3.new(0, boss.ground + 1.5 * RULE.Scale, 0)
+	boss.part.CFrame = CFrame.lookAt(feet, feet + boss.look)
+end
+
+function Boss.step(dt)
+	local now = workspace:GetServerTimeNow()
+	if not boss then
+		if now >= nextAt then
+			warned = false
+			nextAt += RULE.Every
+			workspace:SetAttribute("BossNext", nextAt)
+			Boss.spawn(now)
+		elseif not warned and now >= nextAt - RULE.Warning then
+			warned = true
+			Remotes.Notice:FireAllClients("👹 Un jefe gigante llega en " .. RULE.Warning .. " s", "bad")
+		end
+		return
+	elseif now >= boss.endAt then
+		Remotes.Notice:FireAllClients("👹 " .. boss.name .. " se ha marchado", "bad")
+		remove()
+		return
+	end
+	local targets = exposed()
+	move(targets, now, dt)
+	if now >= boss.nextStomp then
+		boss.nextStomp = now + RULE.StompEvery
+		stomp(targets, now)
+	end
+	for i = #boss.stomps, 1, -1 do
+		if now >= boss.stomps[i].at then
+			land(targets, table.remove(boss.stomps, i).position)
+		end
+	end
+end
+
+return Boss
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">Carry</string>
           <string name="Source"><![CDATA[-- Cargar, Furia, entrega y escape. El servidor decide todo.
@@ -2980,7 +3326,9 @@ local Remotes = ReplicatedStorage.Remotes
 
 local Carry = {}
 Carry.onChange = nil -- lo asigna Main: function(player, carrying)
-Carry.onDelivered = nil -- igual: function(player, monster, robado a otro jugador)
+Carry.onDelivered = nil -- igual: function(player, monster, robado a otro jugador, robado de una base, también de práctica)
+Carry.onCalm = nil -- igual: function(player), al acertar una letra
+Carry.onSold = nil -- igual: function(player)
 local active = {} -- [Player] = carga en curso
 local stats = { steal = { tries = 0, wins = 0 }, wild = { tries = 0, wins = 0 } }
 local random = Random.new()
@@ -3074,7 +3422,7 @@ local function deliver(carry)
 	Bases.put(base, slot, carry.monster)
 	Monsters.placeHome(carry.monster)
 
-	Carry.onDelivered(carry.player, carry.monster, victimOwner ~= nil and not carry.revenge)
+	Carry.onDelivered(carry.player, carry.monster, victimOwner ~= nil and not carry.revenge, carry.victim ~= nil and not carry.revenge)
 
 	local name = Economy.monsterName(Config, carry.monster.species, carry.monster.variant)
 	Remotes.Notice:FireClient(carry.player, "¡" .. name .. " es tuyo!", "good")
@@ -3110,6 +3458,7 @@ function Carry.interact(player, monster)
 		Bases.detach(monster)
 		Monsters.destroy(monster)
 		Coins.add(player, price)
+		Carry.onSold(player)
 		Remotes.Notice:FireClient(player, "Vendido por " .. price .. " monedas", "good")
 		return
 	end
@@ -3193,6 +3542,9 @@ function Carry.answer(player, id, key)
 	local success = Fury.answer(carry.fury, id, key, os.clock())
 	if success ~= nil then
 		Remotes.FuryResult:FireClient(player, if success then "ok" else "fail")
+		if success then
+			Carry.onCalm(player)
+		end
 	end
 end
 
@@ -3249,7 +3601,7 @@ return Carry
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">Coins</string>
           <string name="Source"><![CDATA[-- Ingresos por segundo, ventas y compra de redes.
@@ -3371,7 +3723,7 @@ function Coins.step()
 					income += Economy.monsterIncome(Config, monster.rarity, monster.variant, monster.level)
 				end
 			end
-			income = math.floor(income * Economy.multiplier(Config.Rebirth, data.Rebirths) * (if player:GetAttribute("DoubleCoins") then 2 else 1))
+			income = math.floor(income * Economy.multiplier(Config.Rebirth, data.Rebirths) * (if player:GetAttribute("DoubleCoins") then 2 else 1) * Economy.friendBonus(Config.Friends, player:GetAttribute("Friends") or 0))
 			player:SetAttribute("Income", income)
 			Coins.add(player, income)
 		end
@@ -3382,7 +3734,7 @@ return Coins
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">Crates</string>
           <string name="Source"><![CDATA[-- Cajas y colección: el servidor sortea, cobra y guarda. El cliente solo enseña el resultado.
@@ -3461,7 +3813,7 @@ return Crates
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">Data</string>
           <string name="Source"><![CDATA[-- Guardado con bloqueo de sesión: una partida solo puede estar abierta en un servidor.
@@ -3676,7 +4028,67 @@ return Data
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="48">
+        <Properties>
+          <string name="Name">Friends</string>
+          <string name="Source"><![CDATA[-- Más monedas por cada amigo que esté en el mismo servidor. Coins lee el atributo Friends.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Remotes = ReplicatedStorage.Remotes
+
+local Friends = {}
+local with = {} -- [Player] = { [Player amigo] = true }
+
+local function publish(player)
+	local count = 0
+	for _ in with[player] do
+		count += 1
+	end
+	player:SetAttribute("Friends", count)
+end
+
+local function greet(player, friend)
+	Remotes.Notice:FireClient(player, "👥 " .. friend.DisplayName .. " está aquí: +" .. math.round(Config.Friends.Bonus * 100) .. " % de monedas", "good")
+end
+
+-- Pregunta a Roblox por cada jugador del servidor. Puede tardar.
+function Friends.setup(player)
+	with[player] = {}
+	publish(player)
+	for _, other in Players:GetPlayers() do
+		if other == player or not with[other] then
+			continue
+		end
+		local ok, friends = pcall(function()
+			return player:IsFriendsWithAsync(other.UserId)
+		end)
+		-- Mientras respondía, cualquiera de los dos se ha podido ir.
+		if ok and friends and with[player] and with[other] then
+			with[player][other], with[other][player] = true, true
+			publish(player)
+			publish(other)
+			greet(player, other)
+			greet(other, player)
+		end
+	end
+end
+
+function Friends.forget(player)
+	for friend in with[player] or {} do
+		if with[friend] then
+			with[friend][player] = nil
+			publish(friend)
+		end
+	end
+	with[player] = nil
+end
+
+return Friends
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">Index</string>
           <string name="Source"><![CDATA[-- Índice: qué monstruos ha tenido cada jugador, normales y especiales. No se pierde al renacer.
@@ -3738,7 +4150,7 @@ return Index
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="47">
+      <Item class="Script" referent="50">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -3747,6 +4159,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local World = require(script.Parent.World)
 local Monsters = require(script.Parent.Monsters)
 local Bases = require(script.Parent.Bases)
@@ -3759,6 +4172,9 @@ local Index = require(script.Parent.Index)
 local Shop = require(script.Parent.Shop)
 local Bat = require(script.Parent.Bat)
 local Boost = require(script.Parent.Boost)
+local Boss = require(script.Parent.Boss)
+local Friends = require(script.Parent.Friends)
+local Missions = require(script.Parent.Missions)
 local Pass = require(script.Parent.Pass)
 local Plates = require(script.Parent.Plates)
 local Protect = require(script.Parent.Protect)
@@ -3773,10 +4189,24 @@ Players.CharacterAutoLoads = false
 
 Monsters.onTriggered = Carry.interact
 Bases.beforeClear = Carry.cancelMonster
-Carry.onDelivered = function(player, monster, stolen)
+Carry.onDelivered = function(player, monster, stolen, fromBase)
 	Pass.onDelivered(player, monster.rarity, stolen)
 	Index.add(player, monster)
+	Missions.add(player, if fromBase then "Steal" else "Capture")
+	if not fromBase and monster.rarity ~= Config.RarityOrder[1] then
+		Missions.add(player, "Uncommon")
+	end
 end
+Carry.onCalm = function(player)
+	Missions.add(player, "Calm")
+end
+Carry.onSold = function(player)
+	Missions.add(player, "Sell")
+end
+Boss.onDefeated = function(player)
+	Missions.add(player, "Boss")
+end
+Weather.onEnd = Missions.onEventEnd
 -- Con un monstruo encima no hay bate, y todos ven los brazos en alto.
 Carry.onChange = function(player, carrying)
 	if player.Character then
@@ -3804,6 +4234,7 @@ local function onCharacter(player, character)
 	Pvp.onCharacter(player)
 	humanoid.Died:Once(function()
 		Carry.drop(player, "caído")
+		Missions.onDeath(player)
 		task.wait(Players.RespawnTime)
 		if player.Parent then
 			player:LoadCharacter()
@@ -3829,7 +4260,9 @@ local function onPlayer(player)
 		Coins.setup(player)
 		Rewards.catchUp(player)
 		Index.catchUp(player)
+		Missions.setup(player)
 		task.spawn(Pass.setup, player)
+		task.spawn(Friends.setup, player)
 		task.spawn(Shop.setup, player)
 	end
 	player.CharacterAdded:Connect(function(character)
@@ -3849,6 +4282,8 @@ local function onLeave(player)
 	Bat.forget(player)
 	Protect.forget(player)
 	Pvp.forget(player)
+	Missions.forget(player)
+	Friends.forget(player)
 	Plates.forget(player)
 	Data.release(player) -- espera a que termine de guardar
 end
@@ -3880,6 +4315,7 @@ end)
 RunService.Heartbeat:Connect(Plates.step)
 RunService.Heartbeat:Connect(Bases.trap)
 RunService.Heartbeat:Connect(Weather.step)
+RunService.Heartbeat:Connect(Boss.step)
 RunService.Heartbeat:Connect(Carry.step)
 
 task.spawn(function()
@@ -3887,13 +4323,112 @@ task.spawn(function()
 		task.wait(1)
 		Coins.step()
 		Protect.step()
+		Missions.step()
 		Data.step()
 	end
 end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="48">
+      <Item class="ModuleScript" referent="51">
+        <Properties>
+          <string name="Name">Missions</string>
+          <string name="Source"><![CDATA[-- Cuenta las misiones de cada jugador y entrega su experiencia para el pase.
+-- El cliente lee el atributo Missions: "día;semana;progreso diario;progreso semanal".
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local List = require(ReplicatedStorage.Shared.Missions)
+local Data = require(script.Parent.Data)
+local Pass = require(script.Parent.Pass)
+local Remotes = ReplicatedStorage.Remotes
+
+local Missions = {}
+local cleanSince = {} -- [Player] = desde cuándo está aquí sin morir
+
+local function publish(player, saved)
+	player:SetAttribute("Missions", table.concat({ saved.Day, saved.Week, table.concat(saved.Daily, ","), table.concat(saved.Weekly, ",") }, ";"))
+end
+
+-- Pone las del día y la semana actuales; al cambiar, el progreso empieza de cero.
+local function renew(player)
+	local data = Data.get(player)
+	if not data then
+		return nil
+	end
+	local saved = data.Missions
+	local day, week = List.period(os.time())
+	if saved.Day ~= day or saved.Week ~= week or not player:GetAttribute("Missions") then
+		if saved.Day ~= day then
+			saved.Day, saved.Daily = day, { 0, 0, 0 }
+		end
+		if saved.Week ~= week then
+			saved.Week, saved.Weekly = week, { 0, 0, 0 }
+		end
+		publish(player, saved)
+	end
+	return saved
+end
+
+function Missions.setup(player)
+	cleanSince[player] = workspace:GetServerTimeNow()
+	renew(player)
+end
+
+function Missions.add(player, event)
+	local saved = renew(player)
+	if not saved then
+		return
+	end
+	local changed = false
+	for _, group in {
+		{ list = List.pick(List.Daily, saved.Day), progress = saved.Daily, name = "Misión diaria" },
+		{ list = List.pick(List.Weekly, saved.Week), progress = saved.Weekly, name = "Misión semanal" },
+	} do
+		for i, mission in group.list do
+			if mission.Event == event and group.progress[i] < mission.Goal then
+				changed = true
+				group.progress[i] += 1
+				if group.progress[i] == mission.Goal then
+					Remotes.Notice:FireClient(player, "📜 " .. group.name .. " hecha: +" .. mission.Xp .. " XP para el pase", "good")
+					Pass.addXp(player, mission.Xp)
+					Data.saveSoon(player)
+				end
+			end
+		end
+	end
+	if changed then
+		publish(player, saved)
+	end
+end
+
+function Missions.onDeath(player)
+	cleanSince[player] = workspace:GetServerTimeNow()
+end
+
+-- Al acabar un evento: cuenta para quien estaba desde el principio y no ha muerto.
+function Missions.onEventEnd(startAt)
+	for player, since in table.clone(cleanSince) do
+		if since <= startAt then
+			Missions.add(player, "Survive")
+		end
+	end
+end
+
+-- Llamar cada segundo: cambia las misiones a su hora aunque nadie salga.
+function Missions.step()
+	for player in table.clone(cleanSince) do
+		renew(player)
+	end
+end
+
+function Missions.forget(player)
+	cleanSince[player] = nil
+end
+
+return Missions
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="52">
         <Properties>
           <string name="Name">Monsters</string>
           <string name="Source"><![CDATA[-- Crea monstruos y los mueve. Cada monstruo es una tabla única con un solo hogar:
@@ -4055,7 +4590,7 @@ return Monsters
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="53">
         <Properties>
           <string name="Name">Pass</string>
           <string name="Source"><![CDATA[-- Pase de batalla: experiencia, niveles y lado premium (un pase de juego de Roblox).
@@ -4157,7 +4692,7 @@ return Pass
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="54">
         <Properties>
           <string name="Name">Plates</string>
           <string name="Source"><![CDATA[-- Placas del suelo de la base: se activan al pisarlas. Hay que salir y volver a pisar para repetir.
@@ -4237,7 +4772,7 @@ return Plates
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="51">
+      <Item class="ModuleScript" referent="55">
         <Properties>
           <string name="Name">Protect</string>
           <string name="Source"><![CDATA[-- Protecciones contra robos entre jugadores. La base de práctica no usa nada de esto.
@@ -4360,7 +4895,7 @@ return Protect
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="52">
+      <Item class="ModuleScript" referent="56">
         <Properties>
           <string name="Name">Pvp</string>
           <string name="Source"><![CDATA[-- Modo PvP de cada jugador y quién está tumbado.
@@ -4469,7 +5004,7 @@ return Pvp
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="53">
+      <Item class="ModuleScript" referent="57">
         <Properties>
           <string name="Name">Rebirth</string>
           <string name="Source"><![CDATA[-- Renacer: se pierde todo menos el pase, el índice, los bates y las auras, a cambio de más ingresos para siempre.
@@ -4480,6 +5015,7 @@ local Bases = require(script.Parent.Bases)
 local Carry = require(script.Parent.Carry)
 local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
+local Missions = require(script.Parent.Missions)
 local Pass = require(script.Parent.Pass)
 local Rewards = require(script.Parent.Rewards)
 local Upgrades = require(script.Parent.Upgrades)
@@ -4520,13 +5056,14 @@ function Rebirth.request(player)
 	)
 	Rewards.onRebirth(player)
 	Pass.addXp(player, Config.Pass.Xp.Rebirth)
+	Missions.add(player, "Rebirth")
 end
 
 return Rebirth
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="54">
+      <Item class="ModuleScript" referent="58">
         <Properties>
           <string name="Name">Rewards</string>
           <string name="Source"><![CDATA[-- Entrega premios fijos: monedas, bates y auras.
@@ -4588,7 +5125,7 @@ return Rewards
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="55">
+      <Item class="ModuleScript" referent="59">
         <Properties>
           <string name="Name">Shop</string>
           <string name="Source"><![CDATA[-- Tienda con Robux: bolsas de monedas (productos) e ingresos dobles (pase de juego).
@@ -4708,7 +5245,7 @@ return Shop
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="56">
+      <Item class="ModuleScript" referent="60">
         <Properties>
           <string name="Name">Upgrades</string>
           <string name="Source"><![CDATA[-- Mejora de velocidad por niveles. Se pierde al renacer.
@@ -4755,7 +5292,7 @@ return Upgrades
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="57">
+      <Item class="ModuleScript" referent="61">
         <Properties>
           <string name="Name">Weather</string>
           <string name="Source"><![CDATA[-- Eventos climáticos: uno cada cierto tiempo, nunca dos a la vez. Aquí se decide a quién alcanzan.
@@ -4767,6 +5304,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = ReplicatedStorage.Remotes
 
 local Weather = {}
+Weather.onEnd = nil -- lo asigna Main: function(cuándo empezó), al acabar un evento
 local random = Random.new()
 local startAt = workspace:GetServerTimeNow() + Config.Weather.Every
 local endAt = 0
@@ -4899,6 +5437,7 @@ function Weather.step(dt)
 		return
 	elseif now >= endAt then
 		clear()
+		Weather.onEnd(startAt)
 		startAt += Config.Weather.Every
 		workspace:SetAttribute("WeatherNext", startAt)
 		return
@@ -4939,7 +5478,7 @@ return Weather
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="58">
+      <Item class="ModuleScript" referent="62">
         <Properties>
           <string name="Name">World</string>
           <string name="Source"><![CDATA[-- Construye el mapa del prototipo con piezas simples.
@@ -5185,20 +5724,20 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="59">
+  <Item class="StarterPlayer" referent="63">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="60">
+    <Item class="StarterPlayerScripts" referent="64">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="61">
+      <Item class="Folder" referent="65">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">BoostMenu</string>
             <string name="Source"><![CDATA[-- Ventana para mejorar los monstruos de tu base: ×2, ×5, ×10 y ×30.
@@ -5307,7 +5846,77 @@ return BoostMenu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="67">
+          <Properties>
+            <string name="Name">BossBar</string>
+            <string name="Source"><![CDATA[-- El jefe: su dibujo gigante y la barra de vida de arriba, con la distancia y el tiempo que queda.
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local Economy = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Economy"))
+local Looks = require(script.Parent:WaitForChild("Looks"))
+local Sounds = require(script.Parent:WaitForChild("Sounds"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
+local player = Players.LocalPlayer
+
+local BossBar = {}
+local boss = nil
+local frame, title, note, setHealth, healthText = nil, nil, nil, nil, nil
+
+local function add(root)
+	boss = root
+	Looks.add(root)
+	Sounds.play("Roar")
+end
+
+function BossBar.start(gui)
+	frame = Ui.frame({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 88), Size = UDim2.fromOffset(330, 62), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.15, Visible = false }, 12, gui)
+	Ui.stroke(frame, Color3.fromRGB(192, 44, 255), 2)
+	title = Ui.text({ Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 21) }, 18, frame)
+	local back
+	setHealth, back = Ui.bar({ Position = UDim2.fromOffset(12, 27), Size = UDim2.new(1, -24, 0, 15) }, Ui.RED, frame)
+	healthText = Ui.text({ Size = UDim2.fromScale(1, 1), ZIndex = 3 }, 13, back)
+	note = Ui.text({ Position = UDim2.fromOffset(10, 44), Size = UDim2.new(1, -20, 0, 14), TextColor3 = Ui.MUTED }, 12, frame)
+	CollectionService:GetInstanceAddedSignal("Jefe"):Connect(add)
+	CollectionService:GetInstanceRemovedSignal("Jefe"):Connect(function(root)
+		Looks.remove(root)
+		if boss == root then
+			boss = nil
+		end
+	end)
+	for _, root in CollectionService:GetTagged("Jefe") do
+		add(root)
+	end
+end
+
+function BossBar.step()
+	frame.Visible = boss ~= nil
+	if not boss then
+		return
+	end
+	-- Si coincide con un evento, debajo de su cartel.
+	frame.Position = UDim2.new(0.5, 0, 0, if (workspace:GetAttribute("Weather") or "") ~= "" then 140 else 88)
+	local health, full = boss:GetAttribute("Health"), boss:GetAttribute("MaxHealth")
+	setHealth(health / full)
+	healthText.Text = Economy.format(health) .. " / " .. Economy.format(full)
+	title.Text = "👹 " .. boss:GetAttribute("Title")
+	local left = math.max(math.ceil(boss:GetAttribute("EndsAt") - workspace:GetServerTimeNow()), 0)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local where = ""
+	if root then
+		-- Una flecha según hacia dónde mira la cámara
+		local offset = workspace.CurrentCamera.CFrame:VectorToObjectSpace(boss.Position - root.Position)
+		local arrows = { "⬆️", "↗️", "➡️", "↘️", "⬇️", "↙️", "⬅️", "↖️" }
+		local turn = math.round(math.atan2(offset.X, -offset.Z) / (math.pi / 4)) % 8
+		where = arrows[turn + 1] .. " " .. math.floor(Vector3.new(offset.X, 0, offset.Z).Magnitude) .. " m · "
+	end
+	note.Text = where .. "Pégale con el bate · Se va en " .. string.format("%d:%02d", left // 60, left % 60)
+end
+
+return BossBar
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">Clouds</string>
             <string name="Source"><![CDATA[-- Nubes que cruzan el cielo despacio. En los eventos se oscurecen.
@@ -5377,7 +5986,7 @@ return Clouds
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">Hands</string>
             <string name="Source"><![CDATA[-- Brazos en alto de quien carga un monstruo. Cada cliente lo dibuja para todos los jugadores.
@@ -5429,7 +6038,7 @@ return Hands
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[-- Tarjeta de monedas y botones de la izquierda.
@@ -5449,7 +6058,7 @@ local Hud = {}
 local refresh = nil
 local shownCoins = 0
 local coinsText = nil
-local eventText, eventEdge = nil, nil
+local eventText, eventEdge, bossText, bossEdge = nil, nil, nil, nil
 
 local function count(list)
 	return if list and list ~= "" then #string.split(list, ",") else 0
@@ -5457,10 +6066,13 @@ end
 
 function Hud.start(gui, open)
 	local left = Enum.TextXAlignment.Left
-	-- Cuánto falta para el siguiente evento
-	local eventFrame = Ui.frame({ Position = UDim2.new(0, 12, 0.16, -34), Size = UDim2.fromOffset(212, 28), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 9, gui)
-	eventEdge = Ui.stroke(eventFrame, Ui.SOFT, 2)
-	eventText = Ui.text({ Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 1, -8) }, 15, eventFrame)
+	-- Cuánto falta para el siguiente evento y para el siguiente jefe
+	local function timer(x)
+		local frame = Ui.frame({ Position = UDim2.new(0, x, 0.16, -34), Size = UDim2.fromOffset(102, 28), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 9, gui)
+		return Ui.text({ Position = UDim2.fromOffset(5, 4), Size = UDim2.new(1, -10, 1, -8) }, 14, frame), Ui.stroke(frame, Ui.SOFT, 2)
+	end
+	eventText, eventEdge = timer(12)
+	bossText, bossEdge = timer(122)
 	local card = Ui.frame({ Position = UDim2.new(0, 12, 0.16, 0), Size = UDim2.fromOffset(212, 96), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 14, gui)
 	Ui.stroke(card, Ui.GOLD, 2)
 	-- Moneda dibujada
@@ -5496,8 +6108,10 @@ function Hud.start(gui, open)
 			return -- todavía cargando la partida
 		end
 		local rebirths = player:GetAttribute("Rebirths") or 0
+		local friends = player:GetAttribute("Friends") or 0
 		income.Text = "+" .. Economy.format(player:GetAttribute("Income") or 0) .. "/s"
-			.. (if rebirths > 0 then "  ·  " .. Economy.times(Config.Rebirth, rebirths) else "")
+			.. (if rebirths > 0 then " · " .. Economy.times(Config.Rebirth, rebirths) else "")
+			.. (if friends > 0 then " · 👥+" .. math.round((Economy.friendBonus(Config.Friends, friends) - 1) * 100) .. "%" else "")
 		local nextNet = Config.Nets[(player:GetAttribute("Net") or 1) + 1]
 		local cost = if nextNet then nextNet.Cost else Economy.rebirthCost(Config.Rebirth, rebirths)
 		goal.Text = (if nextNet then "Red " .. nextNet.Zone else "Renacer")
@@ -5509,7 +6123,7 @@ function Hud.start(gui, open)
 		index.Text = count(player:GetAttribute("Index")) - rainbows .. " / " .. #Config.SpeciesOrder * 2
 		pass.Text = "Nivel " .. (Prizes.level(player:GetAttribute("PassXp") or 0, Config.Pass.XpStep))
 	end
-	for _, name in { "Coins", "Income", "Net", "Rebirths", "Bats", "Auras", "Index", "PassXp" } do
+	for _, name in { "Coins", "Income", "Net", "Rebirths", "Bats", "Auras", "Index", "PassXp", "Friends" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()
@@ -5522,15 +6136,22 @@ local function stepEvent()
 	if not eventText or not startAt then
 		return
 	end
-	local left = math.max(math.ceil(startAt - now), 0)
-	local text = "⏳ Próximo evento: " .. string.format("%d:%02d", left // 60, left % 60)
-	if info then
-		text = info.Icon .. " " .. info.Label
-			.. (if left > 0 then " en " .. left .. " s" else ": " .. math.max(math.ceil(workspace:GetAttribute("WeatherEnd") - now), 0) .. " s")
+	local function clock(at)
+		local left = math.max(math.ceil(at - now), 0)
+		return string.format("%d:%02d", left // 60, left % 60)
 	end
+	-- El nombre del evento ya sale en el cartel de arriba.
+	local active = info and now >= startAt
+	local text = (if info then info.Icon .. " " else "⏳ Evento ") .. clock(if active then workspace:GetAttribute("WeatherEnd") else startAt)
 	if eventText.Text ~= text then
 		eventText.Text = text
 		eventEdge.Color = if info then Color3.fromHex(info.Color) else Ui.SOFT
+	end
+	local boss = workspace:FindFirstChild("Jefe")
+	text = if boss then "👹 ¡AHORA!" else "👹 Jefe " .. clock(workspace:GetAttribute("BossNext") or now)
+	if bossText.Text ~= text then
+		bossText.Text = text
+		bossEdge.Color = if boss then Color3.fromRGB(192, 44, 255) else Ui.SOFT
 	end
 end
 
@@ -5551,7 +6172,7 @@ return Hud
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">IndexMenu</string>
             <string name="Source"><![CDATA[-- Ventana del índice: los monstruos que has tenido (normales, dorados y arcoíris) y las auras.
@@ -5670,7 +6291,7 @@ return IndexMenu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">Looks</string>
             <string name="Source"><![CDATA[-- Aspecto y animación de los monstruos. Solo existe en cada cliente:
@@ -5738,6 +6359,8 @@ function Looks.add(root)
 	model.Parent = folder
 
 	looks[root] = {
+		big = root:GetAttribute("Scale") or 1, -- los jefes son el mismo dibujo, pero gigante
+		smooth = root.CFrame,
 		model = model,
 		items = items,
 		yaw = if root:GetAttribute("OwnerId") == 0 then math.pi else 0,
@@ -5793,7 +6416,7 @@ function Looks.step(now, dt)
 		local state = root:GetAttribute("State")
 		local position = root.Position
 		local distance = (position - eye).Magnitude
-		if distance > HIDE and not root:GetAttribute("RevengeFor") then
+		if distance > HIDE and look.big == 1 and not root:GetAttribute("RevengeFor") then
 			if look.model.Parent then
 				look.model.Parent = nil
 				look.drawn = false
@@ -5816,6 +6439,9 @@ function Looks.step(now, dt)
 		local base
 		if state == "Carried" then
 			base = root.CFrame
+		elseif state == "Boss" then
+			look.smooth = look.smooth:Lerp(root.CFrame, math.min(dt * 6, 1)) -- el servidor lo mueve a pasos
+			base = look.smooth
 		else
 			local target = if root:GetAttribute("OwnerId") == 0 then math.pi else 0
 			local toward = nil
@@ -5834,11 +6460,11 @@ function Looks.step(now, dt)
 		look.last = position
 
 		-- Respira, corre a saltitos o tiembla de rabia
-		local hop = if state == "Fleeing" then math.abs(math.sin(t * 14)) * 0.9 else math.abs(math.sin(t * 2 * speed)) * 0.1
+		local hop = if state == "Fleeing" then math.abs(math.sin(t * 14)) * 0.9 elseif state == "Boss" then math.abs(math.sin(t * 3)) * 0.12 * look.big else math.abs(math.sin(t * 2 * speed)) * 0.1
 		local roll = math.sin(t * 2 * speed) * 0.04 + rage * math.sin(t * 45) * 0.12
 		base *= CFrame.new(0, hop, 0) * CFrame.Angles(0, 0, roll)
 
-		local scale = 1 + 0.4 * rage
+		local scale = look.big * (1 + 0.4 * rage)
 		local blink = (t % 3.7) < 0.13
 		local resized = math.abs(scale - look.scale) > 0.004 or blink ~= look.blink or not look.drawn
 		local recolored = math.abs(rage - look.rage) > 0.01 or (rage == 0) ~= (look.rage == 0) or not look.drawn
@@ -5866,7 +6492,7 @@ function Looks.step(now, dt)
 				if item.tag == "body" and not item.rainbow then
 					item.part.Color = item.color:Lerp(RED, rage * 0.75)
 				elseif item.tag == "brow" then
-					item.part.Transparency = if rage > 0 then 0 else 1
+					item.part.Transparency = if rage > 0 or look.big > 1 then 0 else 1 -- los jefes, siempre con el ceño fruncido
 				end
 			end
 		end
@@ -5879,7 +6505,7 @@ return Looks
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="68">
+        <Item class="LocalScript" referent="73">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- Interfaz, controles y efectos. Aquí no se decide nada del juego.
@@ -5898,6 +6524,7 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Hands = require(script.Parent:WaitForChild("Hands"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local BoostMenu = require(script.Parent:WaitForChild("BoostMenu"))
+local BossBar = require(script.Parent:WaitForChild("BossBar"))
 local IndexMenu = require(script.Parent:WaitForChild("IndexMenu"))
 local Clouds = require(script.Parent:WaitForChild("Clouds"))
 local Looks = require(script.Parent:WaitForChild("Looks"))
@@ -5927,7 +6554,7 @@ gui.Parent = player:WaitForChild("PlayerGui")
 local message = make("TextLabel", {
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 12),
-	Size = UDim2.new(0.8, 0, 0, 34),
+	Size = UDim2.new(1, -476, 0, 34), -- deja sitio a la columna de la izquierda
 	BackgroundTransparency = 1,
 	Font = Enum.Font.GothamBlack,
 	TextScaled = true,
@@ -6467,6 +7094,7 @@ local shaking = false
 Swing.start()
 Weather.start(gui)
 Clouds.start()
+BossBar.start(gui)
 PvpButton.start(gui)
 Sprint.start(gui)
 Hud.start(gui, {
@@ -6485,6 +7113,7 @@ RunService.RenderStepped:Connect(function(dt)
 	Weather.step(dt)
 	Clouds.step(workspace:GetServerTimeNow(), Weather.dark)
 	PvpButton.step()
+	BossBar.step()
 	Hud.step(dt)
 	if current then
 		calmTime(1 - (os.clock() - current.start) / Config.Fury.PromptWindow)
@@ -6522,7 +7151,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="69">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">PassMenu</string>
             <string name="Source"><![CDATA[-- Ventana del pase de batalla.
@@ -6532,6 +7161,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Missions = require(Shared:WaitForChild("Missions"))
 local Prizes = require(Shared:WaitForChild("Prizes"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -6541,23 +7171,91 @@ local player = Players.LocalPlayer
 local PassMenu = {}
 local WIDTH = 104 -- de cada nivel
 
+local function countdown(seconds)
+	local hours = math.floor(seconds / 3600)
+	return if hours >= 24 then hours // 24 .. " d " .. hours % 24 .. " h" else hours .. " h " .. math.floor(seconds / 60) % 60 .. " min"
+end
+
+-- Las seis misiones, en dos columnas, y cuántas van hechas en la pestaña.
+function PassMenu.missions(parent, tab)
+	local left = Enum.TextXAlignment.Left
+	local columns = {}
+	for number, info in { { "☀️ Diarias", Missions.Daily }, { "📅 Semanales", Missions.Weekly } } do
+		local column = make("Frame", { Position = UDim2.new((number - 1) * 0.5, 4, 0, 0), Size = UDim2.new(0.5, -8, 1, 0), BackgroundTransparency = 1, ZIndex = 4 }, parent)
+		Ui.text({ Size = UDim2.new(0.5, 0, 0, 22), TextXAlignment = left, Text = info[1], ZIndex = 5 }, 17, column)
+		local timer = Ui.text({ Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0.5, 0, 0, 22), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Ui.MUTED, ZIndex = 5 }, 13, column)
+		local rows = {}
+		for i = 1, 3 do
+			local row = Ui.frame({ Position = UDim2.new(0, 0, (i - 1) / 3, 26 - (i - 1) * 8), Size = UDim2.new(1, 0, 1 / 3, -16), ZIndex = 5 }, 10, column)
+			rows[i] = {
+				edge = Ui.stroke(row, Ui.SOFT, 2),
+				icon = Ui.text({ Position = UDim2.fromOffset(6, 0), Size = UDim2.new(0, 38, 1, 0), ZIndex = 6 }, 30, row),
+				text = Ui.text({ Position = UDim2.new(0, 50, 0.08, 0), Size = UDim2.new(1, -58, 0.36, 0), TextXAlignment = left, ZIndex = 6 }, 15, row),
+				note = Ui.text({ Position = UDim2.new(0, 50, 0.46, 0), Size = UDim2.new(1, -58, 0.26, 0), TextXAlignment = left, ZIndex = 6 }, 13, row),
+				bar = Ui.bar({ Position = UDim2.new(0, 50, 0.78, 0), Size = UDim2.new(1, -60, 0.12, 0), ZIndex = 6 }, Ui.PURPLE, row),
+			}
+		end
+		columns[number] = { rows = rows, timer = timer, pool = info[2] }
+	end
+	local function refresh()
+		local saved = string.split(player:GetAttribute("Missions") or "0;0;0,0,0;0,0,0", ";")
+		local done = 0
+		for number, column in columns do
+			local progress = string.split(saved[number + 2], ",")
+			for i, mission in Missions.pick(column.pool, tonumber(saved[number]) or 0) do
+				local row, have = column.rows[i], tonumber(progress[i]) or 0
+				local full = have >= mission.Goal
+				done += if full then 1 else 0
+				row.icon.Text = mission.Icon
+				row.text.Text = mission.Text
+				row.note.Text = if full then "✔ Hecha · +" .. mission.Xp .. " XP" else have .. " / " .. mission.Goal .. "  ·  +" .. mission.Xp .. " XP"
+				row.note.TextColor3 = if full then Ui.GREEN else Ui.GOLD
+				row.edge.Color = if full then Ui.GREEN else Ui.SOFT
+				row.bar(have / mission.Goal)
+			end
+		end
+		tab.Text = "📜 Misiones " .. done .. "/6"
+	end
+	player:GetAttributeChangedSignal("Missions"):Connect(refresh)
+	refresh()
+	task.spawn(function()
+		while true do
+			local day, week = Missions.left(workspace:GetServerTimeNow())
+			columns[1].timer.Text = "Cambian en " .. countdown(day)
+			columns[2].timer.Text = "Cambian en " .. countdown(week)
+			task.wait(20)
+		end
+	end)
+end
+
 function PassMenu.start(gui)
 	local panel, toggle = Ui.window(gui, "🎟️ Pase de batalla")
 	local left = Enum.TextXAlignment.Left
 	local levelText = Ui.text({ Position = UDim2.fromOffset(18, 44), Size = UDim2.new(0.5, 0, 0, 20), TextXAlignment = left, ZIndex = 4 }, 16, panel)
-	local xp = Config.Pass.Xp
-	Ui.text({
-		Position = UDim2.new(0.5, 0, 0, 45),
-		Size = UDim2.new(0.5, -18, 0, 17),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextColor3 = Ui.MUTED,
-		Text = "Captura +" .. xp.Capture .. " o más · Roba a otro +" .. xp.Steal .. " · Renace +" .. xp.Rebirth,
-		ZIndex = 4,
-	}, 13, panel)
 	local setLevel = Ui.bar({ Position = UDim2.fromOffset(18, 68), Size = UDim2.new(1, -36, 0, 12), ZIndex = 4 }, Ui.PURPLE, panel)
 
+	-- Dos pestañas: premios y misiones
+	local rewards = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 4 }, panel)
+	local tasks = make("Frame", { Position = UDim2.fromOffset(12, 86), Size = UDim2.new(1, -24, 1, -94), BackgroundTransparency = 1, ZIndex = 4, Visible = false }, panel)
+	local tabs = make("Frame", { Position = UDim2.new(0.43, 0, 0, 10), Size = UDim2.new(0.57, -58, 0, 34), BackgroundTransparency = 1, ZIndex = 4 }, panel)
+	local rewardsTab = Ui.button({ Size = UDim2.new(0.5, -4, 1, 0), Text = "🎁 Premios", ZIndex = 5 }, 10, 15, tabs)
+	local tasksTab = Ui.button({ Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0.5, -4, 1, 0), ZIndex = 5 }, 10, 15, tabs)
+	local function show(missions)
+		rewards.Visible, tasks.Visible = not missions, missions
+		rewardsTab.BackgroundColor3 = if missions then Ui.SOFT else Ui.PURPLE
+		tasksTab.BackgroundColor3 = if missions then Ui.PURPLE else Ui.SOFT
+	end
+	rewardsTab.Activated:Connect(function()
+		show(false)
+	end)
+	tasksTab.Activated:Connect(function()
+		show(true)
+	end)
+	show(false)
+	PassMenu.missions(tasks, tasksTab)
+
 	-- Etiquetas fijas a la izquierda; los niveles se deslizan
-	local area = make("Frame", { Position = UDim2.fromOffset(12, 88), Size = UDim2.new(1, -24, 1, -148), BackgroundTransparency = 1, ZIndex = 4 }, panel)
+	local area = make("Frame", { Position = UDim2.fromOffset(12, 88), Size = UDim2.new(1, -24, 1, -148), BackgroundTransparency = 1, ZIndex = 4 }, rewards)
 	Ui.text({ Size = UDim2.new(0, 74, 0.43, 0), Text = "GRATIS", ZIndex = 5 }, 14, area)
 	Ui.text({ Position = UDim2.fromScale(0, 0.55), Size = UDim2.new(0, 74, 0.4, 0), Text = "👑\nPREMIUM", TextColor3 = Ui.GOLD, ZIndex = 5 }, 14, area)
 	local scroll = make("ScrollingFrame", {
@@ -6603,7 +7301,7 @@ function PassMenu.start(gui)
 		badges[index] = badge
 	end
 
-	local buy = Ui.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(0.7, 0, 0, 42), TextColor3 = Ui.DARK, BackgroundColor3 = Ui.GOLD, ZIndex = 4 }, 11, 18, panel)
+	local buy = Ui.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(0.7, 0, 0, 42), TextColor3 = Ui.DARK, BackgroundColor3 = Ui.GOLD, ZIndex = 4 }, 11, 18, rewards)
 	local price = Config.Pass.Price
 	local function refresh()
 		local level, have, need = Prizes.level(player:GetAttribute("PassXp") or 0, Config.Pass.XpStep)
@@ -6651,7 +7349,7 @@ return PassMenu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">PvpButton</string>
             <string name="Source"><![CDATA[-- Botón del modo PvP. Quién puede dañar a quién lo decide el servidor.
@@ -6689,7 +7387,7 @@ return PvpButton
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="76">
           <Properties>
             <string name="Name">ShopMenu</string>
             <string name="Source"><![CDATA[-- Ventana de la tienda con Robux. El servidor comprueba y entrega; aquí solo se pide.
@@ -6791,7 +7489,7 @@ return ShopMenu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="77">
           <Properties>
             <string name="Name">Skins</string>
             <string name="Source"><![CDATA[-- Colección de bates y auras, y ventana de premios. Solo muestra: el servidor decide qué tienes.
@@ -7050,7 +7748,7 @@ return Skins
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="78">
           <Properties>
             <string name="Name">Sounds</string>
             <string name="Source"><![CDATA[-- Sonidos de los eventos. Para cambiar uno, basta con cambiar aquí su número.
@@ -7068,6 +7766,7 @@ local IDS = {
 	Thunder = { Id = "rbxassetid://12222030", Volume = 1 }, -- HalloweenThunder
 	Explosion = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 0.9 },
 	Launch = { Id = "rbxassetid://9120705982", Volume = 0.7, Speed = 0.8 }, -- Whoosh Explosion 1
+	Roar = { Id = "rbxassetid://9114628818", Volume = 1, Speed = 0.6 }, -- Goliath Vocal Deep Growling Voice 22
 	Fall = { Id = "rbxasset://sounds/action_falling.ogg", Volume = 0.5, Speed = 1.4 },
 }
 local HEAR = 260 -- más lejos no se oye, ni se crea
@@ -7143,7 +7842,7 @@ return Sounds
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="79">
           <Properties>
             <string name="Name">Sprint</string>
             <string name="Source"><![CDATA[-- Correr: Shift en ordenador, L3 en mando y un botón en móvil. Cargando también se puede, algo más despacio.
@@ -7213,7 +7912,7 @@ return Sprint
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="75">
+        <Item class="ModuleScript" referent="80">
           <Properties>
             <string name="Name">Swing</string>
             <string name="Source"><![CDATA[-- Movimiento del bate. El propio jugador lo ve al instante; los demás, cuando avisa el servidor.
@@ -7365,7 +8064,7 @@ return Swing
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="76">
+        <Item class="ModuleScript" referent="81">
           <Properties>
             <string name="Name">Ui</string>
             <string name="Source"><![CDATA[-- Piezas comunes de la interfaz.
@@ -7569,7 +8268,7 @@ return Ui
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="77">
+        <Item class="ModuleScript" referent="82">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- Dibuja los eventos climáticos: cielo, lluvia, rayos, meteoritos y huracán. El daño lo decide el servidor.
@@ -7683,7 +8382,7 @@ Remotes.Strike.OnClientEvent:Connect(function(kind, position, at)
 		top = math.max(top, groundAt(position.X + math.cos(angle) * rule.Radius, position.Z + math.sin(angle) * rule.Radius))
 	end
 	position = Vector3.new(position.X, top, position.Z)
-	local color = Color3.fromHex(Climate.Kinds[kind].Color)
+	local color = Color3.fromHex(rule.Color or Climate.Kinds[kind].Color)
 	-- Círculo de aviso: el borde marca la zona mortal y el centro se llena hasta el impacto.
 	local ring = part(Enum.PartType.Cylinder, Vector3.new(0.12, rule.Radius * 2, rule.Radius * 2), color, Enum.Material.Neon, 0.65)
 	ring.CFrame = CFrame.new(position + Vector3.new(0, 0.5, 0)) * FLAT
@@ -8022,7 +8721,7 @@ return Weather
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="78">
+  <Item class="Workspace" referent="83">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

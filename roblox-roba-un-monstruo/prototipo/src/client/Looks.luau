@@ -63,6 +63,8 @@ function Looks.add(root)
 	model.Parent = folder
 
 	looks[root] = {
+		big = root:GetAttribute("Scale") or 1, -- los jefes son el mismo dibujo, pero gigante
+		smooth = root.CFrame,
 		model = model,
 		items = items,
 		yaw = if root:GetAttribute("OwnerId") == 0 then math.pi else 0,
@@ -118,7 +120,7 @@ function Looks.step(now, dt)
 		local state = root:GetAttribute("State")
 		local position = root.Position
 		local distance = (position - eye).Magnitude
-		if distance > HIDE and not root:GetAttribute("RevengeFor") then
+		if distance > HIDE and look.big == 1 and not root:GetAttribute("RevengeFor") then
 			if look.model.Parent then
 				look.model.Parent = nil
 				look.drawn = false
@@ -141,6 +143,9 @@ function Looks.step(now, dt)
 		local base
 		if state == "Carried" then
 			base = root.CFrame
+		elseif state == "Boss" then
+			look.smooth = look.smooth:Lerp(root.CFrame, math.min(dt * 6, 1)) -- el servidor lo mueve a pasos
+			base = look.smooth
 		else
 			local target = if root:GetAttribute("OwnerId") == 0 then math.pi else 0
 			local toward = nil
@@ -159,11 +164,11 @@ function Looks.step(now, dt)
 		look.last = position
 
 		-- Respira, corre a saltitos o tiembla de rabia
-		local hop = if state == "Fleeing" then math.abs(math.sin(t * 14)) * 0.9 else math.abs(math.sin(t * 2 * speed)) * 0.1
+		local hop = if state == "Fleeing" then math.abs(math.sin(t * 14)) * 0.9 elseif state == "Boss" then math.abs(math.sin(t * 3)) * 0.12 * look.big else math.abs(math.sin(t * 2 * speed)) * 0.1
 		local roll = math.sin(t * 2 * speed) * 0.04 + rage * math.sin(t * 45) * 0.12
 		base *= CFrame.new(0, hop, 0) * CFrame.Angles(0, 0, roll)
 
-		local scale = 1 + 0.4 * rage
+		local scale = look.big * (1 + 0.4 * rage)
 		local blink = (t % 3.7) < 0.13
 		local resized = math.abs(scale - look.scale) > 0.004 or blink ~= look.blink or not look.drawn
 		local recolored = math.abs(rage - look.rage) > 0.01 or (rage == 0) ~= (look.rage == 0) or not look.drawn
@@ -191,7 +196,7 @@ function Looks.step(now, dt)
 				if item.tag == "body" and not item.rainbow then
 					item.part.Color = item.color:Lerp(RED, rage * 0.75)
 				elseif item.tag == "brow" then
-					item.part.Transparency = if rage > 0 then 0 else 1
+					item.part.Transparency = if rage > 0 or look.big > 1 then 0 else 1 -- los jefes, siempre con el ceño fruncido
 				end
 			end
 		end

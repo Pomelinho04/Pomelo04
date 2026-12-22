@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Bats = require(ReplicatedStorage.Shared.Bats)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Shapes = require(ReplicatedStorage.Shared.Shapes)
+local Boss = require(script.Parent.Boss)
 local Carry = require(script.Parent.Carry)
 local Data = require(script.Parent.Data)
 local Pvp = require(script.Parent.Pvp)
@@ -52,12 +53,16 @@ local function swing(player, tool)
 	lastSwing[player] = now
 	tool:SetAttribute("Swings", (tool:GetAttribute("Swings") or 0) + 1) -- los demás ven el golpe
 
-	-- Fallar no gasta la recarga; acertar sí.
-	if now < (readyAt[player] or 0) then
-		return
+	-- Fallar no gasta la recarga; acertar a un jugador sí. Al jefe se le puede dar siempre.
+	local target, targetRoot = nil, nil
+	if now >= (readyAt[player] or 0) then
+		target, targetRoot = findTarget(player, root)
 	end
-	local target, targetRoot = findTarget(player, root)
 	if not target then
+		local where = Boss.hit(player, root)
+		if where then
+			Remotes.BatHit:FireAllClients(where, tool:GetAttribute("Skin"))
+		end
 		return
 	end
 	local offset = targetRoot.Position - root.Position

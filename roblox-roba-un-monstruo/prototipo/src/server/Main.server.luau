@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local World = require(script.Parent.World)
 local Monsters = require(script.Parent.Monsters)
 local Bases = require(script.Parent.Bases)
@@ -15,6 +16,9 @@ local Index = require(script.Parent.Index)
 local Shop = require(script.Parent.Shop)
 local Bat = require(script.Parent.Bat)
 local Boost = require(script.Parent.Boost)
+local Boss = require(script.Parent.Boss)
+local Friends = require(script.Parent.Friends)
+local Missions = require(script.Parent.Missions)
 local Pass = require(script.Parent.Pass)
 local Plates = require(script.Parent.Plates)
 local Protect = require(script.Parent.Protect)
@@ -29,10 +33,24 @@ Players.CharacterAutoLoads = false
 
 Monsters.onTriggered = Carry.interact
 Bases.beforeClear = Carry.cancelMonster
-Carry.onDelivered = function(player, monster, stolen)
+Carry.onDelivered = function(player, monster, stolen, fromBase)
 	Pass.onDelivered(player, monster.rarity, stolen)
 	Index.add(player, monster)
+	Missions.add(player, if fromBase then "Steal" else "Capture")
+	if not fromBase and monster.rarity ~= Config.RarityOrder[1] then
+		Missions.add(player, "Uncommon")
+	end
 end
+Carry.onCalm = function(player)
+	Missions.add(player, "Calm")
+end
+Carry.onSold = function(player)
+	Missions.add(player, "Sell")
+end
+Boss.onDefeated = function(player)
+	Missions.add(player, "Boss")
+end
+Weather.onEnd = Missions.onEventEnd
 -- Con un monstruo encima no hay bate, y todos ven los brazos en alto.
 Carry.onChange = function(player, carrying)
 	if player.Character then
@@ -60,6 +78,7 @@ local function onCharacter(player, character)
 	Pvp.onCharacter(player)
 	humanoid.Died:Once(function()
 		Carry.drop(player, "caído")
+		Missions.onDeath(player)
 		task.wait(Players.RespawnTime)
 		if player.Parent then
 			player:LoadCharacter()
@@ -85,7 +104,9 @@ local function onPlayer(player)
 		Coins.setup(player)
 		Rewards.catchUp(player)
 		Index.catchUp(player)
+		Missions.setup(player)
 		task.spawn(Pass.setup, player)
+		task.spawn(Friends.setup, player)
 		task.spawn(Shop.setup, player)
 	end
 	player.CharacterAdded:Connect(function(character)
@@ -105,6 +126,8 @@ local function onLeave(player)
 	Bat.forget(player)
 	Protect.forget(player)
 	Pvp.forget(player)
+	Missions.forget(player)
+	Friends.forget(player)
 	Plates.forget(player)
 	Data.release(player) -- espera a que termine de guardar
 end
@@ -136,6 +159,7 @@ end)
 RunService.Heartbeat:Connect(Plates.step)
 RunService.Heartbeat:Connect(Bases.trap)
 RunService.Heartbeat:Connect(Weather.step)
+RunService.Heartbeat:Connect(Boss.step)
 RunService.Heartbeat:Connect(Carry.step)
 
 task.spawn(function()
@@ -143,6 +167,7 @@ task.spawn(function()
 		task.wait(1)
 		Coins.step()
 		Protect.step()
+		Missions.step()
 		Data.step()
 	end
 end)
