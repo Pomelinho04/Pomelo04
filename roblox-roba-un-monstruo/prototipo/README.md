@@ -17,17 +17,17 @@ Necesitas un ordenador con Roblox Studio.
 | Capturar, robar o vender | Mantener E | Mantener el botón | Mantener X |
 | Responder a la flecha | Q izquierda, E derecha | Botones grandes | L1 / R1 |
 | Marcar favorito | Mantener F | Mantener el botón | Mantener Y |
+| Correr | Mantener Shift | Botón «Correr» | L3 |
 | Bate | 1 y clic | Tocar el bate y la pantalla | Equipar y R2 |
 
 Entra en tu base con el monstruo para quedártelo. Con todos los huecos llenos, vende uno.
 
-Los botones de la izquierda se ponen verdes cuando te alcanza:
+Las mejoras son **placas en el suelo de tu base**: písalas para usarlas. Brillan cuando puedes, y hay que salir y volver a pisar para repetir.
 
-- **Red:** abre la siguiente zona del bosque.
-- **Hueco:** sitio para otro monstruo, hasta 12.
-- **Renacer:** +50 % de ingresos para siempre. Pierdes monedas, red, huecos comprados y todo monstruo sin ⭐.
-
-A la derecha, **Cerrar base** impide robarte durante 60 s y tarda 120 s en recargar.
+- **Red** (azul): abre la siguiente zona del mapa.
+- **Hueco** (verde): sitio para otro monstruo, hasta 12.
+- **Cerrojo** (naranja): impide robarte durante 60 s y tarda 120 s en recargar.
+- **Renacer** (morada): +50 % de ingresos para siempre. Pide confirmación, porque pierdes monedas, red, huecos comprados y todo monstruo sin ⭐.
 
 El **favorito** ⭐ no se puede robar y se conserva al renacer. Empiezas con uno; ganas otro en los renaceres 3 y 6.
 
@@ -35,13 +35,10 @@ El **favorito** ⭐ no se puede robar y se conserva al renacer. Empiezas con uno
 
 Solo cuenta entre jugadores; la base de práctica siempre se puede robar.
 
-- 🛡 **Nuevo:** 10 minutos jugados sin que te roben.
 - 🛡 **Recién robado:** 90 s de escudo.
 - 🛡 **Límite:** como mucho 3 robos por sesión.
 - Si atacas a otro jugador, pierdes tu 🛡.
 - 🔥 **Venganza:** lo que te roban brilla en naranja 5 minutos. Recuperarlo enfada la mitad al monstruo.
-
-**Para probar robos entre 2 jugadores sin esperar 10 minutos,** pon `NoviceTime = 0` en `Config > Protect` y devuélvelo a 600 después.
 
 ## Activar el guardado
 
@@ -72,6 +69,6 @@ Ingresos sin conexión, trampas, Luna Roja, tienda y sonido. Es solo para 2 juga
 
 ## Para programar
 
-- `src/shared/MonsterArt.luau` y `PropArt.luau`: el aspecto de monstruos, bases y bate, pieza a pieza. En `vistas/` hay imágenes orientativas; no son capturas de Roblox.
+- `src/shared/MonsterArt.luau`, `PropArt.luau` y `MapArt.luau`: el aspecto de monstruos, bases, bate y mapa, pieza a pieza. En `vistas/` hay imágenes orientativas; no son capturas de Roblox.
 - `src/`: el código. El `.rbxlx` se genera con `rojo build -o RobaUnMonstruo.rbxlx`; los cambios hechos en Studio no vuelven solos a `src/`.
 - `luau tests/furia.luau` y `luau tests/economia.luau`: comprueban la Furia y la economía.

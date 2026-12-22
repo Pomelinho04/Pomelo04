@@ -37,6 +37,7 @@ function Shapes.make(piece)
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	part.Anchored = true
+	part.CastShadow = piece.shadow ~= false
 	part.CanCollide = piece.solid == true
 	part.CanTouch = false
 	part.CanQuery = piece.solid == true

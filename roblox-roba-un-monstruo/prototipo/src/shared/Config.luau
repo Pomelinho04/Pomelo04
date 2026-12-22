@@ -15,6 +15,7 @@ local Config = {
 	},
 
 	WalkSpeed = 16,
+	SprintSpeed = 24, -- con Shift; cargando no se corre
 	CarrySpeedFactor = 0.8,
 	PickupDistance = 14,
 	HoldWild = 1,
@@ -32,7 +33,6 @@ local Config = {
 	},
 	FavoriteCooldown = 60, -- para que no se cambie de favorito al ver llegar al ladrón
 	Protect = {
-		NoviceTime = 600, -- segundos jugados sin que te puedan robar
 		ShieldTime = 90, -- escudo tras sufrir un robo
 		MaxLosses = 3, -- por sesión
 		RevengeTime = 300,
@@ -59,9 +59,15 @@ local Config = {
 		BaseX = { -107, 107 },
 		BaseColors = { "#5096FF", "#FF8250" },
 		BaseHalfSize = 15,
-		ZoneZ = { -100, -150, -200, -250, -300 },
-		NestsPerZone = 4,
-		NestSpacing = 26,
+		-- Una zona por red. Las Cuevas son dobles: cada base tiene una cerca.
+		Zones = {
+			{ Centers = { { 0, 0 } }, Radius = 36, Nests = 4 },
+			{ Centers = { { 0, -135 } }, Radius = 42, Nests = 4 },
+			{ Centers = { { -150, -185 }, { 150, -185 } }, Radius = 34, Nests = 3 },
+			{ Centers = { { 0, 185 } }, Radius = 44, Nests = 4 },
+			{ Centers = { { 0, -275 } }, Radius = 46, Nests = 4 },
+		},
+		PlateSize = 6,
 		MonsterSize = 3,
 	},
 	-- Lo que guarda la base sin dueño, para practicar robos a solas.

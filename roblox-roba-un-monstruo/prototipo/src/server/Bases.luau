@@ -69,7 +69,7 @@ end
 function Bases.refresh(base)
 	local count = Bases.slotCount(base)
 	for slot, pad in base.pads do
-		pad.Color = if slot <= count then Color3.fromRGB(235, 235, 235) else Color3.fromRGB(45, 45, 55)
+		pad.Color = if slot <= count then Color3.fromRGB(255, 255, 255) else Color3.fromRGB(175, 180, 190)
 	end
 	local data = base.owner and Data.get(base.owner)
 	for slot, monster in base.monsters do
@@ -129,9 +129,14 @@ function Bases.lock(player)
 	end
 	local now = workspace:GetServerTimeNow()
 	if base.lockedUntil > 0 and now < base.lockedUntil + Config.Lock.Cooldown then
+		if now >= base.lockedUntil then
+			local left = math.ceil(base.lockedUntil + Config.Lock.Cooldown - now)
+			Remotes.Notice:FireClient(player, "El cerrojo se recarga en " .. left .. " s", "bad")
+		end
 		return
 	end
 	base.lockedUntil = now + Config.Lock.Duration
+	Remotes.Notice:FireClient(player, "🔒 Base cerrada " .. Config.Lock.Duration .. " s", "good")
 	Bases.refresh(base)
 end
 

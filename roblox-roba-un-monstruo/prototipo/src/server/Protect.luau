@@ -20,15 +20,12 @@ end
 
 -- Devuelve el motivo por el que no se puede robar a este jugador y hasta cuándo (0 = sin hora).
 local function shieldOf(player)
-	local data = Data.get(player)
-	if not data then
+	if not Data.get(player) then
 		return "Cargando", 0
 	end
 	local now = workspace:GetServerTimeNow()
 	local session = sessionOf(player)
-	if not data.NoviceOver and data.PlayTime < Config.Protect.NoviceTime then
-		return "Jugador nuevo", now + Config.Protect.NoviceTime - data.PlayTime
-	elseif session.losses >= Config.Protect.MaxLosses then
+	if session.losses >= Config.Protect.MaxLosses then
 		return "Ya le han robado bastante", 0
 	elseif now < session.shieldUntil then
 		return "Recién robado", session.shieldUntil
@@ -68,9 +65,8 @@ end
 
 -- El jugador empieza a robar a otro sin ser venganza: renuncia a su protección.
 function Protect.onAttack(player)
-	local data, session = Data.get(player), sessionOf(player)
+	local session = sessionOf(player)
 	local had = shieldOf(player)
-	data.NoviceOver = true
 	session.losses = 0
 	session.shieldUntil = 0
 	if had then
@@ -105,18 +101,10 @@ function Protect.forget(player)
 	sessions[player] = nil
 end
 
-local lastStep = os.clock()
-
 -- Llamar cada segundo.
 function Protect.step()
-	local elapsed = os.clock() - lastStep
-	lastStep += elapsed
 	local now = workspace:GetServerTimeNow()
 	for _, base in Bases.list do
-		local data = base.owner and Data.get(base.owner)
-		if data then
-			data.PlayTime += elapsed
-		end
 		for _, monster in base.monsters do
 			if monster.revengeFor and now >= monster.revengeUntil then
 				setRevenge(monster, nil, 0)

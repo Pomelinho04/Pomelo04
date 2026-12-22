@@ -1,0 +1,357 @@
+--!strict
+-- Decorado del mapa como lista de piezas. Siempre sale igual: el azar usa una semilla fija.
+-- Los caminos de cada base a cada zona quedan libres para poder cargar monstruos sin chocar.
+
+type Piece = {
+	k: string,
+	s: { number },
+	p: { number },
+	r: { number }?,
+	c: string,
+	m: string?,
+	t: number?,
+	solid: boolean?,
+	light: number?,
+	shadow: boolean?,
+}
+type Zone = { Centers: { { number } }, Radius: number, Nests: number }
+
+local MapArt = {}
+
+-- Puntos repartidos en espiral dentro de cada zona, para que no formen filas.
+function MapArt.nests(zones: { Zone }): { { zone: number, x: number, z: number } }
+	local list = {}
+	for index, zone in zones do
+		for c, center in zone.Centers do
+			for i = 1, zone.Nests do
+				local angle = i * 2.4 + index + c * 1.7
+				local distance = zone.Radius * (0.28 + 0.42 * (i - 1) / math.max(zone.Nests - 1, 1))
+				table.insert(list, {
+					zone = index,
+					x = center[1] + math.cos(angle) * distance,
+					z = center[2] + math.sin(angle) * distance,
+				})
+			end
+		end
+	end
+	return list
+end
+
+function MapArt.build(baseX: { number }, zones: { Zone }): { Piece }
+	local list: { Piece } = {}
+	local seed = 20
+	local function rnd(low: number, high: number): number
+		seed = (seed * 16807) % 2147483647
+		return low + (high - low) * (seed / 2147483647)
+	end
+	local function pick(options: { string }): string
+		return options[math.min(math.floor(rnd(1, #options + 1)), #options)]
+	end
+	local function add(k: string, s: { number }, p: { number }, c: string, m: string?, extra: any?)
+		local e = extra or {}
+		table.insert(list, { k = k, s = s, p = p, c = c, m = m, r = e.r, t = e.t, solid = e.solid, light = e.light, shadow = e.shadow })
+	end
+
+	---------------------------------------------------------------- Sitio libre
+
+	local nests = MapArt.nests(zones)
+	local routes: { { number } } = { { baseX[1], 0, baseX[2], 0 } }
+	for _, zone in zones do
+		for _, center in zone.Centers do
+			for _, x in baseX do
+				-- En las zonas dobles, cada base tiene la suya.
+				if #zone.Centers == 1 or center[1] * x > 0 then
+					table.insert(routes, { x, 0, center[1], center[2] })
+				end
+			end
+		end
+	end
+	local used: { { number } } = {}
+	local function routeDistance(x: number, z: number): number
+		local best = math.huge
+		for _, r in routes do
+			local dx, dz = r[3] - r[1], r[4] - r[2]
+			local along = math.clamp(((x - r[1]) * dx + (z - r[2]) * dz) / (dx * dx + dz * dz), 0, 1)
+			best = math.min(best, math.sqrt((x - r[1] - dx * along) ^ 2 + (z - r[2] - dz * along) ^ 2))
+		end
+		return best
+	end
+	local function free(x: number, z: number, radius: number): boolean
+		if routeDistance(x, z) < 7 + radius then
+			return false
+		end
+		for _, bx in baseX do
+			if math.abs(x - bx) < 20 + radius and math.abs(z - 3) < 26 + radius then
+				return false
+			end
+		end
+		for _, nest in nests do
+			if math.sqrt((x - nest.x) ^ 2 + (z - nest.z) ^ 2) < 6 + radius then
+				return false
+			end
+		end
+		for _, other in used do
+			if math.sqrt((x - other[1]) ^ 2 + (z - other[2]) ^ 2) < other[3] + radius then
+				return false
+			end
+		end
+		return true
+	end
+	-- Intenta colocar `count` objetos en un círculo; si no caben, pone menos.
+	local function scatter(count: number, center: { number }, from: number, to: number, radius: number, draw: (number, number) -> ())
+		for _ = 1, count do
+			for _ = 1, 25 do
+				local angle, distance = rnd(0, math.pi * 2), rnd(from, to)
+				local x, z = center[1] + math.cos(angle) * distance, center[2] + math.sin(angle) * distance
+				if free(x, z, radius) then
+					table.insert(used, { x, z, radius })
+					draw(x, z)
+					break
+				end
+			end
+		end
+	end
+
+	---------------------------------------------------------------- Objetos
+
+	local function blob(center: { number }, radius: number, color: string, material: string, top: number)
+		add("cyl", { radius * 1.7, 0.2, radius * 1.7 }, { center[1], top - 0.1, center[2] }, color, material, { shadow = false })
+		for i = 1, 9 do
+			local a = i / 9 * math.pi * 2 + rnd(-0.2, 0.2)
+			local d = radius * rnd(0.6, 0.78)
+			local size = radius * rnd(0.6, 0.95)
+			add("cyl", { size, 0.2, size }, { center[1] + math.cos(a) * d, top - 0.1 - i * 0.004, center[2] + math.sin(a) * d }, color, material, { shadow = false })
+		end
+	end
+	local function tree(x: number, z: number, leaves: { string })
+		local h, s = rnd(5, 8), rnd(0.85, 1.25)
+		local leaf = pick(leaves)
+		add("cyl", { 1.3 * s, h, 1.3 * s }, { x, h / 2, z }, "#7A5132", "Wood", { solid = true })
+		add("ball", { 7 * s, 5.6 * s, 7 * s }, { x, h + 1.5 * s, z }, leaf)
+		add("ball", { 5 * s, 4.4 * s, 5 * s }, { x + rnd(-1.4, 1.4), h + 4 * s, z + rnd(-1.4, 1.4) }, leaf)
+		add("ball", { 4.2 * s, 3.4 * s, 4.2 * s }, { x + rnd(1.8, 2.8) * s, h + 0.4 * s, z + rnd(-1.5, 1.5) }, leaf)
+	end
+	local function pine(x: number, z: number, leaf: string)
+		local s = rnd(0.9, 1.5)
+		add("cyl", { 1.1 * s, 3 * s, 1.1 * s }, { x, 1.5 * s, z }, "#6B4529", "Wood", { solid = true })
+		for i = 0, 3 do
+			local w = (6.4 - i * 1.5) * s
+			add("cyl", { w, 1.7 * s, w }, { x, (3.4 + i * 1.6) * s, z }, leaf)
+		end
+		add("ball", { 1.2 * s, 2.4 * s, 1.2 * s }, { x, 9.9 * s, z }, leaf)
+	end
+	local function rock(x: number, z: number, size: number, color: string, material: string?)
+		add("block", { size, size * 0.8, size * 0.9 }, { x, size * 0.25, z }, color, material or "Slate", { r = { rnd(-20, 20), rnd(0, 90), rnd(-20, 20) }, solid = true })
+		add("block", { size * 0.6, size * 0.55, size * 0.6 }, { x + size * 0.6, size * 0.15, z + size * 0.25 }, color, material or "Slate", { r = { rnd(-25, 25), rnd(0, 90), 15 } })
+	end
+	local function flower(x: number, z: number)
+		local h = rnd(0.8, 1.4)
+		add("cyl", { 0.14, h, 0.14 }, { x, h / 2, z }, "#3E8E41", nil, { shadow = false })
+		add("ball", { 0.85, 0.35, 0.85 }, { x, h, z }, pick({ "#FF6F91", "#FFFFFF", "#FFB347", "#B388FF", "#FF5252" }), nil, { shadow = false })
+		add("ball", { 0.34, 0.4, 0.34 }, { x, h + 0.08, z }, "#FFE066", nil, { shadow = false })
+	end
+	local function bush(x: number, z: number, color: string)
+		local s = rnd(0.8, 1.3)
+		add("ball", { 3.4 * s, 2.4 * s, 3 * s }, { x, 0.8 * s, z }, color)
+		add("ball", { 2.3 * s, 1.9 * s, 2.3 * s }, { x + 1.4 * s, 0.6 * s, z + 0.5 }, color)
+	end
+	local function mushroom(x: number, z: number, cap: string, glow: boolean)
+		local h, w = rnd(1.8, 4.5), rnd(2.2, 4)
+		add("cyl", { w * 0.28, h, w * 0.28 }, { x, h / 2, z }, "#F3E9D2", nil, { solid = true })
+		add("ball", { w, w * 0.62, w }, { x, h, z }, cap, if glow then "Neon" else nil, { light = if glow then 9 else nil })
+		for i = 0, 2 do
+			local a = i * 2.1 + x
+			add("ball", { w * 0.2, w * 0.14, w * 0.2 }, { x + math.cos(a) * w * 0.28, h + w * 0.24, z + math.sin(a) * w * 0.28 }, "#FFFFFF", nil, { shadow = false })
+		end
+	end
+	local function deadTree(x: number, z: number)
+		local h = rnd(6, 9)
+		add("cyl", { 1.1, h, 1.1 }, { x, h / 2, z }, "#4B3B30", "Wood", { r = { rnd(-6, 6), 0, rnd(-6, 6) }, solid = true })
+		for i = 0, 2 do
+			local side = if i % 2 == 0 then 1 else -1
+			add("cyl", { 0.45, 3.4, 0.45 }, { x + side * 1.3, h * (0.55 + i * 0.17), z }, "#4B3B30", "Wood", { r = { rnd(-25, 25), 0, side * -52 } })
+		end
+	end
+	local function crystal(x: number, z: number, color: string, size: number)
+		for i = 0, 3 do
+			local a = i * 1.7 + x
+			local h = size * (if i == 0 then 1 else rnd(0.45, 0.7))
+			local out = if i == 0 then 0 else size * 0.2
+			add("block", { h * 0.22, h, h * 0.22 }, { x + math.cos(a) * out, h * 0.4, z + math.sin(a) * out }, color, if i == 0 then "Neon" else "Glass", {
+				r = { if i == 0 then 0 else math.sin(a) * 24, 45, if i == 0 then 4 else -math.cos(a) * 24 },
+				light = if i == 0 then 12 else nil,
+				solid = i == 0,
+			})
+		end
+	end
+	-- Un cubo apoyado en una esquina parece una montaña: Ry(giro) · Rz(35,26) · Rx(45), pasado a ángulos XYZ.
+	local function mountain(x: number, z: number, size: number, color: string)
+		local yaw, tilt, roll = rnd(0, math.pi * 2), math.rad(35.264), math.rad(45)
+		local cy, sy, ct, st, cr, sr = math.cos(yaw), math.sin(yaw), math.cos(tilt), math.sin(tilt), math.cos(roll), math.sin(roll)
+		local m11, m12, m13 = cy * ct, -cy * st * cr + sy * sr, cy * st * sr + sy * cr
+		local m23, m33 = -ct * sr, sy * st * sr * -1 + cy * cr
+		local angles = { math.deg(math.atan2(-m23, m33)), math.deg(math.asin(m13)), math.deg(math.atan2(-m12, m11)) }
+		add("block", { size, size, size }, { x, 0, z }, color, "Slate", { r = angles, shadow = false })
+		local cap = size * 0.36
+		add("block", { cap, cap, cap }, { x, (size - cap) * 0.866 + 0.6, z }, "#F4FAFF", "SmoothPlastic", { r = angles, shadow = false })
+	end
+
+	---------------------------------------------------------------- Suelo y caminos
+
+	for _ = 1, 16 do
+		blob({ rnd(-200, 200), rnd(-320, 260) }, rnd(12, 26), pick({ "#77C25F", "#62AD4E" }), "Grass", 0.03 + rnd(0, 0.02))
+	end
+	for i, r in routes do
+		local dx, dz = r[3] - r[1], r[4] - r[2]
+		local full = math.sqrt(dx * dx + dz * dz)
+		local length = full * (if i == 1 then 1 else 0.86) -- acaba al entrar en la zona
+		local mid = length / full / 2
+		add("block", { 7, 0.2, length }, { r[1] + dx * mid, 0, r[2] + dz * mid }, "#D9BE8A", "Sand", { r = { 0, math.deg(math.atan2(dx, dz)), 0 }, shadow = false })
+	end
+
+	---------------------------------------------------------------- Zonas
+
+	-- 1: Pradera
+	local z1 = zones[1]
+	blob(z1.Centers[1], z1.Radius, "#8FD66B", "Grass", 0.16)
+	scatter(5, z1.Centers[1], z1.Radius * 0.6, z1.Radius * 1.15, 4, function(x, z) tree(x, z, { "#FF9EC4", "#FFB7D5" }) end)
+	scatter(40, z1.Centers[1], 4, z1.Radius, 0.6, flower)
+	scatter(7, z1.Centers[1], z1.Radius * 0.4, z1.Radius * 1.1, 2.2, function(x, z) bush(x, z, "#5DBB55") end)
+
+	-- 2: Pantano
+	local z2 = zones[2]
+	blob(z2.Centers[1], z2.Radius, "#5A7050", "Ground", 0.16)
+	scatter(6, z2.Centers[1], z2.Radius * 0.3, z2.Radius * 0.95, 5.5, function(x, z)
+		add("cyl", { 10, 0.2, 10 }, { x, 0.12, z }, "#3F8F7E", "Glass", { t = 0.15, shadow = false })
+		for i = 1, 3 do
+			local a = i * 2.1 + x
+			add("cyl", { 1.8, 0.1, 1.8 }, { x + math.cos(a) * 3, 0.26, z + math.sin(a) * 3 }, "#6DBB4A", nil, { shadow = false })
+		end
+		for i = 1, 4 do
+			local h = rnd(2, 3.6)
+			add("cyl", { 0.18, h, 0.18 }, { x + 4.6 + i * 0.35, h / 2, z + i * 0.7 - 1.5 }, "#7D9B4E", nil, { shadow = false })
+			add("cyl", { 0.42, 0.9, 0.42 }, { x + 4.6 + i * 0.35, h, z + i * 0.7 - 1.5 }, "#6B4529", nil, { shadow = false })
+		end
+	end)
+	scatter(8, z2.Centers[1], z2.Radius * 0.5, z2.Radius * 1.15, 2.5, deadTree)
+	scatter(12, z2.Centers[1], z2.Radius * 0.2, z2.Radius * 1.1, 2, function(x, z)
+		mushroom(x, z, pick({ "#E5484D", "#B04FE0", "#52E0C4" }), rnd(0, 1) > 0.6)
+	end)
+
+	-- 3: Cuevas (una por lado)
+	local z3 = zones[3]
+	for _, center in z3.Centers do
+		blob(center, z3.Radius, "#80808C", "Slate", 0.16)
+		scatter(9, center, z3.Radius * 0.85, z3.Radius * 1.2, 5, function(x, z)
+			local h = rnd(12, 24)
+			add("block", { 7.5, h, 7.5 }, { x, h * 0.3, z }, pick({ "#62626E", "#74747F", "#555561" }), "Slate", { r = { rnd(-14, 14), rnd(0, 90), rnd(-14, 14) }, solid = true })
+			rock(x + 3, z + 2, 5, "#6A6A76")
+		end)
+		scatter(6, center, z3.Radius * 0.15, z3.Radius * 0.85, 2.5, function(x, z) crystal(x, z, pick({ "#4FD8FF", "#7C9BFF", "#5CFFC4" }), rnd(4, 7)) end)
+		scatter(5, center, z3.Radius * 0.3, z3.Radius * 0.9, 2, function(x, z) rock(x, z, rnd(1.8, 3), "#74747F") end)
+	end
+
+	-- 4: Volcán
+	local z4 = zones[4]
+	local c4 = z4.Centers[1]
+	blob(c4, z4.Radius, "#4A3A3A", "Basalt", 0.16)
+	local vx, vz = c4[1], c4[2] + z4.Radius + 34
+	for i = 0, 8 do
+		local w = 84 - i * 7.6
+		add("cyl", { w, 5.4, w }, { vx, 2.5 + i * 5, vz }, if i % 2 == 0 then "#4E3B3A" else "#5B4542", "Basalt", { solid = i < 3 })
+	end
+	add("cyl", { 19, 1, 19 }, { vx, 45.2, vz }, "#FF7A1A", "Neon", { light = 40, shadow = false })
+	for i = 0, 8 do
+		-- Lava que baja escalón a escalón
+		local radius = (84 - i * 7.6) / 2
+		for s, x in { -5, 6 } do
+			if i >= s then
+				add("block", { 4.5 - i * 0.2, 5.6, 1 }, { vx + x, 2.5 + i * 5, vz - math.sqrt(radius * radius - x * x) - 0.1 }, "#FF6A13", "Neon", { shadow = false })
+				add("block", { 4.5 - i * 0.2, 0.5, 4.8 }, { vx + x, 5.3 + i * 5, vz - radius + 2 }, "#FFA031", "Neon", { shadow = false })
+			end
+		end
+	end
+	for i, s in { { 0, 9 }, { 5, 6 }, { -6, 7 } } do
+		add("ball", { s[2] * 1.6, s[2], s[2] * 1.6 }, { vx + s[1], 50 + i * 5, vz }, "#6E6468", nil, { t = 0.35, shadow = false })
+	end
+	scatter(5, c4, z4.Radius * 0.3, z4.Radius * 0.95, 5, function(x, z)
+		add("cyl", { 9, 0.2, 9 }, { x, 0.12, z }, "#2E2323", "Basalt", { shadow = false })
+		add("cyl", { 7.4, 0.2, 7.4 }, { x, 0.16, z }, "#FF6A13", "Neon", { light = 14, shadow = false })
+		add("cyl", { 3.4, 0.2, 3.4 }, { x + 0.8, 0.19, z }, "#FFC043", "Neon", { shadow = false })
+	end)
+	scatter(12, c4, z4.Radius * 0.4, z4.Radius * 1.15, 3, function(x, z) rock(x, z, rnd(2.5, 5.5), pick({ "#3B2F30", "#52403F" }), "Basalt") end)
+
+	-- 5: Abismo
+	local z5 = zones[5]
+	local c5 = z5.Centers[1]
+	blob(c5, z5.Radius, "#3A2A66", "Slate", 0.16)
+	for i = 0, 15 do
+		-- Portal al fondo
+		local a = i / 16 * math.pi * 2
+		add("block", { 5, 4.2, 3 }, { c5[1] + math.cos(a) * 12, 13 + math.sin(a) * 12, c5[2] - z5.Radius - 4 }, if i % 2 == 0 then "#4B3A7D" else "#2D2150", "Slate", { r = { 0, 0, math.deg(a) } })
+	end
+	add("cyl", { 21, 0.6, 21 }, { c5[1], 13, c5[2] - z5.Radius - 4 }, "#B14BFF", "Neon", { r = { 90, 0, 0 }, t = 0.25, light = 30, shadow = false })
+	add("cyl", { 11, 0.8, 11 }, { c5[1], 13, c5[2] - z5.Radius - 4 }, "#F0C2FF", "Neon", { r = { 90, 0, 0 }, t = 0.2, shadow = false })
+	scatter(12, c5, z5.Radius * 0.25, z5.Radius * 1.1, 3, function(x, z) crystal(x, z, pick({ "#B14BFF", "#FF4BD8", "#6A5CFF" }), rnd(5, 10)) end)
+	scatter(9, c5, z5.Radius * 0.4, z5.Radius * 1.2, 3.5, function(x, z)
+		-- Islas que flotan
+		local y, s = rnd(9, 20), rnd(4, 8)
+		add("ball", { s, s * 0.9, s }, { x, y, z }, "#3B2D63", "Slate")
+		add("cyl", { s * 1.05, 0.7, s * 1.05 }, { x, y + s * 0.18, z }, "#7A5CC9", "Grass")
+		add("block", { 0.7, 2.2, 0.7 }, { x, y + s * 0.18 + 1.2, z }, "#FF8BF0", "Neon", { r = { 8, 45, 0 }, shadow = false })
+	end)
+
+	---------------------------------------------------------------- Resto del mapa
+
+	local middle = { 0, -20 }
+	-- Fuera de las zonas y dentro de los límites
+	local function wild(x: number, z: number): boolean
+		if (x / 212) ^ 2 + ((z + 10) / 325) ^ 2 > 1 or math.sqrt((x - vx) ^ 2 + (z - vz) ^ 2) < 50 then
+			return false
+		end
+		for _, zone in zones do
+			for _, center in zone.Centers do
+				if math.sqrt((x - center[1]) ^ 2 + (z - center[2]) ^ 2) < zone.Radius * 1.25 then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	local function fill(count: number, radius: number, draw: (number, number) -> ())
+		local placed, tries = 0, 0
+		while placed < count and tries < count * 30 do
+			tries += 1
+			local x, z = middle[1] + rnd(-212, 212), middle[2] + rnd(-325, 325)
+			if wild(x, z) and free(x, z, radius) then
+				table.insert(used, { x, z, radius })
+				placed += 1
+				draw(x, z)
+			end
+		end
+	end
+	fill(70, 4.5, function(x, z) tree(x, z, { "#5DBB55", "#4CA84A", "#74CB62", "#8AD15A" }) end)
+	fill(55, 4, function(x, z) pine(x, z, pick({ "#2F8F5B", "#3AA067", "#277A4E" })) end)
+	fill(22, 3.5, function(x, z) rock(x, z, rnd(2, 4.5), "#9A9AA3") end)
+	fill(40, 2.2, function(x, z) bush(x, z, pick({ "#5DBB55", "#4CA84A" })) end)
+	fill(70, 0.6, flower)
+
+	-- Montañas que cierran el mapa
+	for i = 0, 25 do
+		local a = i / 26 * math.pi * 2
+		local x, z = math.cos(a) * 268, -10 + math.sin(a) * 385
+		mountain(x, z, rnd(62, 92), pick({ "#7F8A99", "#8D97A5", "#717C8C" }))
+		local hx, hz, clear = x * 0.9, -10 + (z + 10) * 0.92, true
+		for _, zone in zones do
+			for _, center in zone.Centers do
+				clear = clear and math.sqrt((hx - center[1]) ^ 2 + (hz - center[2]) ^ 2) > zone.Radius + 48
+			end
+		end
+		if clear then
+			add("ball", { rnd(70, 100), rnd(26, 40), rnd(70, 100) }, { hx, -2, hz }, pick({ "#69B556", "#5AA54B" }), "Grass", { shadow = false })
+		end
+	end
+	return list
+end
+
+return MapArt

@@ -55,11 +55,10 @@ Los fallos permitidos salen de `prototipo/tests/furia.luau`: 16 s, reacción de 
 - **Trampas:** hasta 2 en tu base; frenan al ladrón 2 s.
 
 **Para que perder no eche a la gente:**
-- Los nuevos no pueden ser robados en sus primeros 10 minutos de juego.
 - Tu monstruo **favorito** nunca se puede robar. Solo se cambia una vez por minuto, para no hacerlo al ver llegar al ladrón.
 - Tras sufrir un robo, tu base queda protegida 90 s.
 - Máximo 3 monstruos perdidos por sesión.
-- **Quien ataca pierde su protección:** robar a otro jugador quita la de nuevo, los 90 s y el límite de 3. Así nadie roba siendo intocable. Vengarse no cuenta como atacar.
+- **Quien ataca pierde su protección:** robar a otro jugador quita los 90 s y el límite de 3. Así nadie roba siendo intocable. Vengarse no cuenta como atacar.
 - **Venganza:** durante 5 minutos, recuperar lo tuyo genera la mitad de Furia y se salta las protecciones del ladrón, pero no su cerrojo. Mientras dura, el ladrón no puede marcarlo como favorito. Recuperarlo resta una pérdida y no da venganza al otro.
 - Desconectado no te roban nada. Si alguien se va a mitad de un robo, el monstruo vuelve a su dueño.
 - Hace falta un hueco libre para robar.
@@ -82,7 +81,13 @@ Vender uno da 30 s de sus ingresos. La **Monstruopedia** guarda los descubiertos
 
 ## 5. Mapa
 
-Las 8 bases forman un anillo y el bosque queda en el centro. Cada red abre una zona más profunda.
+Cada red abre una zona, y las zonas están repartidas por el mapa, cada vez más lejos: Pradera entre las bases, Pantano al norte, dos Cuevas (una por lado), Volcán al sur y Abismo al fondo. Los caminos hasta ellas quedan sin obstáculos. Rodea todo una cordillera.
+
+El prototipo tiene 2 bases. Con 8 habrá que recolocar zonas y bases.
+
+**Correr:** con Shift se pasa de 16 a 24 studs/s. Cargando un monstruo no se puede.
+
+**Bases:** plataforma lisa con el color del jugador. Red, huecos, cerrojo y renacer son placas del suelo que se pisan.
 
 | Zona | Red | Precio | Común | Poco común | Raro | Épico | Legendario | Mítico | Secreto |
 |---|---|---|---|---|---|---|---|---|---|
@@ -112,13 +117,15 @@ Un bot jugó 40 partidas sobre el código real: 70 % de viajes sin fallos en la 
 
 | Red 2 | Red 3 | Red 4 | Red 5 | 12 huecos | Primer renacer |
 |---|---|---|---|---|---|
-| min 2 | min 4 | min 10 | min 24 | min 28 | min 34 |
+| min 2 | min 4 | min 9 | min 19 | min 24 | min 31 |
 
 | Renacer | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|---|---|
-| Minutos desde el anterior | 34 | 20 | 22 | 29 | 35 | 51 | 86 |
+| Minutos desde el anterior | 31 | 18 | 20 | 29* | 35* | 51* | 86* |
 
-El segundo es más rápido porque conservas el favorito: premia haber renacido. El resultado varía mucho con la suerte (el primero fue de 26 a 61 minutos).
+\* Medidos con el mapa anterior.
+
+El segundo es más rápido porque conservas el favorito: premia haber renacido. El resultado varía mucho con la suerte (el primero fue de 19 a 57 minutos).
 
 Las redes subieron de precio porque, con los originales (150, 1.500, 12.000 y 90.000), se llegaba a la red 5 en unos 9 minutos.
 
@@ -151,9 +158,9 @@ Si algún día se añade azar pagado (directamente o con monedas compradas), hab
 
 ## 9. Interfaz
 
-- **Siempre visible:** monedas e ingresos/s arriba; cerrojo y bate a la derecha.
+- **Siempre visible:** monedas e ingresos/s. Las mejoras no están en pantalla, sino en las placas de la base.
 - **Al cargar:** solo la barra de Furia, la flecha y el camino a casa.
-- **Menús (izquierda):** Tienda, Monstruopedia, Misiones, Renacer.
+- **Menús (izquierda):** Tienda, Monstruopedia, Misiones.
 - La Furia usa color, icono y vibración, para que no dependa solo del color.
 
 ## 10. Plan técnico (Luau)

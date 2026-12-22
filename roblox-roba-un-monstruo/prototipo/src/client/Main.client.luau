@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Economy = require(ReplicatedStorage.Shared:WaitForChild("Economy"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Looks = require(script.Parent:WaitForChild("Looks"))
+local Sprint = require(script.Parent:WaitForChild("Sprint"))
 local Swing = require(script.Parent:WaitForChild("Swing"))
 local player = Players.LocalPlayer
 
@@ -113,40 +114,9 @@ local coinsText = make("TextLabel", {
 	Text = "",
 }, gui)
 
-local function menuButton(order)
-	local button = make("TextButton", {
-		Position = UDim2.new(0, 12, 0.2, 36 + (order - 1) * 42),
-		Size = UDim2.fromOffset(150, 38),
-		BackgroundColor3 = DARK,
-		Font = Enum.Font.GothamBold,
-		TextScaled = true,
-		TextColor3 = WHITE,
-		Text = "",
-		Visible = false,
-	}, gui)
-	round(button, 10)
-	return button
-end
-local netButton = menuButton(1)
-local slotButton = menuButton(2)
-local rebirthButton = menuButton(3)
-
-local lockButton = make("TextButton", {
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -12, 0.2, 36),
-	Size = UDim2.fromOffset(130, 52),
-	BackgroundColor3 = DARK,
-	Font = Enum.Font.GothamBold,
-	TextScaled = true,
-	TextColor3 = WHITE,
-	Text = "",
-	Visible = false,
-}, gui)
-round(lockButton, 12)
-
 local shieldText = make("TextLabel", {
 	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -12, 0.2, 94),
+	Position = UDim2.new(1, -12, 0.2, 0),
 	Size = UDim2.fromOffset(130, 40),
 	BackgroundTransparency = 1,
 	Font = Enum.Font.GothamBold,
@@ -478,16 +448,6 @@ end
 
 ---------------------------------------------------------------- Monedas y redes
 
-local function setOffer(button, text, cost, coins)
-	button.Visible = true
-	button.Text = if cost then text .. "\n💰 " .. Economy.format(cost) else text
-	button.BackgroundColor3 = if cost and coins >= cost then GREEN else DARK
-end
-
-local function rebirthCost()
-	return Economy.rebirthCost(Config.Rebirth, player:GetAttribute("Rebirths") or 0)
-end
-
 local function refreshMoney()
 	local coins = player:GetAttribute("Coins")
 	if coins == nil then
@@ -496,21 +456,9 @@ local function refreshMoney()
 	coinsText.Text = "💰 " .. Economy.format(coins) .. "  +" .. Economy.format(player:GetAttribute("Income") or 0) .. "/s"
 	noSave.Visible = player:GetAttribute("NoSave") == true
 
-	local net = myNet() + 1
-	local nextNet = Config.Nets[net]
-	setOffer(
-		netButton,
-		if nextNet then "Red " .. net .. " (" .. nextNet.Zone .. ")" else "Red máxima",
-		nextNet and nextNet.Cost,
-		coins
-	)
-	local slots = player:GetAttribute("Slots") or Config.StartSlots
-	local slotCost = Config.SlotCosts[slots - Config.StartSlots + 1]
-	setOffer(slotButton, if slotCost then "Hueco " .. slots + 1 else "Huecos al máximo", slotCost, coins)
-	setOffer(rebirthButton, "Renacer", rebirthCost(), coins)
 end
 
-for _, name in { "Coins", "Income", "NoSave", "Slots" } do
+for _, name in { "Coins", "Income", "NoSave" } do
 	player:GetAttributeChangedSignal(name):Connect(refreshMoney)
 end
 for _, name in { "Net", "Rebirths" } do
@@ -523,22 +471,15 @@ for _, name in { "Net", "Rebirths" } do
 end
 refreshMoney()
 
-netButton.Activated:Connect(function()
-	Remotes.BuyNet:FireServer()
-end)
-slotButton.Activated:Connect(function()
-	Remotes.BuySlot:FireServer()
-end)
-rebirthButton.Activated:Connect(function()
-	if (player:GetAttribute("Coins") or 0) < rebirthCost() then
-		show("Te faltan monedas para renacer", RED)
-		return
+-- El servidor avisa al pisar la placa de renacer y al salir de ella.
+Remotes.RebirthOffer.OnClientEvent:Connect(function(open)
+	if open then
+		local rebirths = player:GetAttribute("Rebirths") or 0
+		confirmText.Text = "Ingresos ×"
+			.. Economy.multiplier(Config.Rebirth, rebirths + 1)
+			.. " para siempre.\nPierdes monedas, red, huecos comprados y todos los monstruos sin ⭐."
 	end
-	local rebirths = player:GetAttribute("Rebirths") or 0
-	confirmText.Text = "Ingresos ×"
-		.. Economy.multiplier(Config.Rebirth, rebirths + 1)
-		.. " para siempre.\nPierdes monedas, red, huecos comprados y todos los monstruos sin ⭐."
-	confirm.Visible = true
+	confirm.Visible = open
 end)
 confirmNo.Activated:Connect(function()
 	confirm.Visible = false
@@ -549,6 +490,53 @@ confirmYes.Activated:Connect(function()
 end)
 
 ---------------------------------------------------------------- Cerrojo
+
+local PLATE_COLORS = { Red = "#4FA8FF", Hueco = "#5BD66B", Cerrojo = "#FFB52E", Renacer = "#C77DFF" }
+
+-- Devuelve el texto de la placa y si se puede usar ahora.
+local function plateInfo(kind, now, lockedUntil)
+	local coins = player:GetAttribute("Coins") or 0
+	if kind == "Red" then
+		local nextNet = Config.Nets[myNet() + 1]
+		if not nextNet then
+			return "Red máxima", false
+		end
+		return "Red: " .. nextNet.Zone .. "\n💰 " .. Economy.format(nextNet.Cost), coins >= nextNet.Cost
+	elseif kind == "Hueco" then
+		local slots = player:GetAttribute("Slots") or Config.StartSlots
+		local cost = Config.SlotCosts[slots - Config.StartSlots + 1]
+		if not cost then
+			return "Huecos al máximo", false
+		end
+		return "Hueco " .. slots + 1 .. "\n💰 " .. Economy.format(cost), coins >= cost
+	elseif kind == "Renacer" then
+		local cost = Economy.rebirthCost(Config.Rebirth, player:GetAttribute("Rebirths") or 0)
+		return "Renacer\n💰 " .. Economy.format(cost), coins >= cost
+	end
+	local readyAt = if lockedUntil > 0 then lockedUntil + Config.Lock.Cooldown else 0
+	if now < lockedUntil then
+		return "🔒 Cerrada\n" .. math.ceil(lockedUntil - now) .. " s", true
+	elseif now < readyAt then
+		return "Recargando\n" .. math.ceil(readyAt - now) .. " s", false
+	end
+	return "🔓 Cerrar\nbase", true
+end
+
+local function refreshPlate(plate, mine, now, lockedUntil)
+	local label = plate:FindFirstChildWhichIsA("TextLabel", true)
+	if not label then
+		return
+	end
+	local text, ready = "", false
+	if mine and player:GetAttribute("Coins") ~= nil then
+		text, ready = plateInfo(plate:GetAttribute("Kind"), now, lockedUntil)
+	end
+	label.Text = text
+	-- Apagada si aún no puedes usarla
+	local color = Color3.fromHex(PLATE_COLORS[plate:GetAttribute("Kind")])
+	plate.Color = if ready then color else color:Lerp(Color3.fromRGB(190, 194, 202), 0.7)
+	plate.Material = if ready then Enum.Material.Neon else Enum.Material.SmoothPlastic
+end
 
 local lastShields = ""
 
@@ -585,18 +573,12 @@ local function refreshBases()
 				else "🛡 Ya te han robado bastante"
 		end
 
-		if mine and player:GetAttribute("Coins") ~= nil then
-			lockButton.Visible = true
-			local readyAt = if lockedUntil > 0 then lockedUntil + Config.Lock.Cooldown else 0
-			if locked then
-				lockButton.Text = "🔒 Cerrada\n" .. math.ceil(lockedUntil - now) .. " s"
-				lockButton.BackgroundColor3 = Color3.fromRGB(220, 170, 30)
-			elseif now < readyAt then
-				lockButton.Text = "Recargando\n" .. math.ceil(readyAt - now) .. " s"
-				lockButton.BackgroundColor3 = DARK
-			else
-				lockButton.Text = "🔓 Cerrar base"
-				lockButton.BackgroundColor3 = GREEN
+		if mine and locked then
+			shieldText.Text = "🔒 Base cerrada\n" .. math.ceil(lockedUntil - now) .. " s"
+		end
+		for _, plate in floor:GetChildren() do
+			if plate.Name == "Placa" then
+				refreshPlate(plate, mine, now, lockedUntil)
 			end
 		end
 	end
@@ -608,18 +590,16 @@ local function refreshBases()
 	end
 end
 
-lockButton.Activated:Connect(function()
-	Remotes.LockBase:FireServer()
-end)
-
 ---------------------------------------------------------------- Efectos por fotograma
 
 local shaking = false
 Swing.start()
+Sprint.start(gui)
 RunService.RenderStepped:Connect(function(dt)
 	refreshBases()
 	Looks.step(os.clock(), dt)
 	Swing.step()
+	Sprint.step(carried ~= nil, dt)
 	local rageAt, max = Config.Fury.RageAt, Config.Fury.Max
 	for part, bar in bars do
 		local fury = part:GetAttribute("Fury") or 0

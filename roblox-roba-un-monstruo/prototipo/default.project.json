@@ -16,16 +16,15 @@
         "FuryResult": { "$className": "RemoteEvent" },
         "CarryChanged": { "$className": "RemoteEvent" },
         "Alarm": { "$className": "RemoteEvent" },
-        "BuySlot": { "$className": "RemoteEvent" },
+        "RebirthOffer": { "$className": "RemoteEvent" },
         "Rebirth": { "$className": "RemoteEvent" },
-        "LockBase": { "$className": "RemoteEvent" },
-        "BuyNet": { "$className": "RemoteEvent" },
         "Knock": { "$className": "RemoteEvent" },
         "Notice": { "$className": "RemoteEvent" }
       }
     },
     "ServerScriptService": { "Server": { "$path": "src/server" } },
     "StarterPlayer": {
+      "$properties": { "EnableMouseLockOption": false },
       "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
     }
   }

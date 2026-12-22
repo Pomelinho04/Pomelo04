@@ -39,60 +39,50 @@
       </Item>
       <Item class="RemoteEvent" referent="5">
         <Properties>
-          <string name="Name">BuyNet</string>
+          <string name="Name">CarryChanged</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="6">
         <Properties>
-          <string name="Name">BuySlot</string>
+          <string name="Name">FuryAnswer</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="7">
         <Properties>
-          <string name="Name">CarryChanged</string>
+          <string name="Name">FuryPrompt</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="8">
         <Properties>
-          <string name="Name">FuryAnswer</string>
+          <string name="Name">FuryResult</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="9">
         <Properties>
-          <string name="Name">FuryPrompt</string>
+          <string name="Name">Knock</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="10">
         <Properties>
-          <string name="Name">FuryResult</string>
+          <string name="Name">Notice</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="11">
         <Properties>
-          <string name="Name">Knock</string>
+          <string name="Name">Rebirth</string>
         </Properties>
       </Item>
       <Item class="RemoteEvent" referent="12">
         <Properties>
-          <string name="Name">LockBase</string>
-        </Properties>
-      </Item>
-      <Item class="RemoteEvent" referent="13">
-        <Properties>
-          <string name="Name">Notice</string>
-        </Properties>
-      </Item>
-      <Item class="RemoteEvent" referent="14">
-        <Properties>
-          <string name="Name">Rebirth</string>
+          <string name="Name">RebirthOffer</string>
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="15">
+    <Item class="Folder" referent="13">
       <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[--!strict
@@ -112,6 +102,7 @@ local Config = {
 	},
 
 	WalkSpeed = 16,
+	SprintSpeed = 24, -- con Shift; cargando no se corre
 	CarrySpeedFactor = 0.8,
 	PickupDistance = 14,
 	HoldWild = 1,
@@ -129,7 +120,6 @@ local Config = {
 	},
 	FavoriteCooldown = 60, -- para que no se cambie de favorito al ver llegar al ladrón
 	Protect = {
-		NoviceTime = 600, -- segundos jugados sin que te puedan robar
 		ShieldTime = 90, -- escudo tras sufrir un robo
 		MaxLosses = 3, -- por sesión
 		RevengeTime = 300,
@@ -156,9 +146,15 @@ local Config = {
 		BaseX = { -107, 107 },
 		BaseColors = { "#5096FF", "#FF8250" },
 		BaseHalfSize = 15,
-		ZoneZ = { -100, -150, -200, -250, -300 },
-		NestsPerZone = 4,
-		NestSpacing = 26,
+		-- Una zona por red. Las Cuevas son dobles: cada base tiene una cerca.
+		Zones = {
+			{ Centers = { { 0, 0 } }, Radius = 36, Nests = 4 },
+			{ Centers = { { 0, -135 } }, Radius = 42, Nests = 4 },
+			{ Centers = { { -150, -185 }, { 150, -185 } }, Radius = 34, Nests = 3 },
+			{ Centers = { { 0, 185 } }, Radius = 44, Nests = 4 },
+			{ Centers = { { 0, -275 } }, Radius = 46, Nests = 4 },
+		},
+		PlateSize = 6,
 		MonsterSize = 3,
 	},
 	-- Lo que guarda la base sin dueño, para practicar robos a solas.
@@ -189,7 +185,7 @@ return Config
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">Economy</string>
           <string name="Source"><![CDATA[--!strict
@@ -203,8 +199,6 @@ export type Data = {
 	Rebirths: number,
 	Monsters: { string }, -- un texto por hueco posible; "" es vacío
 	Favorites: { number }, -- huecos favoritos, del más antiguo al más nuevo
-	PlayTime: number, -- segundos jugados
-	NoviceOver: boolean, -- ya robó a alguien: sin protección de nuevo
 }
 export type RebirthRules = { BaseCost: number, CostGrowth: number, IncomeBonus: number, ExtraFavoriteAt: { number } }
 export type Limits = { StartSlots: number, MaxSlots: number, MaxNet: number, Rebirth: RebirthRules }
@@ -278,8 +272,6 @@ function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean):
 		Rebirths = rebirths,
 		Monsters = monsters,
 		Favorites = favorites,
-		PlayTime = whole(source.PlayTime, 0, 1e9),
-		NoviceOver = source.NoviceOver == true,
 	}
 end
 
@@ -299,7 +291,7 @@ return Economy
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">Fury</string>
           <string name="Source"><![CDATA[--!strict
@@ -389,7 +381,370 @@ return Fury
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="17">
+        <Properties>
+          <string name="Name">MapArt</string>
+          <string name="Source"><![CDATA[--!strict
+-- Decorado del mapa como lista de piezas. Siempre sale igual: el azar usa una semilla fija.
+-- Los caminos de cada base a cada zona quedan libres para poder cargar monstruos sin chocar.
+
+type Piece = {
+	k: string,
+	s: { number },
+	p: { number },
+	r: { number }?,
+	c: string,
+	m: string?,
+	t: number?,
+	solid: boolean?,
+	light: number?,
+	shadow: boolean?,
+}
+type Zone = { Centers: { { number } }, Radius: number, Nests: number }
+
+local MapArt = {}
+
+-- Puntos repartidos en espiral dentro de cada zona, para que no formen filas.
+function MapArt.nests(zones: { Zone }): { { zone: number, x: number, z: number } }
+	local list = {}
+	for index, zone in zones do
+		for c, center in zone.Centers do
+			for i = 1, zone.Nests do
+				local angle = i * 2.4 + index + c * 1.7
+				local distance = zone.Radius * (0.28 + 0.42 * (i - 1) / math.max(zone.Nests - 1, 1))
+				table.insert(list, {
+					zone = index,
+					x = center[1] + math.cos(angle) * distance,
+					z = center[2] + math.sin(angle) * distance,
+				})
+			end
+		end
+	end
+	return list
+end
+
+function MapArt.build(baseX: { number }, zones: { Zone }): { Piece }
+	local list: { Piece } = {}
+	local seed = 20
+	local function rnd(low: number, high: number): number
+		seed = (seed * 16807) % 2147483647
+		return low + (high - low) * (seed / 2147483647)
+	end
+	local function pick(options: { string }): string
+		return options[math.min(math.floor(rnd(1, #options + 1)), #options)]
+	end
+	local function add(k: string, s: { number }, p: { number }, c: string, m: string?, extra: any?)
+		local e = extra or {}
+		table.insert(list, { k = k, s = s, p = p, c = c, m = m, r = e.r, t = e.t, solid = e.solid, light = e.light, shadow = e.shadow })
+	end
+
+	---------------------------------------------------------------- Sitio libre
+
+	local nests = MapArt.nests(zones)
+	local routes: { { number } } = { { baseX[1], 0, baseX[2], 0 } }
+	for _, zone in zones do
+		for _, center in zone.Centers do
+			for _, x in baseX do
+				-- En las zonas dobles, cada base tiene la suya.
+				if #zone.Centers == 1 or center[1] * x > 0 then
+					table.insert(routes, { x, 0, center[1], center[2] })
+				end
+			end
+		end
+	end
+	local used: { { number } } = {}
+	local function routeDistance(x: number, z: number): number
+		local best = math.huge
+		for _, r in routes do
+			local dx, dz = r[3] - r[1], r[4] - r[2]
+			local along = math.clamp(((x - r[1]) * dx + (z - r[2]) * dz) / (dx * dx + dz * dz), 0, 1)
+			best = math.min(best, math.sqrt((x - r[1] - dx * along) ^ 2 + (z - r[2] - dz * along) ^ 2))
+		end
+		return best
+	end
+	local function free(x: number, z: number, radius: number): boolean
+		if routeDistance(x, z) < 7 + radius then
+			return false
+		end
+		for _, bx in baseX do
+			if math.abs(x - bx) < 20 + radius and math.abs(z - 3) < 26 + radius then
+				return false
+			end
+		end
+		for _, nest in nests do
+			if math.sqrt((x - nest.x) ^ 2 + (z - nest.z) ^ 2) < 6 + radius then
+				return false
+			end
+		end
+		for _, other in used do
+			if math.sqrt((x - other[1]) ^ 2 + (z - other[2]) ^ 2) < other[3] + radius then
+				return false
+			end
+		end
+		return true
+	end
+	-- Intenta colocar `count` objetos en un círculo; si no caben, pone menos.
+	local function scatter(count: number, center: { number }, from: number, to: number, radius: number, draw: (number, number) -> ())
+		for _ = 1, count do
+			for _ = 1, 25 do
+				local angle, distance = rnd(0, math.pi * 2), rnd(from, to)
+				local x, z = center[1] + math.cos(angle) * distance, center[2] + math.sin(angle) * distance
+				if free(x, z, radius) then
+					table.insert(used, { x, z, radius })
+					draw(x, z)
+					break
+				end
+			end
+		end
+	end
+
+	---------------------------------------------------------------- Objetos
+
+	local function blob(center: { number }, radius: number, color: string, material: string, top: number)
+		add("cyl", { radius * 1.7, 0.2, radius * 1.7 }, { center[1], top - 0.1, center[2] }, color, material, { shadow = false })
+		for i = 1, 9 do
+			local a = i / 9 * math.pi * 2 + rnd(-0.2, 0.2)
+			local d = radius * rnd(0.6, 0.78)
+			local size = radius * rnd(0.6, 0.95)
+			add("cyl", { size, 0.2, size }, { center[1] + math.cos(a) * d, top - 0.1 - i * 0.004, center[2] + math.sin(a) * d }, color, material, { shadow = false })
+		end
+	end
+	local function tree(x: number, z: number, leaves: { string })
+		local h, s = rnd(5, 8), rnd(0.85, 1.25)
+		local leaf = pick(leaves)
+		add("cyl", { 1.3 * s, h, 1.3 * s }, { x, h / 2, z }, "#7A5132", "Wood", { solid = true })
+		add("ball", { 7 * s, 5.6 * s, 7 * s }, { x, h + 1.5 * s, z }, leaf)
+		add("ball", { 5 * s, 4.4 * s, 5 * s }, { x + rnd(-1.4, 1.4), h + 4 * s, z + rnd(-1.4, 1.4) }, leaf)
+		add("ball", { 4.2 * s, 3.4 * s, 4.2 * s }, { x + rnd(1.8, 2.8) * s, h + 0.4 * s, z + rnd(-1.5, 1.5) }, leaf)
+	end
+	local function pine(x: number, z: number, leaf: string)
+		local s = rnd(0.9, 1.5)
+		add("cyl", { 1.1 * s, 3 * s, 1.1 * s }, { x, 1.5 * s, z }, "#6B4529", "Wood", { solid = true })
+		for i = 0, 3 do
+			local w = (6.4 - i * 1.5) * s
+			add("cyl", { w, 1.7 * s, w }, { x, (3.4 + i * 1.6) * s, z }, leaf)
+		end
+		add("ball", { 1.2 * s, 2.4 * s, 1.2 * s }, { x, 9.9 * s, z }, leaf)
+	end
+	local function rock(x: number, z: number, size: number, color: string, material: string?)
+		add("block", { size, size * 0.8, size * 0.9 }, { x, size * 0.25, z }, color, material or "Slate", { r = { rnd(-20, 20), rnd(0, 90), rnd(-20, 20) }, solid = true })
+		add("block", { size * 0.6, size * 0.55, size * 0.6 }, { x + size * 0.6, size * 0.15, z + size * 0.25 }, color, material or "Slate", { r = { rnd(-25, 25), rnd(0, 90), 15 } })
+	end
+	local function flower(x: number, z: number)
+		local h = rnd(0.8, 1.4)
+		add("cyl", { 0.14, h, 0.14 }, { x, h / 2, z }, "#3E8E41", nil, { shadow = false })
+		add("ball", { 0.85, 0.35, 0.85 }, { x, h, z }, pick({ "#FF6F91", "#FFFFFF", "#FFB347", "#B388FF", "#FF5252" }), nil, { shadow = false })
+		add("ball", { 0.34, 0.4, 0.34 }, { x, h + 0.08, z }, "#FFE066", nil, { shadow = false })
+	end
+	local function bush(x: number, z: number, color: string)
+		local s = rnd(0.8, 1.3)
+		add("ball", { 3.4 * s, 2.4 * s, 3 * s }, { x, 0.8 * s, z }, color)
+		add("ball", { 2.3 * s, 1.9 * s, 2.3 * s }, { x + 1.4 * s, 0.6 * s, z + 0.5 }, color)
+	end
+	local function mushroom(x: number, z: number, cap: string, glow: boolean)
+		local h, w = rnd(1.8, 4.5), rnd(2.2, 4)
+		add("cyl", { w * 0.28, h, w * 0.28 }, { x, h / 2, z }, "#F3E9D2", nil, { solid = true })
+		add("ball", { w, w * 0.62, w }, { x, h, z }, cap, if glow then "Neon" else nil, { light = if glow then 9 else nil })
+		for i = 0, 2 do
+			local a = i * 2.1 + x
+			add("ball", { w * 0.2, w * 0.14, w * 0.2 }, { x + math.cos(a) * w * 0.28, h + w * 0.24, z + math.sin(a) * w * 0.28 }, "#FFFFFF", nil, { shadow = false })
+		end
+	end
+	local function deadTree(x: number, z: number)
+		local h = rnd(6, 9)
+		add("cyl", { 1.1, h, 1.1 }, { x, h / 2, z }, "#4B3B30", "Wood", { r = { rnd(-6, 6), 0, rnd(-6, 6) }, solid = true })
+		for i = 0, 2 do
+			local side = if i % 2 == 0 then 1 else -1
+			add("cyl", { 0.45, 3.4, 0.45 }, { x + side * 1.3, h * (0.55 + i * 0.17), z }, "#4B3B30", "Wood", { r = { rnd(-25, 25), 0, side * -52 } })
+		end
+	end
+	local function crystal(x: number, z: number, color: string, size: number)
+		for i = 0, 3 do
+			local a = i * 1.7 + x
+			local h = size * (if i == 0 then 1 else rnd(0.45, 0.7))
+			local out = if i == 0 then 0 else size * 0.2
+			add("block", { h * 0.22, h, h * 0.22 }, { x + math.cos(a) * out, h * 0.4, z + math.sin(a) * out }, color, if i == 0 then "Neon" else "Glass", {
+				r = { if i == 0 then 0 else math.sin(a) * 24, 45, if i == 0 then 4 else -math.cos(a) * 24 },
+				light = if i == 0 then 12 else nil,
+				solid = i == 0,
+			})
+		end
+	end
+	-- Un cubo apoyado en una esquina parece una montaña: Ry(giro) · Rz(35,26) · Rx(45), pasado a ángulos XYZ.
+	local function mountain(x: number, z: number, size: number, color: string)
+		local yaw, tilt, roll = rnd(0, math.pi * 2), math.rad(35.264), math.rad(45)
+		local cy, sy, ct, st, cr, sr = math.cos(yaw), math.sin(yaw), math.cos(tilt), math.sin(tilt), math.cos(roll), math.sin(roll)
+		local m11, m12, m13 = cy * ct, -cy * st * cr + sy * sr, cy * st * sr + sy * cr
+		local m23, m33 = -ct * sr, sy * st * sr * -1 + cy * cr
+		local angles = { math.deg(math.atan2(-m23, m33)), math.deg(math.asin(m13)), math.deg(math.atan2(-m12, m11)) }
+		add("block", { size, size, size }, { x, 0, z }, color, "Slate", { r = angles, shadow = false })
+		local cap = size * 0.36
+		add("block", { cap, cap, cap }, { x, (size - cap) * 0.866 + 0.6, z }, "#F4FAFF", "SmoothPlastic", { r = angles, shadow = false })
+	end
+
+	---------------------------------------------------------------- Suelo y caminos
+
+	for _ = 1, 16 do
+		blob({ rnd(-200, 200), rnd(-320, 260) }, rnd(12, 26), pick({ "#77C25F", "#62AD4E" }), "Grass", 0.03 + rnd(0, 0.02))
+	end
+	for i, r in routes do
+		local dx, dz = r[3] - r[1], r[4] - r[2]
+		local full = math.sqrt(dx * dx + dz * dz)
+		local length = full * (if i == 1 then 1 else 0.86) -- acaba al entrar en la zona
+		local mid = length / full / 2
+		add("block", { 7, 0.2, length }, { r[1] + dx * mid, 0, r[2] + dz * mid }, "#D9BE8A", "Sand", { r = { 0, math.deg(math.atan2(dx, dz)), 0 }, shadow = false })
+	end
+
+	---------------------------------------------------------------- Zonas
+
+	-- 1: Pradera
+	local z1 = zones[1]
+	blob(z1.Centers[1], z1.Radius, "#8FD66B", "Grass", 0.16)
+	scatter(5, z1.Centers[1], z1.Radius * 0.6, z1.Radius * 1.15, 4, function(x, z) tree(x, z, { "#FF9EC4", "#FFB7D5" }) end)
+	scatter(40, z1.Centers[1], 4, z1.Radius, 0.6, flower)
+	scatter(7, z1.Centers[1], z1.Radius * 0.4, z1.Radius * 1.1, 2.2, function(x, z) bush(x, z, "#5DBB55") end)
+
+	-- 2: Pantano
+	local z2 = zones[2]
+	blob(z2.Centers[1], z2.Radius, "#5A7050", "Ground", 0.16)
+	scatter(6, z2.Centers[1], z2.Radius * 0.3, z2.Radius * 0.95, 5.5, function(x, z)
+		add("cyl", { 10, 0.2, 10 }, { x, 0.12, z }, "#3F8F7E", "Glass", { t = 0.15, shadow = false })
+		for i = 1, 3 do
+			local a = i * 2.1 + x
+			add("cyl", { 1.8, 0.1, 1.8 }, { x + math.cos(a) * 3, 0.26, z + math.sin(a) * 3 }, "#6DBB4A", nil, { shadow = false })
+		end
+		for i = 1, 4 do
+			local h = rnd(2, 3.6)
+			add("cyl", { 0.18, h, 0.18 }, { x + 4.6 + i * 0.35, h / 2, z + i * 0.7 - 1.5 }, "#7D9B4E", nil, { shadow = false })
+			add("cyl", { 0.42, 0.9, 0.42 }, { x + 4.6 + i * 0.35, h, z + i * 0.7 - 1.5 }, "#6B4529", nil, { shadow = false })
+		end
+	end)
+	scatter(8, z2.Centers[1], z2.Radius * 0.5, z2.Radius * 1.15, 2.5, deadTree)
+	scatter(12, z2.Centers[1], z2.Radius * 0.2, z2.Radius * 1.1, 2, function(x, z)
+		mushroom(x, z, pick({ "#E5484D", "#B04FE0", "#52E0C4" }), rnd(0, 1) > 0.6)
+	end)
+
+	-- 3: Cuevas (una por lado)
+	local z3 = zones[3]
+	for _, center in z3.Centers do
+		blob(center, z3.Radius, "#80808C", "Slate", 0.16)
+		scatter(9, center, z3.Radius * 0.85, z3.Radius * 1.2, 5, function(x, z)
+			local h = rnd(12, 24)
+			add("block", { 7.5, h, 7.5 }, { x, h * 0.3, z }, pick({ "#62626E", "#74747F", "#555561" }), "Slate", { r = { rnd(-14, 14), rnd(0, 90), rnd(-14, 14) }, solid = true })
+			rock(x + 3, z + 2, 5, "#6A6A76")
+		end)
+		scatter(6, center, z3.Radius * 0.15, z3.Radius * 0.85, 2.5, function(x, z) crystal(x, z, pick({ "#4FD8FF", "#7C9BFF", "#5CFFC4" }), rnd(4, 7)) end)
+		scatter(5, center, z3.Radius * 0.3, z3.Radius * 0.9, 2, function(x, z) rock(x, z, rnd(1.8, 3), "#74747F") end)
+	end
+
+	-- 4: Volcán
+	local z4 = zones[4]
+	local c4 = z4.Centers[1]
+	blob(c4, z4.Radius, "#4A3A3A", "Basalt", 0.16)
+	local vx, vz = c4[1], c4[2] + z4.Radius + 34
+	for i = 0, 8 do
+		local w = 84 - i * 7.6
+		add("cyl", { w, 5.4, w }, { vx, 2.5 + i * 5, vz }, if i % 2 == 0 then "#4E3B3A" else "#5B4542", "Basalt", { solid = i < 3 })
+	end
+	add("cyl", { 19, 1, 19 }, { vx, 45.2, vz }, "#FF7A1A", "Neon", { light = 40, shadow = false })
+	for i = 0, 8 do
+		-- Lava que baja escalón a escalón
+		local radius = (84 - i * 7.6) / 2
+		for s, x in { -5, 6 } do
+			if i >= s then
+				add("block", { 4.5 - i * 0.2, 5.6, 1 }, { vx + x, 2.5 + i * 5, vz - math.sqrt(radius * radius - x * x) - 0.1 }, "#FF6A13", "Neon", { shadow = false })
+				add("block", { 4.5 - i * 0.2, 0.5, 4.8 }, { vx + x, 5.3 + i * 5, vz - radius + 2 }, "#FFA031", "Neon", { shadow = false })
+			end
+		end
+	end
+	for i, s in { { 0, 9 }, { 5, 6 }, { -6, 7 } } do
+		add("ball", { s[2] * 1.6, s[2], s[2] * 1.6 }, { vx + s[1], 50 + i * 5, vz }, "#6E6468", nil, { t = 0.35, shadow = false })
+	end
+	scatter(5, c4, z4.Radius * 0.3, z4.Radius * 0.95, 5, function(x, z)
+		add("cyl", { 9, 0.2, 9 }, { x, 0.12, z }, "#2E2323", "Basalt", { shadow = false })
+		add("cyl", { 7.4, 0.2, 7.4 }, { x, 0.16, z }, "#FF6A13", "Neon", { light = 14, shadow = false })
+		add("cyl", { 3.4, 0.2, 3.4 }, { x + 0.8, 0.19, z }, "#FFC043", "Neon", { shadow = false })
+	end)
+	scatter(12, c4, z4.Radius * 0.4, z4.Radius * 1.15, 3, function(x, z) rock(x, z, rnd(2.5, 5.5), pick({ "#3B2F30", "#52403F" }), "Basalt") end)
+
+	-- 5: Abismo
+	local z5 = zones[5]
+	local c5 = z5.Centers[1]
+	blob(c5, z5.Radius, "#3A2A66", "Slate", 0.16)
+	for i = 0, 15 do
+		-- Portal al fondo
+		local a = i / 16 * math.pi * 2
+		add("block", { 5, 4.2, 3 }, { c5[1] + math.cos(a) * 12, 13 + math.sin(a) * 12, c5[2] - z5.Radius - 4 }, if i % 2 == 0 then "#4B3A7D" else "#2D2150", "Slate", { r = { 0, 0, math.deg(a) } })
+	end
+	add("cyl", { 21, 0.6, 21 }, { c5[1], 13, c5[2] - z5.Radius - 4 }, "#B14BFF", "Neon", { r = { 90, 0, 0 }, t = 0.25, light = 30, shadow = false })
+	add("cyl", { 11, 0.8, 11 }, { c5[1], 13, c5[2] - z5.Radius - 4 }, "#F0C2FF", "Neon", { r = { 90, 0, 0 }, t = 0.2, shadow = false })
+	scatter(12, c5, z5.Radius * 0.25, z5.Radius * 1.1, 3, function(x, z) crystal(x, z, pick({ "#B14BFF", "#FF4BD8", "#6A5CFF" }), rnd(5, 10)) end)
+	scatter(9, c5, z5.Radius * 0.4, z5.Radius * 1.2, 3.5, function(x, z)
+		-- Islas que flotan
+		local y, s = rnd(9, 20), rnd(4, 8)
+		add("ball", { s, s * 0.9, s }, { x, y, z }, "#3B2D63", "Slate")
+		add("cyl", { s * 1.05, 0.7, s * 1.05 }, { x, y + s * 0.18, z }, "#7A5CC9", "Grass")
+		add("block", { 0.7, 2.2, 0.7 }, { x, y + s * 0.18 + 1.2, z }, "#FF8BF0", "Neon", { r = { 8, 45, 0 }, shadow = false })
+	end)
+
+	---------------------------------------------------------------- Resto del mapa
+
+	local middle = { 0, -20 }
+	-- Fuera de las zonas y dentro de los límites
+	local function wild(x: number, z: number): boolean
+		if (x / 212) ^ 2 + ((z + 10) / 325) ^ 2 > 1 or math.sqrt((x - vx) ^ 2 + (z - vz) ^ 2) < 50 then
+			return false
+		end
+		for _, zone in zones do
+			for _, center in zone.Centers do
+				if math.sqrt((x - center[1]) ^ 2 + (z - center[2]) ^ 2) < zone.Radius * 1.25 then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	local function fill(count: number, radius: number, draw: (number, number) -> ())
+		local placed, tries = 0, 0
+		while placed < count and tries < count * 30 do
+			tries += 1
+			local x, z = middle[1] + rnd(-212, 212), middle[2] + rnd(-325, 325)
+			if wild(x, z) and free(x, z, radius) then
+				table.insert(used, { x, z, radius })
+				placed += 1
+				draw(x, z)
+			end
+		end
+	end
+	fill(70, 4.5, function(x, z) tree(x, z, { "#5DBB55", "#4CA84A", "#74CB62", "#8AD15A" }) end)
+	fill(55, 4, function(x, z) pine(x, z, pick({ "#2F8F5B", "#3AA067", "#277A4E" })) end)
+	fill(22, 3.5, function(x, z) rock(x, z, rnd(2, 4.5), "#9A9AA3") end)
+	fill(40, 2.2, function(x, z) bush(x, z, pick({ "#5DBB55", "#4CA84A" })) end)
+	fill(70, 0.6, flower)
+
+	-- Montañas que cierran el mapa
+	for i = 0, 25 do
+		local a = i / 26 * math.pi * 2
+		local x, z = math.cos(a) * 268, -10 + math.sin(a) * 385
+		mountain(x, z, rnd(62, 92), pick({ "#7F8A99", "#8D97A5", "#717C8C" }))
+		local hx, hz, clear = x * 0.9, -10 + (z + 10) * 0.92, true
+		for _, zone in zones do
+			for _, center in zone.Centers do
+				clear = clear and math.sqrt((hx - center[1]) ^ 2 + (hz - center[2]) ^ 2) > zone.Radius + 48
+			end
+		end
+		if clear then
+			add("ball", { rnd(70, 100), rnd(26, 40), rnd(70, 100) }, { hx, -2, hz }, pick({ "#69B556", "#5AA54B" }), "Grass", { shadow = false })
+		end
+	end
+	return list
+end
+
+return MapArt
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">MonsterArt</string>
           <string name="Source"><![CDATA[--!strict
@@ -658,12 +1013,12 @@ return Art
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">PropArt</string>
           <string name="Source"><![CDATA[--!strict
 -- Decorado de las bases y bate, en el mismo formato que MonsterArt.
--- Base: centrada en (0, 0, 0), con el bosque hacia -Z. `solid` choca con los jugadores.
+-- Base: centrada en (0, 0, 0), con las placas hacia +Z. `solid` choca con los jugadores.
 type Piece = {
 	k: string,
 	s: { number },
@@ -679,124 +1034,32 @@ type Piece = {
 
 local PropArt = {}
 
-local STONE, DARKSTONE = "#9A9AA3", "#74747E"
-local WOOD, DARKWOOD, PLASTER = "#9B6A3C", "#5E3D22", "#EFE2C6"
+local DARKWOOD = "#5E3D22"
+local LIGHT, SOFT = "#F4F5F8", "#E3E6EC"
 
+-- Plataforma lisa con el borde del color del jugador. Nada estorba al entrar.
 function PropArt.base(color: string, half: number): { Piece }
 	local list: { Piece } = {}
-	local function add(k: string, s: { number }, p: { number }, c: string, m: string?, extra: any?)
+	local function add(k: string, s: { number }, p: { number }, c: string, extra: any?)
 		local e = extra or {}
-		table.insert(list, { k = k, s = s, p = p, c = c, m = m, r = e.r, t = e.t, solid = e.solid, light = e.light })
+		table.insert(list, { k = k, s = s, p = p, c = c, m = e.m, t = e.t, solid = e.solid, light = e.light })
 	end
-
-	-- Cimiento y suelo de tablones
-	add("block", { half * 2 + 4, 0.3, half * 2 + 4 }, { 0, 0.15, 0 }, STONE, "Cobblestone", { solid = true })
-	for i = 0, 9 do
-		local x = -half + (i + 0.5) * half / 5
-		add("block", { half / 5 - 0.1, 0.1, half * 2 }, { x, 0.4, 0 }, if i % 2 == 0 then WOOD else "#8C5E34", "WoodPlanks")
-	end
-	-- Alfombra desde la entrada
-	add("block", { 3.4, 0.06, 17 }, { 0, 0.47, 6.5 }, "#F2D27A", "Fabric")
-	add("block", { 2.8, 0.08, 17 }, { 0, 0.48, 6.5 }, color, "Fabric")
-
-	local edge = half + 1
-	-- Torres de las esquinas con antorcha
+	local side = half * 2
+	add("block", { side + 2, 0.3, side + 2 }, { 0, 0.15, 0 }, color)
+	add("block", { side, 0.3, side }, { 0, 0.27, 0 }, LIGHT, { solid = true })
+	-- Franja de las placas
+	add("block", { side, 0.06, 8.4 }, { 0, 0.43, half - 4.2 }, SOFT)
+	-- Peana donde apareces
+	add("block", { 9, 0.3, 9 }, { 0, 0.15, half + 5.5 }, color)
+	add("block", { 8, 0.3, 8 }, { 0, 0.27, half + 5.5 }, LIGHT, { solid = true })
+	-- Cuatro postes finos con luz
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
-			local x, z = sx * edge, sz * edge
-			add("block", { 3, 1, 3 }, { x, 0.8, z }, DARKSTONE, "Slate", { solid = true })
-			add("block", { 2.3, 8, 2.3 }, { x, 5, z }, STONE, "Brick", { solid = true })
-			add("block", { 3, 0.7, 3 }, { x, 9.3, z }, DARKSTONE, "Slate")
-			for _, a in { -1, 1 } do
-				for _, b in { -1, 1 } do
-					add("block", { 0.9, 0.9, 0.9 }, { x + a * 1.05, 10.1, z + b * 1.05 }, STONE, "Brick")
-				end
-			end
-			add("cyl", { 0.25, 5, 0.25 }, { x, 12, z }, DARKWOOD, "Wood")
-			add("block", { 2.6, 1.5, 0.12 }, { x + 1.4, 13.6, z }, color, "Fabric")
-			add("block", { 0.5, 0.5, 0.12 }, { x + 1.4, 13.6, z - 0.03 }, "#FFFFFF", "Fabric", { r = { 0, 0, 45 } })
-			add("cyl", { 0.35, 1.3, 0.35 }, { x, 6, z - 1.5 }, DARKWOOD, "Wood", { r = { -20, 0, 0 } })
-			add("ball", { 0.75, 1, 0.75 }, { x, 7, z - 1.75 }, "#FFA52E", "Neon", { light = 16 })
-			add("ball", { 0.4, 0.6, 0.4 }, { x, 7.1, z - 2 }, "#FFF0A0", "Neon")
+			local x, z = sx * (half + 0.4), sz * (half + 0.4)
+			add("block", { 0.9, 6, 0.9 }, { x, 3, z }, LIGHT, { solid = true })
+			add("block", { 1.1, 1.1, 1.1 }, { x, 6.5, z }, color, { m = "Neon", light = 12 })
 		end
 	end
-
-	-- Valla con una entrada ancha en cada lado
-	local gate = 7 -- media anchura de la entrada
-	local function fence(place: (number, number) -> { number }, yaw: number)
-		for _, side in { -1, 1 } do
-			local from, to = gate, edge - 1.3
-			local middle, length = side * (from + to) / 2, to - from
-			for _, y in { 1.5, 2.8 } do
-				add("block", { length, 0.4, 0.3 }, place(middle, y), WOOD, "Wood", { r = { 0, yaw, 0 }, solid = true })
-			end
-			for i = 0, 3 do
-				local along = side * (from + 0.4 + i * (length - 0.8) / 3)
-				add("block", { 0.75, 3.4, 0.5 }, place(along, 2), DARKWOOD, "Wood", { r = { 0, yaw, 0 }, solid = true })
-				add("block", { 0.53, 0.53, 0.49 }, place(along, 3.7), DARKWOOD, "Wood", { r = { 0, yaw, 45 } })
-			end
-		end
-	end
-	fence(function(a, y) return { a, y, -edge } end, 0)
-	fence(function(a, y) return { a, y, edge } end, 0)
-	fence(function(a, y) return { -edge, y, a } end, 90)
-	fence(function(a, y) return { edge, y, a } end, 90)
-
-	-- Arco de entrada hacia el bosque
-	for _, side in { -1, 1 } do
-		add("block", { 1.3, 9, 1.3 }, { side * gate, 4.8, -edge }, DARKWOOD, "Wood", { solid = true })
-		add("block", { 0.6, 3, 0.6 }, { side * (gate - 1.3), 7.9, -edge }, DARKWOOD, "Wood", { r = { 0, 0, side * -45 } })
-	end
-	add("block", { gate * 2 + 4, 1.2, 1.5 }, { 0, 9.7, -edge }, WOOD, "Wood")
-	add("block", { 7, 2.3, 0.4 }, { 0, 9.7, -edge - 0.8 }, color, "WoodPlanks")
-	add("block", { 7.5, 0.3, 0.6 }, { 0, 10.95, -edge - 0.8 }, DARKWOOD, "Wood")
-	add("block", { 7.5, 0.3, 0.6 }, { 0, 8.45, -edge - 0.8 }, DARKWOOD, "Wood")
-	-- Huella de monstruo en el cartel
-	add("ball", { 1.1, 0.9, 0.2 }, { 0, 9.4, -edge - 1.02 }, "#FFFFFF")
-	for i, x in { -0.65, 0, 0.65 } do
-		add("ball", { 0.42, 0.55, 0.2 }, { x, if i == 2 then 10.35 else 10.1, -edge - 1.02 }, "#FFFFFF")
-	end
-
-	-- Casa detrás del punto de aparición
-	local hz = half + 9
-	add("block", { 18, 1, 11 }, { 0, 0.5, hz }, DARKSTONE, "Cobblestone", { solid = true })
-	add("block", { 16, 8, 9 }, { 0, 5, hz }, PLASTER, "Concrete", { solid = true })
-	for _, x in { -8, -3.2, 3.2, 8 } do
-		add("block", { 0.7, 8, 0.7 }, { x, 5, hz - 4.5 }, DARKWOOD, "Wood")
-	end
-	for _, y in { 1.4, 8.7 } do
-		add("block", { 16.6, 0.7, 0.8 }, { 0, y, hz - 4.5 }, DARKWOOD, "Wood")
-	end
-	add("block", { 3.4, 5.6, 0.4 }, { 0, 3.8, hz - 4.6 }, WOOD, "WoodPlanks")
-	add("block", { 4.2, 0.5, 0.7 }, { 0, 6.8, hz - 4.7 }, DARKSTONE, "Slate")
-	add("ball", { 0.4, 0.4, 0.4 }, { 1.1, 3.8, hz - 4.95 }, "#FFD21F", "Metal")
-	for _, x in { -5.6, 5.6 } do
-		add("block", { 2.8, 2.8, 0.3 }, { x, 5.2, hz - 4.6 }, "#FFE08A", "Neon")
-		add("block", { 0.25, 2.8, 0.2 }, { x, 5.2, hz - 4.8 }, DARKWOOD, "Wood")
-		add("block", { 2.8, 0.25, 0.2 }, { x, 5.2, hz - 4.8 }, DARKWOOD, "Wood")
-		add("block", { 3.4, 0.7, 1 }, { x, 3.5, hz - 5 }, DARKWOOD, "Wood")
-		for i, c in { "#FF6F91", "#FFE066", "#FF6F91" } do
-			add("ball", { 0.8, 0.7, 0.8 }, { x - 2 + i, 4.05, hz - 5 }, c)
-		end
-	end
-	-- Tejado a dos aguas: dos cuñas espalda contra espalda
-	for _, side in { -1, 1 } do
-		local yaw = if side < 0 then 0 else 180
-		add("wedge", { 18.5, 5.6, 6 }, { 0, 11.8, hz + side * 3 }, color, "Slate", { r = { 0, yaw, 0 } })
-	end
-	add("block", { 19, 0.6, 0.8 }, { 0, 14.6, hz }, DARKWOOD, "Wood")
-	add("block", { 2, 5, 2 }, { 5.5, 14, hz + 1.5 }, STONE, "Brick")
-	add("block", { 2.6, 0.6, 2.6 }, { 5.5, 16.6, hz + 1.5 }, DARKSTONE, "Slate")
-
-	-- Barriles y cajas
-	for _, b in { { -12.5, 12.3 }, { -10.4, 13 } } do
-		add("cyl", { 1.9, 2.4, 1.9 }, { b[1], 1.65, b[2] }, WOOD, "Wood", { solid = true })
-		for _, y in { 0.95, 2.35 } do
-			add("cyl", { 2, 0.2, 2 }, { b[1], y, b[2] }, "#55555E", "Metal")
-		end
-	end
-	add("block", { 2.4, 2.4, 2.4 }, { 12.2, 1.65, 12.4 }, WOOD, "WoodPlanks", { solid = true })
-	add("block", { 1.6, 1.6, 1.6 }, { 12, 3.65, 12.5 }, "#B07C48", "WoodPlanks", { r = { 0, 25, 0 } })
 	return list
 end
 
@@ -817,7 +1080,7 @@ return PropArt
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">Shapes</string>
           <string name="Source"><![CDATA[-- Convierte las piezas de MonsterArt y PropArt en Parts.
@@ -859,6 +1122,7 @@ function Shapes.make(piece)
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	part.Anchored = true
+	part.CastShadow = piece.shadow ~= false
 	part.CanCollide = piece.solid == true
 	part.CanTouch = false
 	part.CanQuery = piece.solid == true
@@ -877,15 +1141,15 @@ return Shapes
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="22">
+  <Item class="ServerScriptService" referent="21">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="23">
+    <Item class="Folder" referent="22">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">Bases</string>
           <string name="Source"><![CDATA[-- Bases, huecos y dueños. Una base sin jugador se llena de monstruos de práctica.
@@ -959,7 +1223,7 @@ end
 function Bases.refresh(base)
 	local count = Bases.slotCount(base)
 	for slot, pad in base.pads do
-		pad.Color = if slot <= count then Color3.fromRGB(235, 235, 235) else Color3.fromRGB(45, 45, 55)
+		pad.Color = if slot <= count then Color3.fromRGB(255, 255, 255) else Color3.fromRGB(175, 180, 190)
 	end
 	local data = base.owner and Data.get(base.owner)
 	for slot, monster in base.monsters do
@@ -1019,9 +1283,14 @@ function Bases.lock(player)
 	end
 	local now = workspace:GetServerTimeNow()
 	if base.lockedUntil > 0 and now < base.lockedUntil + Config.Lock.Cooldown then
+		if now >= base.lockedUntil then
+			local left = math.ceil(base.lockedUntil + Config.Lock.Cooldown - now)
+			Remotes.Notice:FireClient(player, "El cerrojo se recarga en " .. left .. " s", "bad")
+		end
 		return
 	end
 	base.lockedUntil = now + Config.Lock.Duration
+	Remotes.Notice:FireClient(player, "🔒 Base cerrada " .. Config.Lock.Duration .. " s", "good")
 	Bases.refresh(base)
 end
 
@@ -1116,7 +1385,7 @@ return Bases
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">Bat</string>
           <string name="Source"><![CDATA[-- Bate: cada clic lo mueve; si acierta, empuja y sube la Furia de quien esté cargando.
@@ -1228,7 +1497,7 @@ return Bat
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">Carry</string>
           <string name="Source"><![CDATA[-- Cargar, Furia, entrega y escape. El servidor decide todo.
@@ -1502,7 +1771,7 @@ return Carry
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">Coins</string>
           <string name="Source"><![CDATA[-- Ingresos por segundo, ventas y compra de redes.
@@ -1621,7 +1890,7 @@ return Coins
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">Data</string>
           <string name="Source"><![CDATA[-- Guardado con bloqueo de sesión: una partida solo puede estar abierta en un servidor.
@@ -1819,7 +2088,7 @@ return Data
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="29">
+      <Item class="Script" referent="28">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -1836,6 +2105,7 @@ local Carry = require(script.Parent.Carry)
 local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
 local Bat = require(script.Parent.Bat)
+local Plates = require(script.Parent.Plates)
 local Protect = require(script.Parent.Protect)
 local Rebirth = require(script.Parent.Rebirth)
 local Remotes = ReplicatedStorage.Remotes
@@ -1898,6 +2168,7 @@ local function onLeave(player)
 	Bases.release(player)
 	Bat.forget(player)
 	Protect.forget(player)
+	Plates.forget(player)
 	Data.release(player) -- espera a que termine de guardar
 end
 Players.PlayerRemoving:Connect(onLeave)
@@ -1914,10 +2185,12 @@ game:BindToClose(function()
 end)
 
 Remotes.FuryAnswer.OnServerEvent:Connect(Carry.answer)
-Remotes.BuyNet.OnServerEvent:Connect(Coins.buyNet)
-Remotes.BuySlot.OnServerEvent:Connect(Coins.buySlot)
-Remotes.Rebirth.OnServerEvent:Connect(Rebirth.request)
-Remotes.LockBase.OnServerEvent:Connect(Bases.lock)
+Remotes.Rebirth.OnServerEvent:Connect(function(player)
+	if Plates.isOn(player, "Renacer") then
+		Rebirth.request(player)
+	end
+end)
+RunService.Heartbeat:Connect(Plates.step)
 RunService.Heartbeat:Connect(Carry.step)
 
 task.spawn(function()
@@ -1931,7 +2204,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">Monsters</string>
           <string name="Source"><![CDATA[-- Crea monstruos y los mueve. Cada monstruo es una tabla única con un solo hogar:
@@ -2079,6 +2352,85 @@ return Monsters
 ]]></string>
         </Properties>
       </Item>
+      <Item class="ModuleScript" referent="30">
+        <Properties>
+          <string name="Name">Plates</string>
+          <string name="Source"><![CDATA[-- Placas del suelo de la base: se activan al pisarlas. Hay que salir y volver a pisar para repetir.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Economy = require(ReplicatedStorage.Shared.Economy)
+local Bases = require(script.Parent.Bases)
+local Carry = require(script.Parent.Carry)
+local Coins = require(script.Parent.Coins)
+local Data = require(script.Parent.Data)
+local Remotes = ReplicatedStorage.Remotes
+
+local Plates = {}
+local standing = {} -- [Player] = tipo de placa que pisa
+
+local function offerRebirth(player)
+	local data = Data.get(player)
+	local missing = Economy.rebirthCost(Config.Rebirth, data.Rebirths) - data.Coins
+	if missing > 0 then
+		Remotes.Notice:FireClient(player, "Para renacer te faltan " .. Economy.format(missing) .. " monedas", "bad")
+	else
+		Remotes.RebirthOffer:FireClient(player, true)
+	end
+end
+
+local ACTIONS = {
+	Red = Coins.buyNet,
+	Hueco = Coins.buySlot,
+	Cerrojo = Bases.lock,
+	Renacer = offerRebirth,
+}
+
+local function plateUnder(player)
+	local base = Bases.of(player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not base or not root or not Data.get(player) then
+		return nil
+	end
+	local half = Config.Map.PlateSize / 2
+	for kind, plate in base.plates do
+		local offset = root.Position - plate.Position
+		if math.abs(offset.X) <= half and math.abs(offset.Z) <= half and offset.Y < 6 then
+			return kind
+		end
+	end
+	return nil
+end
+
+function Plates.isOn(player, kind)
+	return standing[player] == kind
+end
+
+function Plates.step()
+	for _, player in Players:GetPlayers() do
+		local kind = plateUnder(player)
+		local before = standing[player]
+		if kind ~= before then
+			standing[player] = kind
+			if before == "Renacer" then
+				Remotes.RebirthOffer:FireClient(player, false)
+			end
+			if kind and not Carry.isCarrying(player) then
+				ACTIONS[kind](player)
+			end
+		end
+	end
+end
+
+function Plates.forget(player)
+	standing[player] = nil
+end
+
+return Plates
+]]></string>
+        </Properties>
+      </Item>
       <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">Protect</string>
@@ -2104,15 +2456,12 @@ end
 
 -- Devuelve el motivo por el que no se puede robar a este jugador y hasta cuándo (0 = sin hora).
 local function shieldOf(player)
-	local data = Data.get(player)
-	if not data then
+	if not Data.get(player) then
 		return "Cargando", 0
 	end
 	local now = workspace:GetServerTimeNow()
 	local session = sessionOf(player)
-	if not data.NoviceOver and data.PlayTime < Config.Protect.NoviceTime then
-		return "Jugador nuevo", now + Config.Protect.NoviceTime - data.PlayTime
-	elseif session.losses >= Config.Protect.MaxLosses then
+	if session.losses >= Config.Protect.MaxLosses then
 		return "Ya le han robado bastante", 0
 	elseif now < session.shieldUntil then
 		return "Recién robado", session.shieldUntil
@@ -2152,9 +2501,8 @@ end
 
 -- El jugador empieza a robar a otro sin ser venganza: renuncia a su protección.
 function Protect.onAttack(player)
-	local data, session = Data.get(player), sessionOf(player)
+	local session = sessionOf(player)
 	local had = shieldOf(player)
-	data.NoviceOver = true
 	session.losses = 0
 	session.shieldUntil = 0
 	if had then
@@ -2189,18 +2537,10 @@ function Protect.forget(player)
 	sessions[player] = nil
 end
 
-local lastStep = os.clock()
-
 -- Llamar cada segundo.
 function Protect.step()
-	local elapsed = os.clock() - lastStep
-	lastStep += elapsed
 	local now = workspace:GetServerTimeNow()
 	for _, base in Bases.list do
-		local data = base.owner and Data.get(base.owner)
-		if data then
-			data.PlayTime += elapsed
-		end
 		for _, monster in base.monsters do
 			if monster.revengeFor and now >= monster.revengeUntil then
 				setRevenge(monster, nil, 0)
@@ -2277,6 +2617,7 @@ return Rebirth
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local MapArt = require(ReplicatedStorage.Shared.MapArt)
 local PropArt = require(ReplicatedStorage.Shared.PropArt)
 local Shapes = require(ReplicatedStorage.Shared.Shapes)
 
@@ -2318,8 +2659,28 @@ function World.build()
 	map.Name = "Mapa"
 	map.Parent = workspace
 
-	local grass = part("Suelo", Vector3.new(400, 4, 540), Vector3.new(0, -2, -130), Color3.fromRGB(95, 160, 85), map)
+	local grass = part("Suelo", Vector3.new(560, 4, 800), Vector3.new(0, -2, -10), Color3.fromRGB(95, 160, 85), map)
 	grass.Material = Enum.Material.Grass
+
+	local scenery = Instance.new("Model")
+	scenery.Name = "Paisaje"
+	for _, piece in MapArt.build(Config.Map.BaseX, Config.Map.Zones) do
+		local object = Shapes.make(piece)
+		object.CFrame = Shapes.offset(piece)
+		object.Parent = scenery
+	end
+	scenery.Parent = map
+
+	-- Límite invisible con forma de óvalo, justo antes de las montañas
+	for i = 1, 32 do
+		local a, b = (i - 1) / 32 * math.pi * 2, i / 32 * math.pi * 2
+		local from = Vector3.new(math.cos(a) * 225, 0, math.sin(a) * 345 - 10)
+		local to = Vector3.new(math.cos(b) * 225, 0, math.sin(b) * 345 - 10)
+		local wall = part("Limite", Vector3.new(2, 80, (to - from).Magnitude + 2), (from + to) * 0.5, Color3.new(1, 1, 1), map)
+		wall.CFrame = CFrame.new((from + to) * 0.5 + Vector3.new(0, 40, 0))
+			* CFrame.Angles(0, math.atan2(to.X - from.X, to.Z - from.Z), 0)
+		wall.Transparency = 1
+	end
 
 	local layout = { bases = {}, spots = {} }
 	local half = Config.Map.BaseHalfSize
@@ -2343,7 +2704,7 @@ function World.build()
 		local spawnPad = Instance.new("SpawnLocation")
 		spawnPad.Name = "Aparicion" .. index
 		spawnPad.Size = Vector3.new(6, 0.4, 6)
-		spawnPad.Position = Vector3.new(x, 0.5, 10)
+		spawnPad.Position = Vector3.new(x, 0.3, half + 5.5)
 		spawnPad.Anchored = true
 		spawnPad.Neutral = true
 		spawnPad.Duration = 0
@@ -2359,11 +2720,26 @@ function World.build()
 			wall.Material = Enum.Material.Neon
 		end
 
+		-- Placas que se pisan. El texto lo pone el cliente del dueño.
+		local plates = {}
+		for i, info in { { "Red", "#4FA8FF" }, { "Hueco", "#5BD66B" }, { "Cerrojo", "#FFB52E" }, { "Renacer", "#C77DFF" } } do
+			local size = Config.Map.PlateSize
+			local position = Vector3.new(x - 11.25 + (i - 1) * 7.5, 0.6, half - 4)
+			local plate = part("Placa", Vector3.new(size, 0.36, size), position, Color3.fromHex(info[2]), floor)
+			plate:SetAttribute("Kind", info[1])
+			local text = sign(plate)
+			text.Parent.Size = UDim2.fromScale(6, 2.6)
+			text.Parent.StudsOffsetWorldSpace = Vector3.new(0, 3, 0)
+			text.Parent.AlwaysOnTop = false
+			text.Parent.MaxDistance = 70
+			plates[info[1]] = plate
+		end
+
 		local slots, pads = {}, {}
 		for row = 0, 2 do
 			for column = 0, 3 do
-				local slot = Vector3.new(x - 10.5 + column * 7, 0.8, -11 + row * 7)
-				local pad = Shapes.make({ k = "cyl", s = { 5, 0.5, 5 }, p = { slot.X, 0.65, slot.Z }, c = "#EBEBEB", m = "Marble", solid = true })
+				local slot = Vector3.new(x - 10.5 + column * 7, 0.8, -11 + row * 6.4)
+				local pad = Shapes.make({ k = "cyl", s = { 4.8, 0.5, 4.8 }, p = { slot.X, 0.65, slot.Z }, c = "#EBEBEB", solid = true })
 				pad.Name = "Hueco"
 				pad.CFrame = Shapes.offset({ k = "cyl", p = { slot.X, 0.65, slot.Z } })
 				pad.Parent = map
@@ -2378,6 +2754,7 @@ function World.build()
 			label = label,
 			floor = floor,
 			pads = pads,
+			plates = plates,
 			lockedUntil = 0,
 			favoriteReadyAt = 0,
 			spawnPad = spawnPad,
@@ -2387,19 +2764,26 @@ function World.build()
 		})
 	end
 
-	local count = Config.Map.NestsPerZone
 	for zone, net in Config.Nets do
-		local z = Config.Map.ZoneZ[zone]
-		local floor = part("Zona" .. zone, Vector3.new(130, 0.2, 40), Vector3.new(0, 0.1, z), Color3.fromHex(net.Color), map)
-		sign(floor).Text = net.Zone .. " · Red " .. zone
-		for i = 1, count do
-			local ground = Vector3.new((i - (count + 1) / 2) * Config.Map.NestSpacing, 0.3, z)
-			part("Nido", Vector3.new(6, 0.2, 6), ground, Color3.fromRGB(90, 70, 50), map)
-			table.insert(layout.spots, {
-				zone = zone,
-				position = ground + Vector3.new(0, Config.Map.MonsterSize / 2 + 0.1, 0),
-			})
+		for _, center in Config.Map.Zones[zone].Centers do
+			local post = part("Zona" .. zone, Vector3.new(1, 1, 1), Vector3.new(center[1], 2, center[2]), Color3.fromHex(net.Color), map)
+			post.Transparency = 1
+			post.CanCollide = false
+			local label = sign(post)
+			label.Text = net.Zone .. " · Red " .. zone
+			label.Parent.StudsOffsetWorldSpace = Vector3.new(0, 20, 0)
 		end
+	end
+	for _, nest in MapArt.nests(Config.Map.Zones) do
+		local piece = { k = "cyl", s = { 6, 0.3, 6 }, p = { nest.x, 0.25, nest.z }, c = "#8A6A48", m = "Ground", solid = true }
+		local bed = Shapes.make(piece)
+		bed.Name = "Nido"
+		bed.CFrame = Shapes.offset(piece)
+		bed.Parent = map
+		table.insert(layout.spots, {
+			zone = nest.zone,
+			position = Vector3.new(nest.x, 0.4 + Config.Map.MonsterSize / 2, nest.z),
+		})
 	end
 
 	return layout
@@ -2414,6 +2798,7 @@ return World
   <Item class="StarterPlayer" referent="34">
     <Properties>
       <string name="Name">StarterPlayer</string>
+      <bool name="EnableMouseLockOption">false</bool>
     </Properties>
     <Item class="StarterPlayerScripts" referent="35">
       <Properties>
@@ -2621,6 +3006,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Economy = require(ReplicatedStorage.Shared:WaitForChild("Economy"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Looks = require(script.Parent:WaitForChild("Looks"))
+local Sprint = require(script.Parent:WaitForChild("Sprint"))
 local Swing = require(script.Parent:WaitForChild("Swing"))
 local player = Players.LocalPlayer
 
@@ -2724,40 +3110,9 @@ local coinsText = make("TextLabel", {
 	Text = "",
 }, gui)
 
-local function menuButton(order)
-	local button = make("TextButton", {
-		Position = UDim2.new(0, 12, 0.2, 36 + (order - 1) * 42),
-		Size = UDim2.fromOffset(150, 38),
-		BackgroundColor3 = DARK,
-		Font = Enum.Font.GothamBold,
-		TextScaled = true,
-		TextColor3 = WHITE,
-		Text = "",
-		Visible = false,
-	}, gui)
-	round(button, 10)
-	return button
-end
-local netButton = menuButton(1)
-local slotButton = menuButton(2)
-local rebirthButton = menuButton(3)
-
-local lockButton = make("TextButton", {
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -12, 0.2, 36),
-	Size = UDim2.fromOffset(130, 52),
-	BackgroundColor3 = DARK,
-	Font = Enum.Font.GothamBold,
-	TextScaled = true,
-	TextColor3 = WHITE,
-	Text = "",
-	Visible = false,
-}, gui)
-round(lockButton, 12)
-
 local shieldText = make("TextLabel", {
 	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -12, 0.2, 94),
+	Position = UDim2.new(1, -12, 0.2, 0),
 	Size = UDim2.fromOffset(130, 40),
 	BackgroundTransparency = 1,
 	Font = Enum.Font.GothamBold,
@@ -3089,16 +3444,6 @@ end
 
 ---------------------------------------------------------------- Monedas y redes
 
-local function setOffer(button, text, cost, coins)
-	button.Visible = true
-	button.Text = if cost then text .. "\n💰 " .. Economy.format(cost) else text
-	button.BackgroundColor3 = if cost and coins >= cost then GREEN else DARK
-end
-
-local function rebirthCost()
-	return Economy.rebirthCost(Config.Rebirth, player:GetAttribute("Rebirths") or 0)
-end
-
 local function refreshMoney()
 	local coins = player:GetAttribute("Coins")
 	if coins == nil then
@@ -3107,21 +3452,9 @@ local function refreshMoney()
 	coinsText.Text = "💰 " .. Economy.format(coins) .. "  +" .. Economy.format(player:GetAttribute("Income") or 0) .. "/s"
 	noSave.Visible = player:GetAttribute("NoSave") == true
 
-	local net = myNet() + 1
-	local nextNet = Config.Nets[net]
-	setOffer(
-		netButton,
-		if nextNet then "Red " .. net .. " (" .. nextNet.Zone .. ")" else "Red máxima",
-		nextNet and nextNet.Cost,
-		coins
-	)
-	local slots = player:GetAttribute("Slots") or Config.StartSlots
-	local slotCost = Config.SlotCosts[slots - Config.StartSlots + 1]
-	setOffer(slotButton, if slotCost then "Hueco " .. slots + 1 else "Huecos al máximo", slotCost, coins)
-	setOffer(rebirthButton, "Renacer", rebirthCost(), coins)
 end
 
-for _, name in { "Coins", "Income", "NoSave", "Slots" } do
+for _, name in { "Coins", "Income", "NoSave" } do
 	player:GetAttributeChangedSignal(name):Connect(refreshMoney)
 end
 for _, name in { "Net", "Rebirths" } do
@@ -3134,22 +3467,15 @@ for _, name in { "Net", "Rebirths" } do
 end
 refreshMoney()
 
-netButton.Activated:Connect(function()
-	Remotes.BuyNet:FireServer()
-end)
-slotButton.Activated:Connect(function()
-	Remotes.BuySlot:FireServer()
-end)
-rebirthButton.Activated:Connect(function()
-	if (player:GetAttribute("Coins") or 0) < rebirthCost() then
-		show("Te faltan monedas para renacer", RED)
-		return
+-- El servidor avisa al pisar la placa de renacer y al salir de ella.
+Remotes.RebirthOffer.OnClientEvent:Connect(function(open)
+	if open then
+		local rebirths = player:GetAttribute("Rebirths") or 0
+		confirmText.Text = "Ingresos ×"
+			.. Economy.multiplier(Config.Rebirth, rebirths + 1)
+			.. " para siempre.\nPierdes monedas, red, huecos comprados y todos los monstruos sin ⭐."
 	end
-	local rebirths = player:GetAttribute("Rebirths") or 0
-	confirmText.Text = "Ingresos ×"
-		.. Economy.multiplier(Config.Rebirth, rebirths + 1)
-		.. " para siempre.\nPierdes monedas, red, huecos comprados y todos los monstruos sin ⭐."
-	confirm.Visible = true
+	confirm.Visible = open
 end)
 confirmNo.Activated:Connect(function()
 	confirm.Visible = false
@@ -3160,6 +3486,53 @@ confirmYes.Activated:Connect(function()
 end)
 
 ---------------------------------------------------------------- Cerrojo
+
+local PLATE_COLORS = { Red = "#4FA8FF", Hueco = "#5BD66B", Cerrojo = "#FFB52E", Renacer = "#C77DFF" }
+
+-- Devuelve el texto de la placa y si se puede usar ahora.
+local function plateInfo(kind, now, lockedUntil)
+	local coins = player:GetAttribute("Coins") or 0
+	if kind == "Red" then
+		local nextNet = Config.Nets[myNet() + 1]
+		if not nextNet then
+			return "Red máxima", false
+		end
+		return "Red: " .. nextNet.Zone .. "\n💰 " .. Economy.format(nextNet.Cost), coins >= nextNet.Cost
+	elseif kind == "Hueco" then
+		local slots = player:GetAttribute("Slots") or Config.StartSlots
+		local cost = Config.SlotCosts[slots - Config.StartSlots + 1]
+		if not cost then
+			return "Huecos al máximo", false
+		end
+		return "Hueco " .. slots + 1 .. "\n💰 " .. Economy.format(cost), coins >= cost
+	elseif kind == "Renacer" then
+		local cost = Economy.rebirthCost(Config.Rebirth, player:GetAttribute("Rebirths") or 0)
+		return "Renacer\n💰 " .. Economy.format(cost), coins >= cost
+	end
+	local readyAt = if lockedUntil > 0 then lockedUntil + Config.Lock.Cooldown else 0
+	if now < lockedUntil then
+		return "🔒 Cerrada\n" .. math.ceil(lockedUntil - now) .. " s", true
+	elseif now < readyAt then
+		return "Recargando\n" .. math.ceil(readyAt - now) .. " s", false
+	end
+	return "🔓 Cerrar\nbase", true
+end
+
+local function refreshPlate(plate, mine, now, lockedUntil)
+	local label = plate:FindFirstChildWhichIsA("TextLabel", true)
+	if not label then
+		return
+	end
+	local text, ready = "", false
+	if mine and player:GetAttribute("Coins") ~= nil then
+		text, ready = plateInfo(plate:GetAttribute("Kind"), now, lockedUntil)
+	end
+	label.Text = text
+	-- Apagada si aún no puedes usarla
+	local color = Color3.fromHex(PLATE_COLORS[plate:GetAttribute("Kind")])
+	plate.Color = if ready then color else color:Lerp(Color3.fromRGB(190, 194, 202), 0.7)
+	plate.Material = if ready then Enum.Material.Neon else Enum.Material.SmoothPlastic
+end
 
 local lastShields = ""
 
@@ -3196,18 +3569,12 @@ local function refreshBases()
 				else "🛡 Ya te han robado bastante"
 		end
 
-		if mine and player:GetAttribute("Coins") ~= nil then
-			lockButton.Visible = true
-			local readyAt = if lockedUntil > 0 then lockedUntil + Config.Lock.Cooldown else 0
-			if locked then
-				lockButton.Text = "🔒 Cerrada\n" .. math.ceil(lockedUntil - now) .. " s"
-				lockButton.BackgroundColor3 = Color3.fromRGB(220, 170, 30)
-			elseif now < readyAt then
-				lockButton.Text = "Recargando\n" .. math.ceil(readyAt - now) .. " s"
-				lockButton.BackgroundColor3 = DARK
-			else
-				lockButton.Text = "🔓 Cerrar base"
-				lockButton.BackgroundColor3 = GREEN
+		if mine and locked then
+			shieldText.Text = "🔒 Base cerrada\n" .. math.ceil(lockedUntil - now) .. " s"
+		end
+		for _, plate in floor:GetChildren() do
+			if plate.Name == "Placa" then
+				refreshPlate(plate, mine, now, lockedUntil)
 			end
 		end
 	end
@@ -3219,18 +3586,16 @@ local function refreshBases()
 	end
 end
 
-lockButton.Activated:Connect(function()
-	Remotes.LockBase:FireServer()
-end)
-
 ---------------------------------------------------------------- Efectos por fotograma
 
 local shaking = false
 Swing.start()
+Sprint.start(gui)
 RunService.RenderStepped:Connect(function(dt)
 	refreshBases()
 	Looks.step(os.clock(), dt)
 	Swing.step()
+	Sprint.step(carried ~= nil, dt)
 	local rageAt, max = Config.Fury.RageAt, Config.Fury.Max
 	for part, bar in bars do
 		local fury = part:GetAttribute("Fury") or 0
@@ -3263,6 +3628,79 @@ end)
           </Properties>
         </Item>
         <Item class="ModuleScript" referent="39">
+          <Properties>
+            <string name="Name">Sprint</string>
+            <string name="Source"><![CDATA[-- Correr: Shift en ordenador, L3 en mando y un botón en móvil. Cargando no se corre.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local Sprint = {}
+local toggled = false
+local button = nil
+
+local function held()
+	return UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
+end
+
+function Sprint.start(gui)
+	UserInputService.InputBegan:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.ButtonL3 then
+			toggled = not toggled
+		end
+	end)
+	if UserInputService.TouchEnabled then
+		button = Instance.new("TextButton")
+		button.AnchorPoint = Vector2.new(1, 1)
+		button.Position = UDim2.new(1, -110, 1, -24)
+		button.Size = UDim2.fromOffset(74, 74)
+		button.Font = Enum.Font.GothamBold
+		button.Text = "Correr"
+		button.TextSize = 16
+		button.TextColor3 = Color3.new(1, 1, 1)
+		button.BackgroundTransparency = 0.3
+		button.Parent = gui
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(1, 0)
+		corner.Parent = button
+		button.Activated:Connect(function()
+			toggled = not toggled
+		end)
+	end
+end
+
+function Sprint.step(carrying, dt)
+	local character = Players.LocalPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	local running = not carrying and (toggled or held())
+	local speed = if carrying
+		then Config.WalkSpeed * Config.CarrySpeedFactor
+		elseif running then Config.SprintSpeed
+		else Config.WalkSpeed
+	if math.abs(humanoid.WalkSpeed - speed) > 0.01 then
+		humanoid.WalkSpeed = speed
+	end
+	if button then
+		button.Visible = not carrying
+		button.BackgroundColor3 = if toggled then Color3.fromRGB(70, 200, 90) else Color3.fromRGB(30, 30, 40)
+	end
+	-- La cámara se abre un poco al correr de verdad.
+	local camera = workspace.CurrentCamera
+	if camera then
+		local target = if running and humanoid.MoveDirection.Magnitude > 0.1 then 78 else 70
+		camera.FieldOfView += (target - camera.FieldOfView) * math.min(dt * 8, 1)
+	end
+end
+
+return Sprint
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">Swing</string>
             <string name="Source"><![CDATA[-- Movimiento del bate. El propio jugador lo ve al instante; los demás, cuando avisa el servidor.
@@ -3376,7 +3814,7 @@ return Swing
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="40">
+  <Item class="Workspace" referent="41">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>
