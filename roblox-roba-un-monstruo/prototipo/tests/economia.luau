@@ -22,7 +22,7 @@ for zone, net in Config.Nets do
 end
 assert(#Config.BotRarities <= Config.StartSlots)
 
-local function isMonster(v) return type(v) == "string" and Config.Rarities[(Economy.parse(v))] ~= nil end
+local function isMonster(v) return type(v) == "string" and Config.Species[(Economy.parse(v))] ~= nil end
 local function clean(raw) return Economy.sanitize(raw, { StartSlots = 6, MaxSlots = 12, MaxNet = 5, Rebirth = Config.Rebirth, Upgrades = Config.Upgrades, Bats = Bats.Items, DefaultBat = Bats.Default, Auras = Auras.Items, MaxPass = #Prizes.Pass }, isMonster) end
 local new = clean(nil)
 assert(new.Coins == 0 and new.Net == 1 and #new.Monsters == 12 and new.Slots == 6 and new.Rebirths == 0 and #new.Index == 0 and new.Monsters[1] == "")
@@ -33,6 +33,28 @@ assert(clean({ Coins = -5, Net = "x" }).Coins == 0)
 -- Partida antigua (sin huecos ni renaceres).
 local old = clean({ Coins = 70, Net = 3, Monsters = { "Raro", "", "Epico", "", "", "" } })
 assert(old.Coins == 70 and old.Net == 3 and old.Slots == 6 and old.Monsters[3] == "Epico")
+-- Especies: 7 de siempre y 10 dinosaurios
+assert(#Config.SpeciesOrder == 17 and Prizes.Index.Normal.Need == 17 and Prizes.Index.Golden.Need == 10)
+for _, rarity in Config.RarityOrder do
+	assert(Config.Species[rarity].Rarity == rarity, "las partidas antiguas guardan la rareza")
+end
+do
+	local seen, listed = {}, 0
+	for _, id in Config.SpeciesOrder do
+		listed += if Config.Species[id] and not string.find(id, "[%*,]") then 1 else 0
+	end
+	local total = 0
+	for _ in Config.Species do total += 1 end
+	assert(listed == 17 and total == 17)
+	for _, rarity in Config.RarityOrder do
+		for i = 0, 99 do
+			local id = Economy.pickSpecies(Config, rarity, i / 100)
+			assert(Config.Species[id].Rarity == rarity)
+			seen[id] = true
+		end
+	end
+	for id in Config.Species do assert(seen[id], id) end
+end
 -- Dorados, índice y compras
 local gold = clean({ Monsters = { "Raro*", "x*", "*" }, Index = { "Raro", "Raro*", "Raro", "x", 3 }, Favorites = { 1 }, Receipts = { "a", 5 } })
 assert(gold.Monsters[1] == "Raro*" and gold.Monsters[2] == "" and gold.Monsters[3] == "" and #gold.Index == 2 and #gold.Receipts == 1)
@@ -40,7 +62,7 @@ assert(Economy.entry("Raro", true) == "Raro*" and select(2, Economy.parse("Raro"
 assert(Economy.monsterIncome(Config, "Raro", true) == 15 * Config.Golden.Income)
 for _, net in Config.Nets do
 	for i = 0, 99 do
-		local rarity = Economy.pickGolden(Config.RarityOrder, net.Weights, i / 100)
+		local rarity = Config.Species[Economy.pickGolden(Config, net.Weights, i / 100)].Rarity
 		assert(net.Weights[table.find(Config.RarityOrder, rarity)] > 0)
 	end
 end

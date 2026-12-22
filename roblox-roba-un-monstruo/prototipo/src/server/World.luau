@@ -54,14 +54,14 @@ function World.build()
 
 	local scenery = Instance.new("Model")
 	scenery.Name = "Paisaje"
+	local hills = Instance.new("Folder") -- aparte: el cliente mira su altura
+	hills.Name = "Colinas"
 	for _, piece in MapArt.build(Config.Map.Bases, Config.Map.Zones, Config.Map.Radius) do
 		local object = Shapes.make(piece)
 		object.CFrame = Shapes.offset(piece)
-		if piece.tag then
-			CollectionService:AddTag(object, piece.tag) -- las colinas: el cliente mira su altura
-		end
-		object.Parent = scenery
+		object.Parent = if piece.tag == "Colina" then hills else scenery
 	end
+	hills.Parent = map
 	scenery.Parent = map
 
 	-- Límite invisible en círculo, justo antes de las montañas

@@ -8,6 +8,7 @@ local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
 local Monsters = require(script.Parent.Monsters)
 local Protect = require(script.Parent.Protect)
+local Pvp = require(script.Parent.Pvp)
 local Upgrades = require(script.Parent.Upgrades)
 local Remotes = ReplicatedStorage.Remotes
 
@@ -105,7 +106,7 @@ local function deliver(carry)
 
 	Carry.onDelivered(carry.player, carry.monster, victimOwner ~= nil and not carry.revenge)
 
-	local name = Economy.monsterName(Config, carry.monster.rarity, carry.monster.golden)
+	local name = Economy.monsterName(Config, carry.monster.species, carry.monster.golden)
 	Remotes.Notice:FireClient(carry.player, "¡" .. name .. " es tuyo!", "good")
 	if victimOwner then
 		-- Las dos partidas se guardan pronto para que no se pierda ni se duplique.
@@ -122,7 +123,7 @@ end
 
 -- Un jugador ha completado el botón sobre un monstruo.
 function Carry.interact(player, monster)
-	if active[player] or monster.destroyed or monster.state ~= "Home" then
+	if active[player] or Pvp.isDown(player) or monster.destroyed or monster.state ~= "Home" then
 		return
 	end
 	local humanoid, root = aliveParts(player)
@@ -214,20 +215,13 @@ function Carry.answer(player, id, key)
 	end
 end
 
-function Carry.hit(player)
-	local carry = active[player]
-	if carry then
-		Fury.add(carry.fury, Config.Fury.Hit)
-		Remotes.FuryResult:FireClient(player, "hit")
-	end
-end
-
--- El jugador muere o se va.
+-- Suelta el monstruo, que vuelve a su sitio: al morir, al irse o por un golpe. Dice si llevaba algo.
 function Carry.drop(player, reason)
 	local carry = active[player]
 	if carry then
 		escape(carry, reason)
 	end
+	return carry ~= nil
 end
 
 -- La base del monstruo se vacía: se corta el robo sin premio.

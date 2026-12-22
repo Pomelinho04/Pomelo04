@@ -28,7 +28,7 @@ Mientras cargas un monstruo, una barra sobre su cabeza sube de 0 a 100.
 - Cada 2,5 s sale una letra (Q, E o Z) cerca del centro. Tienes 1 s para pulsarla, o tocarla en móvil. Equivocarse o no llegar a tiempo es un fallo.
 - Con la Furia al 100 %, el monstruo explota, te lanza hacia atrás sin matarte y vuelve a su sitio.
 - **Acierto:** −20 de Furia. **Fallo:** +10.
-- **Golpe de otro jugador:** +30.
+- **Golpe de otro jugador:** lo pierdes al momento.
 - **A 100 se escapa.** Si era salvaje, vuelve al bosque. Si era robado, vuelve corriendo a la base de su dueño.
 - Cargando te mueves al 80 % de velocidad y no puedes golpear.
 
@@ -52,7 +52,8 @@ Los fallos permitidos salen de `prototipo/tests/furia.luau`: 16 s, reacción de 
 
 **Defender:**
 - **Cerrojo:** cierra la base 60 s; luego tarda 120 s en recargar. Mata a cualquiera que esté dentro y no sea el dueño.
-- **Bate:** gratis para todos, pero no se puede usar mientras cargas. Empuja y suma 30 de Furia. Tras acertar, recarga de 3 s; fallar no la gasta.
+- **Bate:** gratis para todos, pero no se puede usar mientras cargas. Un golpe quita el monstruo y tumba 3 s; después hay 3 s de gracia. Tras acertar, recarga de 3 s; fallar no la gasta.
+- **PvP opcional:** entre dos que lo activan, el bate quita vida (tres golpes). Cambiar de modo exige 30 s sin cambios ni peleas.
 - **Trampas:** hasta 2 en tu base; frenan al ladrón 2 s.
 
 **Para que perder no eche a la gente:**
@@ -69,15 +70,15 @@ Todos son originales. La versión inicial lleva 20:
 
 | Rareza | Monedas/s | Monstruos |
 |---|---|---|
-| Común | 1 | Mocolino, Pelusón, Piedrito, Charquito, Ramitas |
-| Poco común | 4 | Tostadiente, Globosapo, Calcetroll, Setacorn |
-| Raro | 15 | Lavapato, Cactusaurio, Medusombra, Yetipolo |
-| Épico | 60 | Relampagato, Gólem Chicle, Vampiñón |
-| Legendario | 250 | Dragoncholo, Krakenito |
-| Mítico | 1.000 | Fénix Glacial |
+| Común | 1 | Mocolino, Rexito, Huevosaurio |
+| Poco común | 4 | Globosapo, Triceratoncho, Cuellilargo |
+| Raro | 15 | Cactusaurio, Estegochispa, Anquilomazo |
+| Épico | 60 | Relampagato, Velocirrayo, Pterotrueno |
+| Legendario | 250 | Krakenito, Espinorrey |
+| Mítico | 1.000 | Fénix Glacial, Magmarex |
 | Secreto | 5.000 | El Pomelo Ancestral |
 
-Vender uno da 30 s de sus ingresos. La **Monstruopedia** guarda los descubiertos y premia cada rareza completada con un adorno.
+Vender uno da 30 s de sus ingresos. El **índice** guarda los que has tenido.
 
 ## 5. Mapa
 
@@ -97,9 +98,9 @@ Seis bases en círculo, a 190 studs de sus vecinas. Cada red abre una zona. Prad
 
 Un viaje completo debería durar entre 40 s (Pradera) y 90 s (Abismo).
 
-**Clima, cada 5 minutos:** lluvia (inofensiva), tormenta eléctrica, meteoritos o huracán, de uno en uno y con aviso. Crece y mengua poco a poco. Los tres últimos matan fuera de las bases.
+**Clima, cada 5 minutos:** lluvia (inofensiva), tormenta eléctrica, meteoritos, huracán o erupción de los volcanes, de uno en uno y con aviso. Crece y mengua poco a poco. Los cuatro últimos matan fuera de las bases.
 
-**Dorados:** 1 de cada 150 salvajes en todas las redes, con ingresos ×5 y aviso al servidor. El índice premia tener los 7 normales (unas 330 capturas) y los 7 dorados (unas 2.000).
+**Dorados:** 1 de cada 150 salvajes en todas las redes, con ingresos ×5 y aviso al servidor. El índice premia tener los 17 normales (unas 360 capturas) y 10 dorados distintos (unas 2.200).
 
 **Evento cada 10 minutos, Luna Roja (pendiente):** durante 90 s aparece un monstruo Legendario o mejor en el centro. Solo hay uno y todo el servidor lo quiere.
 
@@ -115,7 +116,7 @@ Empiezas con 6 huecos y puedes llegar a 28. Precios del 7.º al 12.º: 100, 600,
 
 **Pase de batalla:** 8 niveles, gratis y premium (80 Robux). El premium solo da bates y auras fijos: ni monedas, ni cajas, ni ventajas.
 
-**Tienda:** tres bolsas de monedas (25, 99 y 299 Robux) e ingresos ×2 (149). Se ocultan donde Roblox restringe los premios al azar de pago, porque con monedas se abren cajas.
+**Tienda:** tres bolsas de monedas (25, 99 y 299 Robux) e ingresos ×2 (20). Se ocultan donde Roblox restringe los premios al azar de pago, porque con monedas se abren cajas.
 
 **Renacer** cuesta 1.000.000 y **un 50 % más** cada vez.
 - Pierdes todo lo demás: monstruos, monedas, red, huecos, pisos y mejoras.
@@ -155,11 +156,10 @@ Precios orientativos.
 
 | Producto | Tipo | Robux |
 |---|---|---|
-| Ingresos ×2 | Pase | 149 |
+| Ingresos ×2 | Pase | 20 |
 | +2 huecos | Pase | 199 |
 | Bates con aspecto especial | Pase | 99 |
 | Paquete inicial (monedas y adorno) | Una vez | 49 |
-| Ingresos ×2, 30 minutos | Producto | 39 |
 | Luna Roja para todo el servidor | Producto | 79 |
 
 **Reglas:** no se venden huevos sorpresa, ruletas ni suerte. Tampoco inmunidad al robo, ni ventajas en la Furia. La Luna Roja de pago trae un monstruo **anunciado antes de comprar**, no uno al azar. Como cualquiera puede capturarlo, la compra debe avisar de que no garantiza conseguirlo.

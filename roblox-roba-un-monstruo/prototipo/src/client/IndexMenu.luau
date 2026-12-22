@@ -1,4 +1,4 @@
--- Ventana del índice: los monstruos que has tenido, normales y dorados.
+-- Ventana del índice: los monstruos que has tenido, en dos pestañas: normales y dorados.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -9,52 +9,78 @@ local Ui = require(script.Parent:WaitForChild("Ui"))
 local player = Players.LocalPlayer
 
 local IndexMenu = {}
-local ORDER = Config.RarityOrder
+local ORDER = Config.SpeciesOrder
 local GOLD = Color3.fromHex(Config.Golden.Color)
 
 function IndexMenu.start(gui)
 	local panel, toggle = Ui.window(gui, "📖 Índice")
-	local cards, rows = {}, {}
-	for r, golden in { false, true } do
-		local top = if golden then 0.5 else 0
-		local area = Ui.frame({ Position = UDim2.new(0, 12, top, if golden then 26 else 48), Size = UDim2.new(1, -24, 0.5, -34), BackgroundTransparency = 1, ZIndex = 4 }, nil, panel)
-		-- Cabecera de la fila: progreso y premio
+	local pages = {} -- [dorado] = { tab, grid, reward, cards }
+	local shown = false
+	local refresh
+
+	for column, golden in { false, true } do
 		local prize = if golden then Prizes.Index.Golden else Prizes.Index.Normal
 		local kind = if prize.Bat then "Bat" else "Aura"
 		local id = prize.Bat or prize.Aura
-		local title = Ui.text({ Position = UDim2.fromOffset(4, 0), Size = UDim2.new(0.4, 0, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = if golden then GOLD else Ui.WHITE, ZIndex = 5 }, 15, area)
-		local reward = Ui.text({ Position = UDim2.new(0.4, 0, 0, 0), Size = UDim2.new(0.6, -4, 0, 18), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Ui.itemColor(kind, id), ZIndex = 5 }, 14, area)
-		rows[r] = { title = title, reward = reward, golden = golden, prize = Ui.item(kind, id).Name }
-		for i, rarity in ORDER do
-			local color = if golden then GOLD else Color3.fromHex(Config.Rarities[rarity].Color)
-			local card = Ui.frame({ Position = UDim2.new((i - 1) / #ORDER, 3, 0, 22), Size = UDim2.new(1 / #ORDER, -6, 1, -26), ZIndex = 4 }, 10, area)
-			local edge = Ui.stroke(card, color, 2)
-			local picture = Ui.picture({ Position = UDim2.fromScale(0.03, 0.02), Size = UDim2.fromScale(0.94, 0.6), ZIndex = 5 }, card)
-			local name = Ui.text({ Position = UDim2.fromScale(0.04, 0.62), Size = UDim2.fromScale(0.92, 0.17), ZIndex = 5 }, 13, card)
-			local note = Ui.text({ Position = UDim2.fromScale(0.04, 0.8), Size = UDim2.fromScale(0.92, 0.15), ZIndex = 5 }, 12, card)
-			table.insert(cards, { row = r, rarity = rarity, golden = golden, color = color, card = card, edge = edge, picture = picture, name = name, note = note })
+		local tab = Ui.button({ Position = UDim2.fromOffset(150 + (column - 1) * 172, 12), Size = UDim2.fromOffset(164, 32), ZIndex = 5 }, 10, 15, panel)
+		tab.Activated:Connect(function()
+			shown = golden
+			refresh()
+		end)
+		local reward = Ui.text({ Position = UDim2.fromOffset(16, 50), Size = UDim2.new(1, -32, 0, 18), TextColor3 = Ui.itemColor(kind, id), ZIndex = 5 }, 14, panel)
+		local grid = Ui.make("ScrollingFrame", {
+			Position = UDim2.fromOffset(12, 72),
+			Size = UDim2.new(1, -24, 1, -82),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 6,
+			CanvasSize = UDim2.new(),
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			ZIndex = 4,
+		}, panel)
+		Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }, grid)
+		Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(116, 126), CellPadding = UDim2.fromOffset(7, 8), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+		local cards = {}
+		for i, species in ORDER do
+			local info = Config.Rarities[Config.Species[species].Rarity]
+			local color = if golden then GOLD else Color3.fromHex(info.Color)
+			local card = Ui.frame({ LayoutOrder = i, ZIndex = 4 }, 10, grid)
+			cards[species] = {
+				info = info,
+				color = color,
+				edge = Ui.stroke(card, color, 2),
+				picture = Ui.picture({ Position = UDim2.fromOffset(6, 3), Size = UDim2.new(1, -12, 0, 84), ZIndex = 5 }, card),
+				name = Ui.text({ Position = UDim2.fromOffset(4, 88), Size = UDim2.new(1, -8, 0, 17), ZIndex = 5 }, 13, card),
+				note = Ui.text({ Position = UDim2.fromOffset(4, 106), Size = UDim2.new(1, -8, 0, 15), ZIndex = 5 }, 12, card),
+			}
 		end
+		pages[golden] = { tab = tab, grid = grid, reward = reward, cards = cards, need = prize.Need, prize = Ui.item(kind, id).Name }
 	end
 
-	local function refresh()
+	refresh = function()
 		local list = string.split(player:GetAttribute("Index") or "", ",")
-		local have = { 0, 0 }
-		for _, item in cards do
-			local entry = Economy.entry(item.rarity, item.golden)
-			local owned = table.find(list, entry) ~= nil
-			have[item.row] += if owned then 1 else 0
-			item.picture.set("Monster", entry, owned)
-			item.edge.Color = if owned then item.color else Ui.SOFT
-			item.name.Text = if owned then Config.Rarities[item.rarity].Monster else "???"
-			item.name.TextColor3 = if owned then item.color else Ui.MUTED
-			item.note.Text = if owned
-				then "+" .. Economy.format(Economy.monsterIncome(Config, item.rarity, item.golden)) .. "/s"
-				else Config.Rarities[item.rarity].Label
-			item.note.TextColor3 = if owned then Ui.GREEN else Ui.MUTED
-		end
-		for r, row in rows do
-			row.title.Text = (if row.golden then "✨ Dorados  " else "Normales  ") .. have[r] .. " / " .. #ORDER
-			row.reward.Text = (if have[r] == #ORDER then "✔ " else "🎁 Completa la fila: ") .. row.prize
+		for golden, page in pages do
+			local have = 0
+			for species, card in page.cards do
+				local entry = Economy.entry(species, golden)
+				local owned = table.find(list, entry) ~= nil
+				have += if owned then 1 else 0
+				card.picture.set("Monster", entry, owned)
+				card.edge.Color = if owned then card.color else Ui.SOFT
+				card.name.Text = if owned then Config.Species[species].Name else "???"
+				card.name.TextColor3 = if owned then card.color else Ui.MUTED
+				card.note.Text = if owned
+					then "+" .. Economy.format(Economy.monsterIncome(Config, Config.Species[species].Rarity, golden)) .. "/s"
+					else card.info.Label
+				card.note.TextColor3 = if owned then Ui.GREEN else Ui.MUTED
+			end
+			local on = golden == shown
+			page.tab.Text = (if golden then "✨ Dorados  " else "Normales  ") .. have .. " / " .. #ORDER
+			page.tab.BackgroundColor3 = if on then Ui.PURPLE else Ui.SOFT
+			page.grid.Visible, page.reward.Visible = on, on
+			page.reward.Text = if have >= page.need
+				then "✔ Premio conseguido: " .. page.prize
+				else "🎁 Consigue " .. (if page.need == #ORDER then "todos" else page.need .. " distintos") .. " y te llevas: " .. page.prize
 		end
 	end
 	player:GetAttributeChangedSignal("Index"):Connect(refresh)

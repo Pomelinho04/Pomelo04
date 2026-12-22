@@ -14,8 +14,10 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Hands = require(script.Parent:WaitForChild("Hands"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local IndexMenu = require(script.Parent:WaitForChild("IndexMenu"))
+local Clouds = require(script.Parent:WaitForChild("Clouds"))
 local Looks = require(script.Parent:WaitForChild("Looks"))
 local PassMenu = require(script.Parent:WaitForChild("PassMenu"))
+local PvpButton = require(script.Parent:WaitForChild("PvpButton"))
 local ShopMenu = require(script.Parent:WaitForChild("ShopMenu"))
 local Skins = require(script.Parent:WaitForChild("Skins"))
 local Sprint = require(script.Parent:WaitForChild("Sprint"))
@@ -216,8 +218,6 @@ end)
 Remotes.FuryResult.OnClientEvent:Connect(function(result)
 	if result == "ok" then
 		show("¡Bien! Se calma", GREEN)
-	elseif result == "hit" then
-		show("¡Te han golpeado!", RED)
 	else
 		show("¡Fallo! Se enfada más", RED)
 	end
@@ -238,16 +238,23 @@ Remotes.Notice.OnClientEvent:Connect(function(text, kind)
 	show(text, if kind == "good" then GREEN else RED)
 end)
 
--- `stun`: segundos sin poder andar, para que el empujón se note.
+-- `stun`: segundos tumbado en el suelo.
+local stunToken = 0
 Remotes.Knock.OnClientEvent:Connect(function(velocity, stun)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if root then
 		root.AssemblyLinearVelocity += velocity
 		local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
 		if stun and humanoid then
+			stunToken += 1
+			local token = stunToken
 			humanoid.PlatformStand = true
+			root.CFrame *= CFrame.Angles(math.rad(80), 0, 0) -- cae de espaldas
 			task.delay(stun, function()
-				humanoid.PlatformStand = false
+				if token == stunToken then -- si le han vuelto a dar, sigue en el suelo
+					humanoid.PlatformStand = false
+					humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+				end
 			end)
 		end
 	end
@@ -368,7 +375,7 @@ local function addMonster(part)
 		TextScaled = true,
 		TextColor3 = Color3.fromHex(if golden then Config.Golden.Color else info.Color),
 		TextStrokeTransparency = 0,
-		Text = (if golden then "✨ " else "") .. Economy.monsterName(Config, rarity, golden) .. " · " .. info.Label .. " · +" .. Economy.format(Economy.monsterIncome(Config, rarity, golden)) .. "/s",
+		Text = (if golden then "✨ " else "") .. Economy.monsterName(Config, part:GetAttribute("Species"), golden) .. " · " .. info.Label .. " · +" .. Economy.format(Economy.monsterIncome(Config, rarity, golden)) .. "/s",
 	}, billboard)
 	local frame = make("Frame", {
 		Position = UDim2.fromScale(0, 0.68),
@@ -553,6 +560,8 @@ end
 local shaking = false
 Swing.start()
 Weather.start(gui)
+Clouds.start()
+PvpButton.start(gui)
 Sprint.start(gui)
 Hud.start(gui, {
 	Skins = Skins.start(gui),
@@ -567,6 +576,8 @@ RunService.RenderStepped:Connect(function(dt)
 	Looks.step(os.clock(), dt)
 	Swing.step()
 	Weather.step(dt)
+	Clouds.step(workspace:GetServerTimeNow(), Weather.dark)
+	PvpButton.step()
 	Hud.step(dt)
 	if current then
 		calmTime(1 - (os.clock() - current.start) / Config.Fury.PromptWindow)

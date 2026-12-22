@@ -65,7 +65,7 @@ function Hud.start(gui, open)
 			.. (if coins >= cost then ": ¡ya puedes!" else ": " .. Economy.format(coins) .. " / " .. Economy.format(cost))
 		setGoal(coins / cost)
 		collection.Text = count(player:GetAttribute("Bats")) + count(player:GetAttribute("Auras")) .. " / " .. #Bats.Order + #Auras.Order
-		index.Text = count(player:GetAttribute("Index")) .. " / " .. #Config.RarityOrder * 2
+		index.Text = count(player:GetAttribute("Index")) .. " / " .. #Config.SpeciesOrder * 2
 		pass.Text = "Nivel " .. (Prizes.level(player:GetAttribute("PassXp") or 0, Config.Pass.XpStep))
 	end
 	for _, name in { "Coins", "Income", "Net", "Rebirths", "Bats", "Auras", "Index", "PassXp" } do

@@ -170,9 +170,9 @@ function Ui.picture(properties, parent)
 			local model = make("Model", { Name = "Bate" }, nil)
 			local pieces, golden, pose = nil, false, CFrame.new(0, -0.15, 0) * CFrame.Angles(0, 0, math.rad(-32))
 			if kind == "Monster" then
-				local rarity
-				rarity, golden = Economy.parse(id)
-				pieces = MonsterArt[Config.Rarities[rarity].Monster]
+				local species
+				species, golden = Economy.parse(id)
+				pieces = MonsterArt[Config.Species[species].Name]
 				pose = CFrame.new(0, -0.2, 1.6) * CFrame.Angles(math.rad(10), math.pi - 0.45, 0)
 			else
 				pieces = Bats.Items[id].Pieces

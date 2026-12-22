@@ -64,6 +64,17 @@ function MapArt.routes(bases: { { number } }, zones: { Zone }): { { number } }
 	return routes
 end
 
+-- Dónde está cada volcán: por fuera de su zona, mirando al centro del mapa.
+function MapArt.cones(zones: { Zone }): { { number } }
+	local cones = {}
+	for _, center in zones[4].Centers do
+		local length = math.sqrt(center[1] ^ 2 + center[2] ^ 2)
+		local reach = (length + zones[4].Radius + 24) / length
+		table.insert(cones, { center[1] * reach, center[2] * reach })
+	end
+	return cones
+end
+
 -- `radius` es el del mapa: hasta ahí se puede caminar.
 function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): { Piece }
 	local list: { Piece } = {}
@@ -150,14 +161,14 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 		add("ball", { 5 * s, 4.4 * s, 5 * s }, { x + rnd(-1.4, 1.4), h + 4 * s, z + rnd(-1.4, 1.4) }, leaf)
 		add("ball", { 4.2 * s, 3.4 * s, 4.2 * s }, { x + rnd(1.8, 2.8) * s, h + 0.4 * s, z + rnd(-1.5, 1.5) }, leaf)
 	end
-	local function pine(x: number, z: number, leaf: string)
-		local s = rnd(0.9, 1.5)
-		add("cyl", { 1.1 * s, 3 * s, 1.1 * s }, { x, 1.5 * s, z }, "#6B4529", "Wood", { solid = true })
+	local function pine(x: number, z: number, leaf: string, ground: number?)
+		local s, y = rnd(0.9, 1.5), ground or 0
+		add("cyl", { 1.1 * s, 3 * s, 1.1 * s }, { x, y + 1.5 * s, z }, "#6B4529", "Wood", { solid = true })
 		for i = 0, 3 do
 			local w = (6.4 - i * 1.5) * s
-			add("cyl", { w, 1.7 * s, w }, { x, (3.4 + i * 1.6) * s, z }, leaf)
+			add("cyl", { w, 1.7 * s, w }, { x, y + (3.4 + i * 1.6) * s, z }, leaf)
 		end
-		add("ball", { 1.2 * s, 2.4 * s, 1.2 * s }, { x, 9.9 * s, z }, leaf)
+		add("ball", { 1.2 * s, 2.4 * s, 1.2 * s }, { x, y + 9.9 * s, z }, leaf)
 	end
 	local function rock(x: number, z: number, size: number, color: string, material: string?)
 		add("block", { size, size * 0.8, size * 0.9 }, { x, size * 0.25, z }, color, material or "Slate", { r = { rnd(-20, 20), rnd(0, 90), rnd(-20, 20) }, solid = true })
@@ -174,10 +185,85 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 		add("ball", { 3.4 * s, 2.4 * s, 3 * s }, { x, 0.8 * s, z }, color)
 		add("ball", { 2.3 * s, 1.9 * s, 2.3 * s }, { x + 1.4 * s, 0.6 * s, z + 0.5 }, color)
 	end
-	-- La punta de una esfera enorme: así se puede subir andando
-	local function hill(x: number, z: number, wide: number, high: number)
-		local ball = (wide * wide + high * high) / high
-		add("ball", { ball, ball, ball }, { x, high - ball / 2, z }, pick({ "#69B556", "#5AA54B", "#74BF5E" }), "Grass", { shadow = false, tag = "Colina" })
+	-- Un triángulo cualquiera son dos cuñas. Queda con la cara buena hacia arriba.
+	local function triangle(p1: { number }, p2: { number }, p3: { number }, color: string, material: string)
+		local function minus(p: { number }, q: { number }): { number }
+			return { p[1] - q[1], p[2] - q[2], p[3] - q[3] }
+		end
+		local function dot(p: { number }, q: { number }): number
+			return p[1] * q[1] + p[2] * q[2] + p[3] * q[3]
+		end
+		local function cross(p: { number }, q: { number }): { number }
+			return { p[2] * q[3] - p[3] * q[2], p[3] * q[1] - p[1] * q[3], p[1] * q[2] - p[2] * q[1] }
+		end
+		local function unit(p: { number }): { number }
+			local length = math.sqrt(dot(p, p))
+			return { p[1] / length, p[2] / length, p[3] / length }
+		end
+		-- Se le da la vuelta hasta que el lado bc sea el más largo.
+		local a, b, c = p1, p2, p3
+		local function long(p: { number }, q: { number }): number
+			return dot(minus(p, q), minus(p, q))
+		end
+		if long(p1, p2) > long(p1, p3) and long(p1, p2) > long(p2, p3) then
+			a, b, c = p3, p2, p1
+		elseif long(p1, p3) > long(p2, p3) then
+			a, b, c = p2, p1, p3
+		end
+		local ab, ac, bc = minus(b, a), minus(c, a), minus(c, b)
+		local right = unit(cross(ac, ab))
+		local up = unit(cross(bc, right))
+		local back = unit(bc)
+		local thick = 2
+		local sink = if right[2] > 0 then -thick / 2 else thick / 2
+		local function half(foot: { number }, side: { number }, sign: number)
+			local x, z = { right[1] * sign, right[2] * sign, right[3] * sign }, { back[1] * sign, back[2] * sign, back[3] * sign }
+			local middle = { 0, 0, 0 }
+			for axis = 1, 3 do
+				middle[axis] = (a[axis] + foot[axis]) / 2 + right[axis] * sink
+			end
+			-- De los tres ejes a ángulos XYZ
+			local angles = {
+				math.deg(math.atan2(-z[2], z[3])),
+				math.deg(math.asin(math.clamp(z[1], -1, 1))),
+				math.deg(math.atan2(-up[1], x[1])),
+			}
+			add("wedge", { thick, math.abs(dot(ab, up)), math.abs(dot(side, back)) }, middle, color, material, { r = angles, shadow = false, tag = "Colina" })
+		end
+		half(b, ab, 1)
+		half(c, ac, -1)
+	end
+	-- Loma o montaña baja con caras planas. Con `simple`, un solo anillo de caras.
+	local function hill(x: number, z: number, wide: number, high: number, simple: boolean)
+		local sides = 6
+		local turn = rnd(0, math.pi * 2)
+		local top = { x + rnd(-0.14, 0.14) * wide, high, z + rnd(-0.14, 0.14) * wide }
+		local function ring(low: number, far: number, shift: number, height: () -> number): { { number } }
+			local points = {}
+			for i = 1, sides do
+				local a = turn + shift + (i + rnd(-0.22, 0.22)) / sides * math.pi * 2
+				local d = wide * rnd(low, far)
+				points[i] = { x + math.cos(a) * d, height(), z + math.sin(a) * d }
+			end
+			return points
+		end
+		local grass = { "#69B556", "#5AA54B", "#74BF5E", "#63AE50" }
+		local rocky = high > 11
+		local rim = ring(0.82, 1, 0, function() return -0.4 end)
+		local middle = if simple then rim else ring(0.42, 0.58, 0.2, function() return high * rnd(0.45, 0.72) end)
+		for i = 1, sides do
+			local n = i % sides + 1
+			triangle(top, middle[i], middle[n], pick(if rocky then { "#9AA3AD", "#8B949F", "#A7AFB8" } else grass), if rocky then "Slate" else "Grass")
+			if not simple then
+				triangle(middle[i], rim[i], rim[n], pick(grass), "Grass")
+				triangle(middle[i], rim[n], middle[n], pick(grass), "Grass")
+				if rnd(0, 1) < 0.3 then -- un pino en la ladera, sobre la arista
+					local t = rnd(0.25, 0.6)
+					local m, r = middle[i], rim[i]
+					pine(m[1] + (r[1] - m[1]) * t, m[3] + (r[3] - m[3]) * t, pick({ "#2F8F5B", "#3AA067", "#277A4E" }), m[2] + (r[2] - m[2]) * t - 0.6)
+				end
+			end
+		end
 	end
 	local function puddle(x: number, z: number, size: number)
 		for i = 0, 2 do
@@ -290,13 +376,12 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 
 	-- 4: Volcán, con el cono en el lado de fuera
 	local z4 = zones[4]
-	local cones: { { number } } = {}
-	for _, center in z4.Centers do
+	local cones = MapArt.cones(zones)
+	for c, center in z4.Centers do
 		blob(center, z4.Radius, "#4A3A3A", "Basalt", 0.16)
 		local length = math.sqrt(center[1] ^ 2 + center[2] ^ 2)
 		local ux, uz = center[1] / length, center[2] / length
-		local vx, vz = center[1] + ux * (z4.Radius + 24), center[2] + uz * (z4.Radius + 24)
-		table.insert(cones, { vx, vz })
+		local vx, vz = cones[c][1], cones[c][2]
 		local yaw = math.deg(math.atan2(ux, uz))
 		for i = 0, 6 do
 			local w = 62 - i * 7.4
@@ -376,12 +461,13 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 		end
 	end
 	-- Primero lo grande, para que quede sitio
-	for _, size in { 24, 18, 13 } do
-		fill(12, size, function(x, z) hill(x, z, size, size * rnd(0.26, 0.36)) end)
+	for _, size in { 34, 26, 18 } do
+		fill(12, size, function(x, z) hill(x, z, size, size * rnd(0.4, 0.52), false) end)
 	end
+	fill(26, 12, function(x, z) hill(x, z, 12, rnd(2.5, 4.5), true) end)
 	fill(24, 6, function(x, z) puddle(x, z, rnd(6, 10)) end)
 	fill(115, 5.5, function(x, z) tree(x, z, { "#5DBB55", "#4CA84A", "#74CB62", "#8AD15A" }) end)
-	fill(85, 4.8, function(x, z) pine(x, z, pick({ "#2F8F5B", "#3AA067", "#277A4E" })) end)
+	fill(45, 4.8, function(x, z) pine(x, z, pick({ "#2F8F5B", "#3AA067", "#277A4E" })) end)
 	fill(28, 4, function(x, z) rock(x, z, rnd(2, 4.5), "#9A9AA3") end)
 	fill(45, 2.6, function(x, z) bush(x, z, pick({ "#5DBB55", "#4CA84A" })) end)
 	fill(75, 0.6, flower)
@@ -396,7 +482,7 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 			clear = clear and math.sqrt((hx - cone[1]) ^ 2 + (hz - cone[2]) ^ 2) > 75
 		end
 		if clear then
-			hill(hx, hz, rnd(36, 48), rnd(9, 15))
+			hill(hx, hz, rnd(38, 50), rnd(12, 19), true)
 		end
 	end
 	return list

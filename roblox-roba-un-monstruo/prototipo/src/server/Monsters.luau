@@ -24,11 +24,12 @@ function Monsters.setState(monster, state)
 	monster.part:SetAttribute("State", state)
 end
 
-function Monsters.create(rarity, position, golden)
+function Monsters.create(species, position, golden)
 	nextId += 1
 	golden = golden == true
+	local rarity = Config.Species[species].Rarity
 	local info = Config.Rarities[rarity]
-	local name = Economy.monsterName(Config, rarity, golden)
+	local name = Economy.monsterName(Config, species, golden)
 	local size = Config.Map.MonsterSize
 
 	local part = Instance.new("Part")
@@ -41,6 +42,7 @@ function Monsters.create(rarity, position, golden)
 	part.Anchored = true
 	part.CanCollide = false
 	part.Massless = true
+	part:SetAttribute("Species", species)
 	part:SetAttribute("Rarity", rarity)
 	part:SetAttribute("Golden", golden)
 	part:SetAttribute("Fury", 0)
@@ -58,6 +60,7 @@ function Monsters.create(rarity, position, golden)
 
 	local monster = {
 		id = nextId,
+		species = species,
 		rarity = rarity,
 		golden = golden,
 		part = part,
@@ -93,8 +96,14 @@ end
 function Monsters.spawnWild(spot)
 	local net = Config.Nets[spot.zone]
 	local golden = random:NextInteger(1, Config.Golden.Odds) == 1
-	local pick = if golden then Economy.pickGolden else Economy.pickRarity
-	local monster = Monsters.create(pick(Config.RarityOrder, net.Weights, random:NextNumber()), spot.position, golden)
+	local species
+	if golden then
+		species = Economy.pickGolden(Config, net.Weights, random:NextNumber())
+	else
+		local rarity = Economy.pickRarity(Config.RarityOrder, net.Weights, random:NextNumber())
+		species = Economy.pickSpecies(Config, rarity, random:NextNumber())
+	end
+	local monster = Monsters.create(species, spot.position, golden)
 	if golden then
 		Remotes.Notice:FireAllClients("✨ ¡Ha aparecido un " .. monster.part.Name .. "! Zona: " .. net.Zone, "good")
 	end

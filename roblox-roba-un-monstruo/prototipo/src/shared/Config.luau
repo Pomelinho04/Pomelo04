@@ -9,7 +9,6 @@ local Config = {
 		LatencyGrace = 0.25, -- margen extra en el servidor por la conexión
 		Success = -20,
 		Fail = 10,
-		Hit = 30,
 		StolenExtra = 2, -- Furia/s añadida si es robado
 		RageAt = 70, -- desde aquí se hincha y tiembla la cámara
 	},
@@ -59,7 +58,7 @@ local Config = {
 			{ ProductId = 0, Name = "Cofre", Icon = "🧰", Coins = 75000, Price = 99 },
 			{ ProductId = 0, Name = "Tesoro", Icon = "💎", Coins = 500000, Price = 299 },
 		},
-		Double = { GamePassId = 0, Price = 149 }, -- pase: ingresos ×2 para siempre
+		Double = { GamePassId = 0, Price = 20 }, -- pase: ingresos ×2 para siempre
 	},
 	-- Uno de cada Odds salvajes sale dorado, en todas las redes. Income: cuánto más da por segundo.
 	Golden = { Odds = 150, Income = 5, Color = "#FFD21F" },
@@ -70,18 +69,49 @@ local Config = {
 	Lock = { Duration = 60, Cooldown = 120 },
 	SellSeconds = 30, -- vender da estos segundos de ingresos
 
-	Bat = { Range = 9, Cooldown = 3, Knockback = 45, SwingTime = 0.4 }, -- Cooldown: entre golpes que aciertan
+	-- Un golpe quita el monstruo y tumba Stun segundos. Cooldown: entre golpes que aciertan.
+	-- Grace: al levantarse, segundos en que no se le puede volver a tumbar si va con las manos vacías.
+	Bat = { Range = 9, Cooldown = 3, Knockback = 45, SwingTime = 0.4, Stun = 3, Grace = 3 },
+	-- Modo PvP: entre dos que lo tienen activado, el bate quita vida en vez de tumbar.
+	-- Switch: segundos desde el último cambio o el último golpe de pelea hasta poder cambiar de modo.
+	Pvp = { Switch = 30, Damage = 34, Cooldown = 1, Knockback = 25, Shield = 5 },
 
 	RarityOrder = { "Comun", "PocoComun", "Raro", "Epico", "Legendario", "Mitico", "Secreto" },
 	Rarities = {
-		Comun = { Label = "Común", Monster = "Mocolino", Income = 1, Fury = 2, Color = "#78C85A" },
-		PocoComun = { Label = "Poco común", Monster = "Globosapo", Income = 4, Fury = 3, Color = "#46BEBE" },
-		Raro = { Label = "Raro", Monster = "Cactusaurio", Income = 15, Fury = 4.5, Color = "#4678F0" },
-		Epico = { Label = "Épico", Monster = "Relampagato", Income = 60, Fury = 6, Color = "#A050E6" },
-		Legendario = { Label = "Legendario", Monster = "Krakenito", Income = 250, Fury = 6.5, Color = "#F5B428" },
-		Mitico = { Label = "Mítico", Monster = "Fénix Glacial", Income = 1000, Fury = 8.5, Color = "#8CE6FF" },
-		Secreto = { Label = "Secreto", Monster = "El Pomelo Ancestral", Income = 5000, Fury = 10, Color = "#FF7896" },
-	} :: { [string]: { Label: string, Monster: string, Income: number, Fury: number, Color: string } },
+		Comun = { Label = "Común", Income = 1, Fury = 2, Color = "#78C85A" },
+		PocoComun = { Label = "Poco común", Income = 4, Fury = 3, Color = "#46BEBE" },
+		Raro = { Label = "Raro", Income = 15, Fury = 4.5, Color = "#4678F0" },
+		Epico = { Label = "Épico", Income = 60, Fury = 6, Color = "#A050E6" },
+		Legendario = { Label = "Legendario", Income = 250, Fury = 6.5, Color = "#F5B428" },
+		Mitico = { Label = "Mítico", Income = 1000, Fury = 8.5, Color = "#8CE6FF" },
+		Secreto = { Label = "Secreto", Income = 5000, Fury = 10, Color = "#FF7896" },
+	} :: { [string]: { Label: string, Income: number, Fury: number, Color: string } },
+	-- Monstruos de cada rareza: salen por igual y dan lo mismo.
+	-- La clave es lo que se guarda en la partida: no cambiarla. Los siete primeros se llaman como su rareza.
+	SpeciesOrder = {
+		"Comun", "Rexito", "Huevosaurio", "PocoComun", "Triceratoncho", "Cuellilargo",
+		"Raro", "Estegochispa", "Anquilomazo", "Epico", "Velocirrayo", "Pterotrueno",
+		"Legendario", "Espinorrey", "Mitico", "Magmarex", "Secreto",
+	},
+	Species = {
+		Comun = { Rarity = "Comun", Name = "Mocolino" },
+		Rexito = { Rarity = "Comun", Name = "Rexito" },
+		Huevosaurio = { Rarity = "Comun", Name = "Huevosaurio" },
+		PocoComun = { Rarity = "PocoComun", Name = "Globosapo" },
+		Triceratoncho = { Rarity = "PocoComun", Name = "Triceratoncho" },
+		Cuellilargo = { Rarity = "PocoComun", Name = "Cuellilargo" },
+		Raro = { Rarity = "Raro", Name = "Cactusaurio" },
+		Estegochispa = { Rarity = "Raro", Name = "Estegochispa" },
+		Anquilomazo = { Rarity = "Raro", Name = "Anquilomazo" },
+		Epico = { Rarity = "Epico", Name = "Relampagato" },
+		Velocirrayo = { Rarity = "Epico", Name = "Velocirrayo" },
+		Pterotrueno = { Rarity = "Epico", Name = "Pterotrueno" },
+		Legendario = { Rarity = "Legendario", Name = "Krakenito" },
+		Espinorrey = { Rarity = "Legendario", Name = "Espinorrey" },
+		Mitico = { Rarity = "Mitico", Name = "Fénix Glacial" },
+		Magmarex = { Rarity = "Mitico", Name = "Magmarex" },
+		Secreto = { Rarity = "Secreto", Name = "El Pomelo Ancestral" },
+	} :: { [string]: { Rarity: string, Name: string } },
 
 	Map = {
 		-- Seis bases en círculo, a 190 studs de sus vecinas y del centro.

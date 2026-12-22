@@ -9,7 +9,6 @@ export type Rules = {
 	LatencyGrace: number,
 	Success: number,
 	Fail: number,
-	Hit: number,
 	StolenExtra: number,
 }
 export type Prompt = { id: number, key: number, deadline: number }

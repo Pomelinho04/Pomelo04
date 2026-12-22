@@ -23,8 +23,11 @@ Prizes.Pass = {
 	{ Free = { Bat = "Sarten" }, Paid = { Bat = "Dragon" } },
 } :: { { Free: Prize, Paid: Prize } }
 
--- Por tener alguna vez los siete monstruos normales, y los siete dorados.
-Prizes.Index = { Normal = { Bat = "ReyDragon" } :: Prize, Golden = { Aura = "Dorada" } :: Prize }
+-- Por haber tenido Need monstruos distintos: todos los normales, o diez dorados.
+Prizes.Index = {
+	Normal = { Bat = "ReyDragon", Need = 17 } :: Prize & { Need: number },
+	Golden = { Aura = "Dorada", Need = 10 } :: Prize & { Need: number },
+}
 
 -- Nivel del pase, y experiencia ganada y necesaria dentro del nivel siguiente.
 -- `step` es Config.Pass.XpStep.

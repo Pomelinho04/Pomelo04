@@ -23,7 +23,7 @@ local function sync(base)
 		local list = {}
 		for slot in base.slots do
 			local monster = base.monsters[slot]
-			list[slot] = if monster then Economy.entry(monster.rarity, monster.golden) else ""
+			list[slot] = if monster then Economy.entry(monster.species, monster.golden) else ""
 		end
 		data.Monsters = list
 	end
@@ -152,8 +152,8 @@ end
 function Bases.restore(base, entries)
 	for slot, entry in table.clone(entries) do
 		if entry ~= "" then
-			local rarity, golden = Economy.parse(entry)
-			Bases.put(base, slot, Monsters.create(rarity, base.slots[slot], golden))
+			local species, golden = Economy.parse(entry)
+			Bases.put(base, slot, Monsters.create(species, base.slots[slot], golden))
 		end
 	end
 	Bases.refresh(base)

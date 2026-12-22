@@ -21,6 +21,7 @@
         "BatHit": { "$className": "RemoteEvent" },
         "EquipAura": { "$className": "RemoteEvent" },
         "BuyShop": { "$className": "RemoteEvent" },
+        "SetPvp": { "$className": "RemoteEvent" },
         "BuyPass": { "$className": "RemoteEvent" },
         "Strike": { "$className": "RemoteEvent" },
         "Boom": { "$className": "RemoteEvent" },

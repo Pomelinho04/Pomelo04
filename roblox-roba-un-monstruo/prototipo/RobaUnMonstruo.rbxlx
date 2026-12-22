@@ -119,15 +119,20 @@
       </Item>
       <Item class="RemoteEvent" referent="21">
         <Properties>
+          <string name="Name">SetPvp</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="22">
+        <Properties>
           <string name="Name">Strike</string>
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="22">
+    <Item class="Folder" referent="23">
       <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">Auras</string>
           <string name="Source"><![CDATA[--!strict
@@ -166,7 +171,7 @@ return Auras
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">Bats</string>
           <string name="Source"><![CDATA[--!strict
@@ -465,7 +470,7 @@ return Bats
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">Climate</string>
           <string name="Source"><![CDATA[--!strict
@@ -480,13 +485,16 @@ Climate.Kinds = {
 	Tormenta = { Label = "Tormenta eléctrica", Icon = "⛈️", Color = "#FFE53B", Time = 45, Tip = "¡Sal de los círculos o ve a tu base!", Dark = 0.8 },
 	Meteoritos = { Label = "Lluvia de meteoritos", Icon = "☄️", Color = "#FF6A13", Time = 45, Tip = "¡Sal de los círculos o ve a tu base!", Dark = 0.55 },
 	Huracan = { Label = "Huracán", Icon = "🌪️", Color = "#C9D3E6", Time = 50, Tip = "¡Te arrastra! Aléjate o ve a tu base", Dark = 0.65 },
+	Volcan = { Label = "Erupción volcánica", Icon = "🌋", Color = "#FF4A1C", Time = 50, Tip = "¡Cae lava! No pises los charcos", Dark = 0.6 },
 } :: { [string]: Kind }
-Climate.Order = { "Lluvia", "Tormenta", "Meteoritos", "Huracan" }
+Climate.Order = { "Lluvia", "Tormenta", "Meteoritos", "Huracan", "Volcan" }
 
--- Rayos y meteoritos. Every: segundos entre caídas. Warn: aviso en el suelo. Near: cerca de un jugador.
+-- Rayos, meteoritos y bombas de lava. Every: segundos entre caídas. Warn: aviso en el suelo.
+-- Chance: con qué frecuencia caen cerca (Near) de un jugador. Linger: segundos que quema el charco que dejan.
 Climate.Strikes = {
-	Tormenta = { Every = 1.5, Warn = 1.6, Radius = 6, Near = 12, Text = "⚡ Te ha caído un rayo" },
-	Meteoritos = { Every = 0.9, Warn = 2.2, Radius = 8, Near = 16, Text = "☄️ Te ha aplastado un meteorito" },
+	Tormenta = { Every = 1.5, Warn = 1.6, Radius = 6, Near = 12, Chance = 0.7, Linger = 0, Text = "⚡ Te ha caído un rayo" },
+	Meteoritos = { Every = 0.9, Warn = 2.2, Radius = 8, Near = 16, Chance = 0.7, Linger = 0, Text = "☄️ Te ha aplastado un meteorito" },
+	Volcan = { Every = 0.8, Warn = 2.8, Radius = 7, Near = 16, Chance = 0.45, Linger = 7, Text = "🌋 Te ha quemado la lava" },
 }
 Climate.Tornado = { Speed = 13, Kill = 8, Pull = 65, PullSpeed = 24, BaseGap = 50, Text = "🌪️ Te ha tragado el huracán" }
 
@@ -510,7 +518,7 @@ return Climate
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[--!strict
@@ -524,7 +532,6 @@ local Config = {
 		LatencyGrace = 0.25, -- margen extra en el servidor por la conexión
 		Success = -20,
 		Fail = 10,
-		Hit = 30,
 		StolenExtra = 2, -- Furia/s añadida si es robado
 		RageAt = 70, -- desde aquí se hincha y tiembla la cámara
 	},
@@ -574,7 +581,7 @@ local Config = {
 			{ ProductId = 0, Name = "Cofre", Icon = "🧰", Coins = 75000, Price = 99 },
 			{ ProductId = 0, Name = "Tesoro", Icon = "💎", Coins = 500000, Price = 299 },
 		},
-		Double = { GamePassId = 0, Price = 149 }, -- pase: ingresos ×2 para siempre
+		Double = { GamePassId = 0, Price = 20 }, -- pase: ingresos ×2 para siempre
 	},
 	-- Uno de cada Odds salvajes sale dorado, en todas las redes. Income: cuánto más da por segundo.
 	Golden = { Odds = 150, Income = 5, Color = "#FFD21F" },
@@ -585,18 +592,49 @@ local Config = {
 	Lock = { Duration = 60, Cooldown = 120 },
 	SellSeconds = 30, -- vender da estos segundos de ingresos
 
-	Bat = { Range = 9, Cooldown = 3, Knockback = 45, SwingTime = 0.4 }, -- Cooldown: entre golpes que aciertan
+	-- Un golpe quita el monstruo y tumba Stun segundos. Cooldown: entre golpes que aciertan.
+	-- Grace: al levantarse, segundos en que no se le puede volver a tumbar si va con las manos vacías.
+	Bat = { Range = 9, Cooldown = 3, Knockback = 45, SwingTime = 0.4, Stun = 3, Grace = 3 },
+	-- Modo PvP: entre dos que lo tienen activado, el bate quita vida en vez de tumbar.
+	-- Switch: segundos desde el último cambio o el último golpe de pelea hasta poder cambiar de modo.
+	Pvp = { Switch = 30, Damage = 34, Cooldown = 1, Knockback = 25, Shield = 5 },
 
 	RarityOrder = { "Comun", "PocoComun", "Raro", "Epico", "Legendario", "Mitico", "Secreto" },
 	Rarities = {
-		Comun = { Label = "Común", Monster = "Mocolino", Income = 1, Fury = 2, Color = "#78C85A" },
-		PocoComun = { Label = "Poco común", Monster = "Globosapo", Income = 4, Fury = 3, Color = "#46BEBE" },
-		Raro = { Label = "Raro", Monster = "Cactusaurio", Income = 15, Fury = 4.5, Color = "#4678F0" },
-		Epico = { Label = "Épico", Monster = "Relampagato", Income = 60, Fury = 6, Color = "#A050E6" },
-		Legendario = { Label = "Legendario", Monster = "Krakenito", Income = 250, Fury = 6.5, Color = "#F5B428" },
-		Mitico = { Label = "Mítico", Monster = "Fénix Glacial", Income = 1000, Fury = 8.5, Color = "#8CE6FF" },
-		Secreto = { Label = "Secreto", Monster = "El Pomelo Ancestral", Income = 5000, Fury = 10, Color = "#FF7896" },
-	} :: { [string]: { Label: string, Monster: string, Income: number, Fury: number, Color: string } },
+		Comun = { Label = "Común", Income = 1, Fury = 2, Color = "#78C85A" },
+		PocoComun = { Label = "Poco común", Income = 4, Fury = 3, Color = "#46BEBE" },
+		Raro = { Label = "Raro", Income = 15, Fury = 4.5, Color = "#4678F0" },
+		Epico = { Label = "Épico", Income = 60, Fury = 6, Color = "#A050E6" },
+		Legendario = { Label = "Legendario", Income = 250, Fury = 6.5, Color = "#F5B428" },
+		Mitico = { Label = "Mítico", Income = 1000, Fury = 8.5, Color = "#8CE6FF" },
+		Secreto = { Label = "Secreto", Income = 5000, Fury = 10, Color = "#FF7896" },
+	} :: { [string]: { Label: string, Income: number, Fury: number, Color: string } },
+	-- Monstruos de cada rareza: salen por igual y dan lo mismo.
+	-- La clave es lo que se guarda en la partida: no cambiarla. Los siete primeros se llaman como su rareza.
+	SpeciesOrder = {
+		"Comun", "Rexito", "Huevosaurio", "PocoComun", "Triceratoncho", "Cuellilargo",
+		"Raro", "Estegochispa", "Anquilomazo", "Epico", "Velocirrayo", "Pterotrueno",
+		"Legendario", "Espinorrey", "Mitico", "Magmarex", "Secreto",
+	},
+	Species = {
+		Comun = { Rarity = "Comun", Name = "Mocolino" },
+		Rexito = { Rarity = "Comun", Name = "Rexito" },
+		Huevosaurio = { Rarity = "Comun", Name = "Huevosaurio" },
+		PocoComun = { Rarity = "PocoComun", Name = "Globosapo" },
+		Triceratoncho = { Rarity = "PocoComun", Name = "Triceratoncho" },
+		Cuellilargo = { Rarity = "PocoComun", Name = "Cuellilargo" },
+		Raro = { Rarity = "Raro", Name = "Cactusaurio" },
+		Estegochispa = { Rarity = "Raro", Name = "Estegochispa" },
+		Anquilomazo = { Rarity = "Raro", Name = "Anquilomazo" },
+		Epico = { Rarity = "Epico", Name = "Relampagato" },
+		Velocirrayo = { Rarity = "Epico", Name = "Velocirrayo" },
+		Pterotrueno = { Rarity = "Epico", Name = "Pterotrueno" },
+		Legendario = { Rarity = "Legendario", Name = "Krakenito" },
+		Espinorrey = { Rarity = "Legendario", Name = "Espinorrey" },
+		Mitico = { Rarity = "Mitico", Name = "Fénix Glacial" },
+		Magmarex = { Rarity = "Mitico", Name = "Magmarex" },
+		Secreto = { Rarity = "Secreto", Name = "El Pomelo Ancestral" },
+	} :: { [string]: { Rarity: string, Name: string } },
 
 	Map = {
 		-- Seis bases en círculo, a 190 studs de sus vecinas y del centro.
@@ -649,7 +687,7 @@ return Config
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">Economy</string>
           <string name="Source"><![CDATA[--!strict
@@ -700,9 +738,9 @@ function Economy.multiplier(rules: RebirthRules, rebirths: number): number
 	return 1 + rules.IncomeBonus * rebirths
 end
 
--- Cómo se guarda un monstruo: "Raro", o "Raro*" si es dorado.
-function Economy.entry(rarity: string, golden: boolean): string
-	return if golden then rarity .. "*" else rarity
+-- Cómo se guarda un monstruo: su clave de Config.Species, con "*" si es dorado.
+function Economy.entry(species: string, golden: boolean): string
+	return if golden then species .. "*" else species
 end
 
 function Economy.parse(entry: string): (string, boolean)
@@ -714,16 +752,27 @@ function Economy.monsterIncome(config: any, rarity: string, golden: boolean): nu
 	return config.Rarities[rarity].Income * (if golden then config.Golden.Income else 1)
 end
 
-function Economy.monsterName(config: any, rarity: string, golden: boolean): string
-	return config.Rarities[rarity].Monster .. (if golden then " dorado" else "")
+function Economy.monsterName(config: any, species: string, golden: boolean): string
+	return config.Species[species].Name .. (if golden then " dorado" else "")
 end
 
 -- Los dorados salen por igual entre los monstruos de la zona: si no, el secreto sería casi imposible.
-function Economy.pickGolden(order: { string }, weights: { number }, roll: number): string
+function Economy.pickGolden(config: any, weights: { number }, roll: number): string
 	local options = {}
-	for i, weight in weights do
-		if weight > 0 then
-			table.insert(options, order[i])
+	for _, id in config.SpeciesOrder do
+		if weights[table.find(config.RarityOrder, config.Species[id].Rarity) :: number] > 0 then
+			table.insert(options, id)
+		end
+	end
+	return options[math.floor(roll * #options) + 1]
+end
+
+-- Elige un monstruo de esa rareza. `roll` va de 0 a 1 (sin incluir el 1).
+function Economy.pickSpecies(config: any, rarity: string, roll: number): string
+	local options = {}
+	for _, id in config.SpeciesOrder do
+		if config.Species[id].Rarity == rarity then
+			table.insert(options, id)
 		end
 	end
 	return options[math.floor(roll * #options) + 1]
@@ -828,7 +877,7 @@ return Economy
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">Fury</string>
           <string name="Source"><![CDATA[--!strict
@@ -842,7 +891,6 @@ export type Rules = {
 	LatencyGrace: number,
 	Success: number,
 	Fail: number,
-	Hit: number,
 	StolenExtra: number,
 }
 export type Prompt = { id: number, key: number, deadline: number }
@@ -919,7 +967,7 @@ return Fury
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">MapArt</string>
           <string name="Source"><![CDATA[--!strict
@@ -986,6 +1034,17 @@ function MapArt.routes(bases: { { number } }, zones: { Zone }): { { number } }
 		end
 	end
 	return routes
+end
+
+-- Dónde está cada volcán: por fuera de su zona, mirando al centro del mapa.
+function MapArt.cones(zones: { Zone }): { { number } }
+	local cones = {}
+	for _, center in zones[4].Centers do
+		local length = math.sqrt(center[1] ^ 2 + center[2] ^ 2)
+		local reach = (length + zones[4].Radius + 24) / length
+		table.insert(cones, { center[1] * reach, center[2] * reach })
+	end
+	return cones
 end
 
 -- `radius` es el del mapa: hasta ahí se puede caminar.
@@ -1074,14 +1133,14 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 		add("ball", { 5 * s, 4.4 * s, 5 * s }, { x + rnd(-1.4, 1.4), h + 4 * s, z + rnd(-1.4, 1.4) }, leaf)
 		add("ball", { 4.2 * s, 3.4 * s, 4.2 * s }, { x + rnd(1.8, 2.8) * s, h + 0.4 * s, z + rnd(-1.5, 1.5) }, leaf)
 	end
-	local function pine(x: number, z: number, leaf: string)
-		local s = rnd(0.9, 1.5)
-		add("cyl", { 1.1 * s, 3 * s, 1.1 * s }, { x, 1.5 * s, z }, "#6B4529", "Wood", { solid = true })
+	local function pine(x: number, z: number, leaf: string, ground: number?)
+		local s, y = rnd(0.9, 1.5), ground or 0
+		add("cyl", { 1.1 * s, 3 * s, 1.1 * s }, { x, y + 1.5 * s, z }, "#6B4529", "Wood", { solid = true })
 		for i = 0, 3 do
 			local w = (6.4 - i * 1.5) * s
-			add("cyl", { w, 1.7 * s, w }, { x, (3.4 + i * 1.6) * s, z }, leaf)
+			add("cyl", { w, 1.7 * s, w }, { x, y + (3.4 + i * 1.6) * s, z }, leaf)
 		end
-		add("ball", { 1.2 * s, 2.4 * s, 1.2 * s }, { x, 9.9 * s, z }, leaf)
+		add("ball", { 1.2 * s, 2.4 * s, 1.2 * s }, { x, y + 9.9 * s, z }, leaf)
 	end
 	local function rock(x: number, z: number, size: number, color: string, material: string?)
 		add("block", { size, size * 0.8, size * 0.9 }, { x, size * 0.25, z }, color, material or "Slate", { r = { rnd(-20, 20), rnd(0, 90), rnd(-20, 20) }, solid = true })
@@ -1098,10 +1157,85 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 		add("ball", { 3.4 * s, 2.4 * s, 3 * s }, { x, 0.8 * s, z }, color)
 		add("ball", { 2.3 * s, 1.9 * s, 2.3 * s }, { x + 1.4 * s, 0.6 * s, z + 0.5 }, color)
 	end
-	-- La punta de una esfera enorme: así se puede subir andando
-	local function hill(x: number, z: number, wide: number, high: number)
-		local ball = (wide * wide + high * high) / high
-		add("ball", { ball, ball, ball }, { x, high - ball / 2, z }, pick({ "#69B556", "#5AA54B", "#74BF5E" }), "Grass", { shadow = false, tag = "Colina" })
+	-- Un triángulo cualquiera son dos cuñas. Queda con la cara buena hacia arriba.
+	local function triangle(p1: { number }, p2: { number }, p3: { number }, color: string, material: string)
+		local function minus(p: { number }, q: { number }): { number }
+			return { p[1] - q[1], p[2] - q[2], p[3] - q[3] }
+		end
+		local function dot(p: { number }, q: { number }): number
+			return p[1] * q[1] + p[2] * q[2] + p[3] * q[3]
+		end
+		local function cross(p: { number }, q: { number }): { number }
+			return { p[2] * q[3] - p[3] * q[2], p[3] * q[1] - p[1] * q[3], p[1] * q[2] - p[2] * q[1] }
+		end
+		local function unit(p: { number }): { number }
+			local length = math.sqrt(dot(p, p))
+			return { p[1] / length, p[2] / length, p[3] / length }
+		end
+		-- Se le da la vuelta hasta que el lado bc sea el más largo.
+		local a, b, c = p1, p2, p3
+		local function long(p: { number }, q: { number }): number
+			return dot(minus(p, q), minus(p, q))
+		end
+		if long(p1, p2) > long(p1, p3) and long(p1, p2) > long(p2, p3) then
+			a, b, c = p3, p2, p1
+		elseif long(p1, p3) > long(p2, p3) then
+			a, b, c = p2, p1, p3
+		end
+		local ab, ac, bc = minus(b, a), minus(c, a), minus(c, b)
+		local right = unit(cross(ac, ab))
+		local up = unit(cross(bc, right))
+		local back = unit(bc)
+		local thick = 2
+		local sink = if right[2] > 0 then -thick / 2 else thick / 2
+		local function half(foot: { number }, side: { number }, sign: number)
+			local x, z = { right[1] * sign, right[2] * sign, right[3] * sign }, { back[1] * sign, back[2] * sign, back[3] * sign }
+			local middle = { 0, 0, 0 }
+			for axis = 1, 3 do
+				middle[axis] = (a[axis] + foot[axis]) / 2 + right[axis] * sink
+			end
+			-- De los tres ejes a ángulos XYZ
+			local angles = {
+				math.deg(math.atan2(-z[2], z[3])),
+				math.deg(math.asin(math.clamp(z[1], -1, 1))),
+				math.deg(math.atan2(-up[1], x[1])),
+			}
+			add("wedge", { thick, math.abs(dot(ab, up)), math.abs(dot(side, back)) }, middle, color, material, { r = angles, shadow = false, tag = "Colina" })
+		end
+		half(b, ab, 1)
+		half(c, ac, -1)
+	end
+	-- Loma o montaña baja con caras planas. Con `simple`, un solo anillo de caras.
+	local function hill(x: number, z: number, wide: number, high: number, simple: boolean)
+		local sides = 6
+		local turn = rnd(0, math.pi * 2)
+		local top = { x + rnd(-0.14, 0.14) * wide, high, z + rnd(-0.14, 0.14) * wide }
+		local function ring(low: number, far: number, shift: number, height: () -> number): { { number } }
+			local points = {}
+			for i = 1, sides do
+				local a = turn + shift + (i + rnd(-0.22, 0.22)) / sides * math.pi * 2
+				local d = wide * rnd(low, far)
+				points[i] = { x + math.cos(a) * d, height(), z + math.sin(a) * d }
+			end
+			return points
+		end
+		local grass = { "#69B556", "#5AA54B", "#74BF5E", "#63AE50" }
+		local rocky = high > 11
+		local rim = ring(0.82, 1, 0, function() return -0.4 end)
+		local middle = if simple then rim else ring(0.42, 0.58, 0.2, function() return high * rnd(0.45, 0.72) end)
+		for i = 1, sides do
+			local n = i % sides + 1
+			triangle(top, middle[i], middle[n], pick(if rocky then { "#9AA3AD", "#8B949F", "#A7AFB8" } else grass), if rocky then "Slate" else "Grass")
+			if not simple then
+				triangle(middle[i], rim[i], rim[n], pick(grass), "Grass")
+				triangle(middle[i], rim[n], middle[n], pick(grass), "Grass")
+				if rnd(0, 1) < 0.3 then -- un pino en la ladera, sobre la arista
+					local t = rnd(0.25, 0.6)
+					local m, r = middle[i], rim[i]
+					pine(m[1] + (r[1] - m[1]) * t, m[3] + (r[3] - m[3]) * t, pick({ "#2F8F5B", "#3AA067", "#277A4E" }), m[2] + (r[2] - m[2]) * t - 0.6)
+				end
+			end
+		end
 	end
 	local function puddle(x: number, z: number, size: number)
 		for i = 0, 2 do
@@ -1214,13 +1348,12 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 
 	-- 4: Volcán, con el cono en el lado de fuera
 	local z4 = zones[4]
-	local cones: { { number } } = {}
-	for _, center in z4.Centers do
+	local cones = MapArt.cones(zones)
+	for c, center in z4.Centers do
 		blob(center, z4.Radius, "#4A3A3A", "Basalt", 0.16)
 		local length = math.sqrt(center[1] ^ 2 + center[2] ^ 2)
 		local ux, uz = center[1] / length, center[2] / length
-		local vx, vz = center[1] + ux * (z4.Radius + 24), center[2] + uz * (z4.Radius + 24)
-		table.insert(cones, { vx, vz })
+		local vx, vz = cones[c][1], cones[c][2]
 		local yaw = math.deg(math.atan2(ux, uz))
 		for i = 0, 6 do
 			local w = 62 - i * 7.4
@@ -1300,12 +1433,13 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 		end
 	end
 	-- Primero lo grande, para que quede sitio
-	for _, size in { 24, 18, 13 } do
-		fill(12, size, function(x, z) hill(x, z, size, size * rnd(0.26, 0.36)) end)
+	for _, size in { 34, 26, 18 } do
+		fill(12, size, function(x, z) hill(x, z, size, size * rnd(0.4, 0.52), false) end)
 	end
+	fill(26, 12, function(x, z) hill(x, z, 12, rnd(2.5, 4.5), true) end)
 	fill(24, 6, function(x, z) puddle(x, z, rnd(6, 10)) end)
 	fill(115, 5.5, function(x, z) tree(x, z, { "#5DBB55", "#4CA84A", "#74CB62", "#8AD15A" }) end)
-	fill(85, 4.8, function(x, z) pine(x, z, pick({ "#2F8F5B", "#3AA067", "#277A4E" })) end)
+	fill(45, 4.8, function(x, z) pine(x, z, pick({ "#2F8F5B", "#3AA067", "#277A4E" })) end)
 	fill(28, 4, function(x, z) rock(x, z, rnd(2, 4.5), "#9A9AA3") end)
 	fill(45, 2.6, function(x, z) bush(x, z, pick({ "#5DBB55", "#4CA84A" })) end)
 	fill(75, 0.6, flower)
@@ -1320,7 +1454,7 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 			clear = clear and math.sqrt((hx - cone[1]) ^ 2 + (hz - cone[2]) ^ 2) > 75
 		end
 		if clear then
-			hill(hx, hz, rnd(36, 48), rnd(9, 15))
+			hill(hx, hz, rnd(38, 50), rnd(12, 19), true)
 		end
 	end
 	return list
@@ -1330,7 +1464,7 @@ return MapArt
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">MonsterArt</string>
           <string name="Source"><![CDATA[--!strict
@@ -1595,11 +1729,339 @@ do -- El Pomelo Ancestral: fruta sabia con barba de raíces
 	Art["El Pomelo Ancestral"] = b.list
 end
 
+---------------------------------------------------------------- Dinosaurios
+
+type Kit = typeof(builder())
+
+-- Patas, cola y dientes que comparten casi todos.
+local function fourLegs(b: Kit, x: number, front: number, back: number, w: number, skin: string, nail: string)
+	for _, z in { front, back } do
+		b.pair("ball", { w, 1.05, w }, { x, -0.95, z }, skin, { tag = "body" })
+		b.pair("cyl", { w * 0.92, 0.3, w * 0.92 }, { x, -1.34, z }, skin, { tag = "body" })
+		for i = -1, 1 do
+			b.pair("ball", { 0.2, 0.18, 0.16 }, { x + i * w * 0.27, -1.4, z - w * 0.44 }, nail)
+		end
+	end
+end
+local function twoLegs(b: Kit, skin: string, foot: string, nail: string)
+	b.pair("ball", { 0.8, 1.1, 1.05 }, { 0.62, -0.85, 0.25 }, skin, { tag = "body" })
+	b.pair("ball", { 0.72, 0.36, 1.05 }, { 0.64, -1.32, -0.12 }, foot)
+	for i = -1, 1 do
+		b.pair("ball", { 0.2, 0.2, 0.3 }, { 0.64 + i * 0.22, -1.38, -0.62 }, nail)
+	end
+end
+-- Cada tramo: ancho, alto en y, z
+local function tail(b: Kit, skin: string, parts: { { number } })
+	for _, q in parts do
+		b.add("ball", { q[1], q[1] * 0.92, q[1] * 1.45 }, { 0, q[2], q[3] }, skin, { r = { 14, 0, 0 }, tag = "tail" })
+	end
+end
+local function fangs(b: Kit, y: number, z: number, xs: { number })
+	for _, x in xs do
+		b.pair("wedge", { 0.17, 0.24, 0.12 }, { x, y, z + x * 0.45 }, WHITE, { r = { 180, 0, 0 } })
+	end
+end
+
+-- Encoge un modelo sin levantarlo del suelo.
+local function shrink(list: { Piece }, factor: number)
+	for _, piece in list do
+		-- Tablas nuevas: las piezas en pareja comparten la del tamaño.
+		piece.s = { piece.s[1] * factor, piece.s[2] * factor, piece.s[3] * factor }
+		piece.p = { piece.p[1] * factor, piece.p[2] * factor - 1.5 * (1 - factor), piece.p[3] * factor }
+	end
+end
+
+do -- Rexito: cría de tiranosaurio con brazos diminutos
+	local b = builder()
+	local skin, dark, belly = "#FF8A5F", "#D4552F", "#FFE3B8"
+	b.add("ball", { 1.8, 1.9, 1.9 }, { 0, -0.4, 0.25 }, skin, { tag = "body" })
+	b.add("ball", { 1.3, 1.45, 0.8 }, { 0, -0.5, -0.42 }, belly)
+	b.add("ball", { 2.05, 1.6, 1.8 }, { 0, 0.9, -0.2 }, skin, { tag = "body" })
+	b.add("ball", { 1.6, 0.95, 1.25 }, { 0, 0.62, -1 }, skin, { tag = "body" })
+	b.add("ball", { 1.4, 0.45, 1.05 }, { 0, 0.3, -0.98 }, belly)
+	b.add("ball", { 1.2, 0.12, 0.3 }, { 0, 0.44, -1.5 }, "#7A2A1A")
+	fangs(b, 0.34, -1.58, { 0.18, 0.46 })
+	b.pair("ball", { 0.12, 0.14, 0.1 }, { 0.24, 0.86, -1.52 }, dark)
+	b.eyes(0.62, 1.22, -0.86, 0.66, "#3E9B3A")
+	b.pair("ball", { 0.24, 0.6, 0.24 }, { 0.82, -0.2, -0.55 }, skin, { r = { -55, 0, 12 }, tag = "body" })
+	b.pair("ball", { 0.16, 0.16, 0.16 }, { 0.84, -0.08, -0.86 }, WHITE)
+	twoLegs(b, skin, dark, WHITE)
+	tail(b, skin, { { 1, -0.7, 1.15 }, { 0.68, -0.72, 1.75 }, { 0.4, -0.55, 2.2 } })
+	for _, s in { { 1.62, 0.2, 10 }, { 1.45, 0.62, 40 }, { 0.35, 1.08, 65 }, { -0.1, 1.2, 80 } } do
+		b.add("ball", { 0.9, 0.14, 0.3 }, { 0, s[1], s[2] }, dark, { r = { s[3], 0, 0 } })
+	end
+	Art["Rexito"] = b.list
+end
+
+do -- Huevosaurio: acaba de romper el cascarón
+	local b = builder()
+	local skin, dark, shell = "#7CCBFF", "#3F93D6", "#FFF4DC"
+	b.add("ball", { 2.5, 2.5, 2.4 }, { 0, -0.5, 0.1 }, shell)
+	for i = 0, 8 do -- borde roto
+		local a = i / 9 * math.pi * 2
+		b.add("block", { 0.62, 0.62, 0.12 }, { math.cos(a) * 1.06, 0.2, 0.1 + math.sin(a) * 1.02 }, shell, { r = { 0, 90 - math.deg(a), 45 } })
+	end
+	for _, s in { { 0.75, -0.35, -0.82, 0.5 }, { -0.55, -0.95, -0.78, 0.42 }, { -0.95, -0.2, -0.5, 0.36 }, { 0.2, -0.8, 1.16, 0.6 }, { 1.05, -0.7, 0.4, 0.46 } } do
+		b.add("ball", { s[4], s[4], s[4] * 0.7 }, { s[1], s[2], s[3] }, "#FF9FB0")
+	end
+	b.add("ball", { 1.7, 1.5, 1.6 }, { 0, 0.35, 0.05 }, skin, { tag = "body" })
+	b.add("ball", { 1.95, 1.6, 1.7 }, { 0, 1.05, -0.15 }, skin, { tag = "body" })
+	b.add("ball", { 1.3, 0.8, 0.8 }, { 0, 0.75, -0.85 }, "#CFEEFF")
+	b.pair("ball", { 0.1, 0.12, 0.08 }, { 0.18, 0.98, -1.22 }, dark)
+	b.add("ball", { 0.6, 0.1, 0.16 }, { 0, 0.62, -1.23 }, "#2A5B8C")
+	b.add("wedge", { 0.2, 0.18, 0.1 }, { 0, 0.52, -1.24 }, WHITE, { r = { 180, 0, 0 } })
+	b.eyes(0.55, 1.22, -0.82, 0.68, "#7A4FE0")
+	b.pair("ball", { 0.36, 0.24, 0.14 }, { 0.8, 0.8, -0.78 }, "#FF9FB0", { r = { 0, -35, 0 } })
+	b.pair("ball", { 0.55, 0.36, 0.42 }, { 0.72, 0.28, -0.95 }, skin, { tag = "body" }) -- manos en el borde
+	-- Sombrero de cáscara
+	b.add("ball", { 1.35, 0.7, 1.3 }, { 0.12, 1.82, 0 }, shell, { r = { 0, 0, -10 } })
+	b.add("ball", { 0.36, 0.2, 0.36 }, { 0.3, 2.08, -0.25 }, "#FF9FB0", { r = { 20, 0, -18 } })
+	b.pair("ball", { 0.75, 0.42, 0.95 }, { 0.62, -1.3, -0.55 }, dark)
+	tail(b, skin, { { 0.62, -0.95, 1.4 }, { 0.4, -0.85, 1.85 } })
+	Art["Huevosaurio"] = b.list
+end
+
+do -- Triceratoncho: tres cuernos y una gola enorme
+	local b = builder()
+	local skin, dark, frill, horn = "#4FA3E8", "#2C6FB5", "#FFB04A", "#FFF6DC"
+	b.add("ball", { 2.2, 1.75, 2.4 }, { 0, -0.35, 0.45 }, skin, { tag = "body" })
+	b.add("ball", { 1.7, 1, 1.9 }, { 0, -0.72, 0.4 }, "#CFE8FF")
+	fourLegs(b, 0.72, -0.35, 1.15, 0.72, skin, horn)
+	-- Gola con botones en el borde
+	b.add("ball", { 2.7, 2.3, 0.45 }, { 0, 0.85, -0.42 }, dark, { r = { 14, 0, 0 } })
+	b.add("ball", { 2.25, 1.85, 0.45 }, { 0, 0.85, -0.5 }, frill, { r = { 14, 0, 0 } })
+	for i = 0, 6 do
+		local a = math.rad(-8 + i * 32.7)
+		b.add("ball", { 0.34, 0.34, 0.3 }, { math.cos(a) * 1.28, 0.88 + math.sin(a) * 1.08, -0.42 + math.sin(a) * 0.26 }, horn)
+	end
+	b.add("ball", { 1.6, 1.35, 1.4 }, { 0, 0.4, -0.95 }, skin, { tag = "body" })
+	b.add("ball", { 1.05, 0.8, 0.85 }, { 0, 0.05, -1.5 }, skin, { tag = "body" })
+	b.add("ball", { 0.62, 0.55, 0.5 }, { 0, -0.02, -1.8 }, frill)
+	b.eyes(0.5, 0.55, -1.42, 0.52, "#C45A1B")
+	b.pair("ball", { 0.27, 1.15, 0.27 }, { 0.46, 1.25, -1.5 }, horn, { r = { -38, 0, -8 } })
+	b.add("ball", { 0.26, 0.6, 0.26 }, { 0, 0.55, -1.8 }, horn, { r = { -25, 0, 0 } })
+	b.pair("ball", { 0.3, 0.18, 0.12 }, { 0.62, 0.12, -1.55 }, "#FF9FB0", { r = { 0, -35, 0 } })
+	for _, s in { { 0.7, 0.35, 0.6 }, { -0.6, 0.42, 0.9 }, { 0.1, 0.52, 0.55 } } do
+		b.add("ball", { 0.5, 0.2, 0.5 }, { s[1], s[2], s[3] }, dark)
+	end
+	tail(b, skin, { { 0.75, -0.5, 1.75 }, { 0.48, -0.62, 2.2 } })
+	Art["Triceratoncho"] = b.list
+end
+
+do -- Cuellilargo: cuello de jirafa
+	local b = builder()
+	local skin, dark, belly = "#B08CF5", "#7A52CC", "#F0E3FF"
+	b.add("ball", { 2, 1.7, 2.3 }, { 0, -0.4, 0.55 }, skin, { tag = "body" })
+	b.add("ball", { 1.6, 1, 1.8 }, { 0, -0.72, 0.5 }, belly)
+	fourLegs(b, 0.62, -0.2, 1.25, 0.68, skin, WHITE)
+	for _, n in { { 1.15, 0.05, -0.32 }, { 0.98, 0.5, -0.5 }, { 0.86, 0.95, -0.6 }, { 0.8, 1.4, -0.66 }, { 0.78, 1.8, -0.72 } } do
+		b.add("ball", { n[1], n[1] * 1.05, n[1] }, { 0, n[2], n[3] }, skin, { tag = "body" })
+	end
+	b.add("ball", { 1.35, 1.1, 1.25 }, { 0, 2.3, -0.82 }, skin, { tag = "body" })
+	b.add("ball", { 1.05, 0.68, 0.85 }, { 0, 2.08, -1.35 }, belly)
+	b.pair("ball", { 0.1, 0.12, 0.08 }, { 0.18, 2.26, -1.74 }, dark)
+	b.add("ball", { 0.55, 0.08, 0.14 }, { 0, 1.98, -1.75 }, "#4D2F85")
+	b.eyes(0.44, 2.5, -1.22, 0.48, "#2FA36B")
+	b.pair("ball", { 0.18, 0.4, 0.18 }, { 0.3, 2.92, -0.7 }, dark, { r = { 0, 0, -14 } })
+	b.pair("ball", { 0.26, 0.26, 0.26 }, { 0.36, 3.12, -0.7 }, "#FFE066")
+	for _, s in { { 0.62, 0.2, 0.5, 0.5 }, { -0.55, 0.28, 0.95, 0.6 }, { 0.15, 0.42, 0.5, 0.46 }, { 0.3, 0.85, -0.3, 0.34 }, { -0.2, 1.5, -0.38, 0.32 } } do
+		b.add("ball", { s[4], s[4] * 0.6, s[4] }, { s[1], s[2], s[3] }, dark)
+	end
+	tail(b, skin, { { 0.8, -0.5, 1.85 }, { 0.5, -0.5, 2.35 }, { 0.3, -0.35, 2.75 } })
+	shrink(b.list, 0.82)
+	Art["Cuellilargo"] = b.list
+end
+
+do -- Estegochispa: placas que brillan
+	local b = builder()
+	local skin, dark, plate = "#2FBF9B", "#1B8069", "#FFD83B"
+	b.add("ball", { 1.9, 1.85, 2.6 }, { 0, -0.25, 0.4 }, skin, { tag = "body" })
+	b.add("ball", { 1.5, 1, 2 }, { 0, -0.7, 0.35 }, "#C9F5DF")
+	fourLegs(b, 0.66, -0.4, 1.2, 0.68, skin, WHITE)
+	b.add("ball", { 0.95, 0.95, 1 }, { 0, -0.1, -0.85 }, skin, { tag = "body" })
+	b.add("ball", { 1.45, 1.2, 1.3 }, { 0, 0.2, -1.3 }, skin, { tag = "body" })
+	b.add("ball", { 1.05, 0.65, 0.7 }, { 0, -0.05, -1.78 }, "#C9F5DF")
+	b.pair("ball", { 0.1, 0.12, 0.08 }, { 0.18, 0.12, -2.1 }, dark)
+	b.add("ball", { 0.55, 0.08, 0.14 }, { 0, -0.18, -2.1 }, "#12584A")
+	b.eyes(0.46, 0.45, -1.72, 0.52, "#E0522B")
+	-- Dos filas de rombos
+	for i, q in { { 0.55, -0.55, 0.62 }, { 0.82, 0, 0.82 }, { 0.85, 0.6, 0.86 }, { 0.62, 1.2, 0.7 }, { 0.2, 1.7, 0.5 } } do
+		b.pair("block", { 0.14, q[3], q[3] }, { 0.26, q[1] + 0.18, q[2] }, if i % 2 == 0 then "#FF9A2E" else plate, { r = { 45, 0, -14 }, m = "Neon" })
+	end
+	tail(b, skin, { { 0.95, -0.4, 1.65 }, { 0.62, -0.4, 2.15 }, { 0.42, -0.2, 2.55 } })
+	b.pair("ball", { 0.16, 0.75, 0.16 }, { 0.32, 0.05, 2.5 }, WHITE, { r = { 20, 0, -55 }, tag = "tail" })
+	b.pair("ball", { 0.16, 0.65, 0.16 }, { 0.28, 0.1, 2.8 }, WHITE, { r = { 40, 0, -50 }, tag = "tail" })
+	Art["Estegochispa"] = b.list
+end
+
+do -- Anquilomazo: tanque con un mazo en la cola
+	local b = builder()
+	local skin, shell, spike = "#E0B062", "#8C5A34", "#FFF1CF"
+	b.add("ball", { 2.5, 1.5, 2.6 }, { 0, -0.55, 0.35 }, skin, { tag = "body" })
+	b.add("ball", { 2.7, 1.6, 2.7 }, { 0, -0.1, 0.45 }, shell)
+	for row = -1, 1 do
+		for i = 0, 3 do
+			local z = -0.45 + i * 0.6
+			local y = 0.62 - math.abs(z - 0.45) ^ 2 * 0.36 - math.abs(row) * 0.2
+			b.add("ball", { 0.55, 0.32, 0.55 }, { row * 0.75, y, z }, "#B57A48", { r = { (z - 0.45) * 28, 0, -row * 28 } })
+			b.add("ball", { 0.2, 0.42, 0.2 }, { row * 0.82, y + 0.18, z }, spike, { r = { (z - 0.45) * 28, 0, -row * 28 } })
+		end
+	end
+	for i = 0, 3 do
+		b.pair("ball", { 0.75, 0.24, 0.32 }, { 1.38 - math.abs(i - 1.5) * 0.1, -0.35, -0.45 + i * 0.6 }, spike, { r = { 0, 0, 12 } })
+	end
+	fourLegs(b, 0.82, -0.4, 1.2, 0.66, skin, spike)
+	b.add("ball", { 1.6, 1.2, 1.3 }, { 0, 0, -1.2 }, skin, { tag = "body" })
+	b.add("ball", { 1.55, 0.6, 1.1 }, { 0, 0.42, -1.1 }, shell)
+	b.add("ball", { 1.1, 0.65, 0.7 }, { 0, -0.25, -1.68 }, skin, { tag = "body" })
+	b.pair("ball", { 0.1, 0.12, 0.08 }, { 0.2, -0.08, -2.02 }, "#6B4326")
+	b.add("ball", { 0.62, 0.08, 0.14 }, { 0, -0.36, -2 }, "#6B4326")
+	b.eyes(0.48, 0.14, -1.66, 0.5, "#3A8FD9")
+	b.pair("ball", { 0.6, 0.28, 0.32 }, { 0.92, 0.4, -0.95 }, spike, { r = { 0, 0, 28 } })
+	b.pair("ball", { 0.5, 0.24, 0.28 }, { 0.88, -0.2, -0.95 }, spike, { r = { 0, 0, -18 } })
+	tail(b, skin, { { 0.7, -0.45, 1.85 }, { 0.5, -0.4, 2.3 } })
+	b.pair("ball", { 0.95, 0.75, 0.95 }, { 0.32, -0.3, 2.75 }, shell, { tag = "tail" })
+	b.pair("ball", { 0.36, 0.3, 0.3 }, { 0.8, -0.3, 2.8 }, spike, { tag = "tail" })
+	Art["Anquilomazo"] = b.list
+end
+
+do -- Velocirrayo: el más rápido, con plumas y rayas de luz
+	local b = builder()
+	local skin, dark, glow = "#E8407E", "#9C1F52", "#5CF2FF"
+	b.add("ball", { 1.35, 1.4, 2 }, { 0, -0.15, 0.2 }, skin, { r = { -18, 0, 0 }, tag = "body" })
+	b.add("ball", { 0.95, 1.05, 1.1 }, { 0, -0.3, -0.35 }, "#FFD6E6", { r = { -18, 0, 0 } })
+	b.add("ball", { 0.85, 1.25, 0.85 }, { 0, 0.55, -0.72 }, skin, { r = { -18, 0, 0 }, tag = "body" })
+	b.add("ball", { 1.45, 1.15, 1.35 }, { 0, 1.2, -0.95 }, skin, { tag = "body" })
+	b.add("ball", { 0.95, 0.6, 1.25 }, { 0, 1, -1.6 }, skin, { tag = "body" })
+	b.add("ball", { 0.8, 0.1, 0.9 }, { 0, 0.86, -1.78 }, "#5A1030")
+	fangs(b, 0.78, -2.12, { 0.12, 0.3 })
+	b.pair("ball", { 0.1, 0.1, 0.08 }, { 0.16, 1.16, -2.16 }, dark)
+	b.eyes(0.46, 1.42, -1.42, 0.56, "#FFC400")
+	for i, q in { { 1.95, -0.8, 5 }, { 1.92, -0.45, 38 }, { 1.68, -0.18, 66 } } do
+		b.add("ball", { 0.2, 0.85, 0.34 }, { 0, q[1], q[2] }, if i == 2 then "#FFE53B" else glow, { r = { q[3], 0, 0 }, m = "Neon" })
+	end
+	-- Brazos con plumas
+	b.pair("ball", { 0.32, 0.85, 0.36 }, { 0.72, 0.05, -0.55 }, skin, { r = { -40, 0, 18 }, tag = "body" })
+	for i = 0, 2 do
+		b.pair("ball", { 0.95 - i * 0.12, 0.26, 0.12 }, { 1.12, 0.25 - i * 0.26, -0.45 + i * 0.16 }, if i == 1 then "#FFE53B" else glow, { r = { 0, 20, 24 - i * 22 }, tag = "wing" })
+	end
+	twoLegs(b, skin, dark, WHITE)
+	b.pair("ball", { 0.16, 0.42, 0.3 }, { 0.64, -1.08, -0.62 }, WHITE, { r = { 35, 0, 0 } }) -- garra
+	for i = 0, 2 do
+		b.pair("block", { 0.07, 0.5, 0.15 }, { 0.62, 0.08 - i * 0.05, 0.02 + i * 0.36 }, glow, { r = { 18, 0, 18 }, m = "Neon" })
+	end
+	tail(b, skin, { { 0.72, -0.05, 1.25 }, { 0.5, 0.05, 1.8 }, { 0.34, 0.2, 2.25 } })
+	for i = -1, 1 do
+		b.add("ball", { 0.24, 0.1, 0.9 }, { i * 0.22, 0.35, 2.7 }, if i == 0 then "#FFE53B" else glow, { r = { 10, i * 22, 0 }, m = "Neon", tag = "tail" })
+	end
+	Art["Velocirrayo"] = b.list
+end
+
+do -- Pterotrueno: volador de tormenta
+	local b = builder()
+	local skin, dark, sail, bolt = "#4668E8", "#2B3FA6", "#8FB2FF", "#FFE53B"
+	b.add("ball", { 1.4, 1.65, 1.5 }, { 0, -0.2, 0.15 }, skin, { tag = "body" })
+	b.add("ball", { 1, 1.2, 0.7 }, { 0, -0.28, -0.42 }, "#DCE6FF")
+	b.add("ball", { 1.35, 1.2, 1.25 }, { 0, 0.95, -0.2 }, skin, { tag = "body" })
+	b.add("ball", { 0.6, 0.42, 1.5 }, { 0, 0.8, -1.15 }, "#FFB02E")
+	b.add("ball", { 0.44, 0.24, 1.15 }, { 0, 0.58, -1 }, "#E5881A")
+	b.eyes(0.42, 1.08, -0.72, 0.54, "#FF5A3C")
+	-- Cresta hacia atrás con un rayo
+	b.add("ball", { 0.3, 0.55, 1.5 }, { 0, 1.55, 0.55 }, dark, { r = { 32, 0, 0 } })
+	b.add("block", { 0.34, 0.14, 0.6 }, { 0, 1.5, 0.35 }, bolt, { r = { 32, 0, 0 }, m = "Neon" })
+	b.add("block", { 0.34, 0.14, 0.5 }, { 0, 1.85, 0.85 }, bolt, { r = { 32, 0, 0 }, m = "Neon" })
+	-- Alas: hueso y tres paños
+	b.pair("ball", { 1.9, 0.3, 0.32 }, { 1.45, 0.62, 0.1 }, skin, { r = { 0, 0, 22 }, tag = "wing" })
+	b.pair("ball", { 1.5, 0.24, 0.26 }, { 2.75, 0.62, 0.2 }, skin, { r = { 0, 0, -28 }, tag = "wing" })
+	for i, q in { { 1, 0.05, 1.25, -10 }, { 1.75, 0.12, 1.45, 0 }, { 2.5, 0.12, 1.1, 14 } } do
+		b.pair("ball", { 0.95, q[3], 0.12 }, { q[1], q[2], 0.2 }, if i == 2 then "#6F92FF" else sail, { r = { 0, 0, q[4] }, tag = "wing" })
+	end
+	b.pair("block", { 0.12, 0.45, 0.16 }, { 1.68, 0.3, 0.2 }, bolt, { r = { 0, 0, 25 }, m = "Neon", tag = "wing" })
+	b.pair("block", { 0.12, 0.45, 0.16 }, { 1.74, -0.05, 0.2 }, bolt, { r = { 0, 0, -25 }, m = "Neon", tag = "wing" })
+	b.pair("ball", { 0.36, 0.6, 0.4 }, { 0.36, -1.02, 0.05 }, skin, { tag = "body" })
+	b.pair("ball", { 0.46, 0.2, 0.7 }, { 0.36, -1.38, -0.15 }, "#FFB02E")
+	tail(b, skin, { { 0.5, -0.65, 1 }, { 0.32, -0.62, 1.4 } })
+	b.add("block", { 0.12, 0.5, 0.5 }, { 0, -0.52, 1.8 }, bolt, { r = { 45, 0, 0 }, m = "Neon", tag = "tail" })
+	shrink(b.list, 0.8)
+	Art["Pterotrueno"] = b.list
+end
+
+do -- Espinorrey: rey con vela en la espalda
+	local b = builder()
+	local skin, dark, sail, gold = "#15807A", "#0C5450", "#FF5F3A", "#FFD21F"
+	b.add("ball", { 1.8, 1.8, 2.3 }, { 0, -0.3, 0.3 }, skin, { tag = "body" })
+	b.add("ball", { 1.3, 1.4, 0.95 }, { 0, -0.45, -0.5 }, "#F7E3B0")
+	b.add("ball", { 1.5, 1.25, 1.4 }, { 0, 0.75, -0.65 }, skin, { tag = "body" })
+	-- Morro de cocodrilo
+	b.add("ball", { 1.05, 0.6, 1.8 }, { 0, 0.68, -1.55 }, skin, { tag = "body" })
+	b.add("ball", { 0.92, 0.34, 1.55 }, { 0, 0.36, -1.45 }, "#F7E3B0")
+	b.add("ball", { 0.95, 0.12, 1.6 }, { 0, 0.5, -1.52 }, "#4A1522")
+	fangs(b, 0.42, -2.28, { 0.12, 0.3 })
+	b.pair("ball", { 0.12, 0.12, 0.1 }, { 0.2, 0.92, -2.25 }, dark)
+	b.eyes(0.52, 1.08, -1.12, 0.6, "#FFC400")
+	-- Vela en abanico
+	for i = 0, 6 do
+		local a = -62 + i * 20
+		local h = 2.1 - math.abs(i - 2.7) * 0.22
+		local rad = math.rad(a)
+		b.add("ball", { 0.16, h, 0.62 }, { 0, 0.35 + math.cos(rad) * h * 0.45, 0.45 + math.sin(rad) * h * 0.45 }, if i % 2 == 0 then sail else "#FFA03A", { r = { a, 0, 0 } })
+		b.add("ball", { 0.2, 0.26, 0.2 }, { 0, 0.35 + math.cos(rad) * h * 0.94, 0.45 + math.sin(rad) * h * 0.94 }, gold, { m = "Neon" })
+	end
+	-- Corona
+	b.add("cyl", { 0.85, 0.22, 0.85 }, { 0, 1.42, -0.75 }, gold, { m = "Metal" })
+	for i = 0, 4 do
+		local a = i / 5 * math.pi * 2 - math.pi / 2
+		b.add("ball", { 0.18, 0.42, 0.18 }, { math.cos(a) * 0.36, 1.66, -0.75 + math.sin(a) * 0.36 }, gold, { m = "Metal" })
+	end
+	b.add("ball", { 0.2, 0.2, 0.14 }, { 0, 1.44, -1.18 }, "#FF3B5C", { m = "Neon" })
+	b.pair("ball", { 0.34, 0.85, 0.36 }, { 0.92, -0.3, -0.55 }, skin, { r = { -45, 0, 14 }, tag = "body" })
+	b.pair("ball", { 0.24, 0.2, 0.34 }, { 0.98, -0.02, -0.98 }, gold)
+	twoLegs(b, skin, dark, gold)
+	tail(b, skin, { { 1, -0.5, 1.45 }, { 0.7, -0.5, 2.05 }, { 0.44, -0.35, 2.55 } })
+	Art["Espinorrey"] = b.list
+end
+
+do -- Magmarex: tiranosaurio de lava
+	local b = builder()
+	local skin, dark, lava, hot = "#4A343A", "#2A1D22", "#FF6A13", "#FFC043"
+	b.add("ball", { 2, 2, 2.1 }, { 0, -0.3, 0.3 }, skin, { m = "Basalt", tag = "body" })
+	b.add("ball", { 1.2, 1.35, 0.8 }, { 0, -0.4, -0.5 }, lava, { m = "Neon" })
+	for i = 0, 2 do
+		b.add("block", { 1.3 - i * 0.16, 0.13, 0.4 }, { 0, -0.02 - i * 0.38, -0.78 + i * 0.03 }, dark, { m = "Basalt" })
+	end
+	b.add("ball", { 2.2, 1.6, 1.9 }, { 0, 1, -0.25 }, skin, { m = "Basalt", tag = "body" })
+	b.add("ball", { 1.75, 0.9, 1.4 }, { 0, 0.85, -1.1 }, skin, { m = "Basalt", tag = "body" })
+	b.add("ball", { 1.5, 0.5, 1.2 }, { 0, 0.42, -1.02 }, lava, { m = "Neon" }) -- boca encendida
+	b.add("ball", { 1.6, 0.42, 1.2 }, { 0, 0.18, -0.95 }, dark, { m = "Basalt" })
+	fangs(b, 0.5, -1.72, { 0.2, 0.5 })
+	b.pair("ball", { 0.2, 0.16, 0.14 }, { 0.3, 1.02, -1.74 }, hot, { m = "Neon" })
+	b.eyes(0.64, 1.32, -0.98, 0.64, "#FF4B1F")
+	b.pair("ball", { 0.32, 1, 0.32 }, { 0.92, 1.85, 0 }, dark, { r = { 12, 0, -32 }, m = "Basalt" })
+	b.pair("ball", { 0.22, 0.4, 0.22 }, { 1.16, 2.26, 0.08 }, hot, { r = { 12, 0, -32 }, m = "Neon" })
+	-- Grietas y lomo de fuego
+	for _, c in { { 0.92, 0.1, 0.1, 25 }, { 0.96, -0.35, 0.55, -30 }, { 0.8, 0.3, 0.75, 40 } } do
+		b.pair("block", { 0.1, 0.6, 0.12 }, { c[1], c[2], c[3] }, lava, { r = { c[4], 0, 12 }, m = "Neon" })
+	end
+	for i, q in { { 1.85, 0.05, 8, 0.75 }, { 1.6, 0.6, 42, 0.8 }, { 0.75, 1.15, 55, 0.95 }, { 0.2, 1.42, 72, 0.75 } } do
+		b.add("ball", { 0.26, q[4], 0.42 }, { 0, q[1], q[2] }, if i % 2 == 0 then hot else lava, { r = { q[3], 0, 0 }, m = "Neon" })
+	end
+	b.pair("ball", { 0.3, 0.7, 0.3 }, { 0.98, -0.1, -0.6 }, skin, { r = { -50, 0, 12 }, m = "Basalt", tag = "body" })
+	b.pair("ball", { 0.2, 0.2, 0.26 }, { 1, 0.1, -0.94 }, hot, { m = "Neon" })
+	twoLegs(b, skin, dark, hot)
+	tail(b, skin, { { 1.05, -0.55, 1.4 }, { 0.74, -0.55, 2 }, { 0.46, -0.4, 2.5 } })
+	b.add("ball", { 0.5, 0.7, 0.5 }, { 0, -0.15, 2.85 }, lava, { m = "Neon", tag = "tail" })
+	for i = 0, 5 do
+		local a = i / 6 * math.pi * 2
+		b.add("block", { 0.18, 0.18, 0.18 }, { math.cos(a) * 1.8, 0.4 + (i % 3) * 0.7, math.sin(a) * 1.5 }, if i % 2 == 0 then hot else lava, { r = { 45, 45, 0 }, m = "Neon", tag = "float" })
+	end
+	Art["Magmarex"] = b.list
+end
+
 return Art
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">Prizes</string>
           <string name="Source"><![CDATA[--!strict
@@ -1627,8 +2089,11 @@ Prizes.Pass = {
 	{ Free = { Bat = "Sarten" }, Paid = { Bat = "Dragon" } },
 } :: { { Free: Prize, Paid: Prize } }
 
--- Por tener alguna vez los siete monstruos normales, y los siete dorados.
-Prizes.Index = { Normal = { Bat = "ReyDragon" } :: Prize, Golden = { Aura = "Dorada" } :: Prize }
+-- Por haber tenido Need monstruos distintos: todos los normales, o diez dorados.
+Prizes.Index = {
+	Normal = { Bat = "ReyDragon", Need = 17 } :: Prize & { Need: number },
+	Golden = { Aura = "Dorada", Need = 10 } :: Prize & { Need: number },
+}
 
 -- Nivel del pase, y experiencia ganada y necesaria dentro del nivel siguiente.
 -- `step` es Config.Pass.XpStep.
@@ -1649,7 +2114,7 @@ return Prizes
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">PropArt</string>
           <string name="Source"><![CDATA[--!strict
@@ -1773,7 +2238,7 @@ return PropArt
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Shapes</string>
           <string name="Source"><![CDATA[-- Convierte las piezas de los módulos de arte en Parts.
@@ -1852,15 +2317,15 @@ return Shapes
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="34">
+  <Item class="ServerScriptService" referent="35">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="35">
+    <Item class="Folder" referent="36">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">Aura</string>
           <string name="Source"><![CDATA[-- Pone al personaje el aura elegida.
@@ -1912,7 +2377,7 @@ return Aura
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">Bases</string>
           <string name="Source"><![CDATA[-- Bases, huecos y dueños. Una base sin jugador se llena de monstruos de práctica.
@@ -1940,7 +2405,7 @@ local function sync(base)
 		local list = {}
 		for slot in base.slots do
 			local monster = base.monsters[slot]
-			list[slot] = if monster then Economy.entry(monster.rarity, monster.golden) else ""
+			list[slot] = if monster then Economy.entry(monster.species, monster.golden) else ""
 		end
 		data.Monsters = list
 	end
@@ -2069,8 +2534,8 @@ end
 function Bases.restore(base, entries)
 	for slot, entry in table.clone(entries) do
 		if entry ~= "" then
-			local rarity, golden = Economy.parse(entry)
-			Bases.put(base, slot, Monsters.create(rarity, base.slots[slot], golden))
+			local species, golden = Economy.parse(entry)
+			Bases.put(base, slot, Monsters.create(species, base.slots[slot], golden))
 		end
 	end
 	Bases.refresh(base)
@@ -2139,10 +2604,10 @@ return Bases
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">Bat</string>
-          <string name="Source"><![CDATA[-- Bate: cada clic lo mueve; si acierta, empuja y sube la Furia de quien esté cargando.
+          <string name="Source"><![CDATA[-- Bate: cada clic lo mueve. Si acierta, quita el monstruo y tumba; entre dos con PvP, quita vida.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -2151,50 +2616,74 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Shapes = require(ReplicatedStorage.Shared.Shapes)
 local Carry = require(script.Parent.Carry)
 local Data = require(script.Parent.Data)
+local Pvp = require(script.Parent.Pvp)
 local Remotes = ReplicatedStorage.Remotes
 
 local Bat = {}
 local lastSwing = {} -- [Player] = último movimiento
-local lastHit = {} -- [Player] = último golpe acertado
+local readyAt = {} -- [Player] = cuándo puede volver a acertar
 
 local function rootOf(player)
 	local character = player.Character
 	return character and character:FindFirstChild("HumanoidRootPart")
 end
 
+-- A quién alcanza: el más cercano de los que tiene delante.
+local function findTarget(player, root)
+	local target, targetRoot, best = nil, nil, Config.Bat.Range
+	for _, other in Players:GetPlayers() do
+		local otherRoot = other ~= player and rootOf(other)
+		local humanoid = otherRoot and other.Character:FindFirstChildOfClass("Humanoid")
+		if humanoid and humanoid.Health > 0 and (Carry.isCarrying(other) or Pvp.canHit(player, other)) then
+			local offset = otherRoot.Position - root.Position
+			if offset.Magnitude <= best and offset:Dot(root.CFrame.LookVector) > 0 then
+				target, targetRoot, best = other, otherRoot, offset.Magnitude
+			end
+		end
+	end
+	return target, targetRoot
+end
+
 local function swing(player, tool)
 	local root = rootOf(player)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	local now = os.clock()
-	if not root or Carry.isCarrying(player) or now - (lastSwing[player] or -math.huge) < Config.Bat.SwingTime * 0.9 then
+	if
+		not root
+		or not humanoid
+		or humanoid.Health <= 0
+		or Carry.isCarrying(player)
+		or Pvp.isDown(player)
+		or now - (lastSwing[player] or -math.huge) < Config.Bat.SwingTime * 0.9
+	then
 		return
 	end
 	lastSwing[player] = now
 	tool:SetAttribute("Swings", (tool:GetAttribute("Swings") or 0) + 1) -- los demás ven el golpe
 
 	-- Fallar no gasta la recarga; acertar sí.
-	if now - (lastHit[player] or -math.huge) < Config.Bat.Cooldown then
+	if now < (readyAt[player] or 0) then
 		return
 	end
-
-	local target, targetRoot, best = nil, nil, Config.Bat.Range
-	for _, other in Players:GetPlayers() do
-		local otherRoot = other ~= player and rootOf(other)
-		if otherRoot then
-			local offset = otherRoot.Position - root.Position
-			-- Solo cuenta lo que hay delante.
-			if offset.Magnitude <= best and offset:Dot(root.CFrame.LookVector) > 0 then
-				target, targetRoot, best = other, otherRoot, offset.Magnitude
-			end
-		end
+	local target, targetRoot = findTarget(player, root)
+	if not target then
+		return
 	end
-	if target then
-		lastHit[player] = now
-		local offset = targetRoot.Position - root.Position
-		local flat = Vector3.new(offset.X, 0, offset.Z)
-		local direction = if flat.Magnitude > 0.1 then flat.Unit else root.CFrame.LookVector
-		Remotes.Knock:FireClient(target, direction * Config.Bat.Knockback + Vector3.new(0, 20, 0))
-		Carry.hit(target)
-		Remotes.BatHit:FireAllClients(targetRoot.Position, tool:GetAttribute("Skin"))
+	local offset = targetRoot.Position - root.Position
+	local flat = Vector3.new(offset.X, 0, offset.Z)
+	local direction = if flat.Magnitude > 0.1 then flat.Unit else root.CFrame.LookVector
+	Remotes.BatHit:FireAllClients(targetRoot.Position, tool:GetAttribute("Skin"))
+	if Carry.drop(target, "golpe") then
+		Remotes.Notice:FireClient(player, "¡Se le ha escapado!", "good")
+	end
+	if Pvp.areFighting(player, target) then
+		readyAt[player] = now + Config.Pvp.Cooldown
+		Remotes.Knock:FireClient(target, direction * Config.Pvp.Knockback + Vector3.new(0, 12, 0))
+		Pvp.wound(player, target)
+	else
+		readyAt[player] = now + Config.Bat.Cooldown
+		Pvp.knockDown(target)
+		Remotes.Knock:FireClient(target, direction * Config.Bat.Knockback + Vector3.new(0, 20, 0), Config.Bat.Stun)
 	end
 end
 
@@ -2299,14 +2788,14 @@ end
 
 function Bat.forget(player)
 	lastSwing[player] = nil
-	lastHit[player] = nil
+	readyAt[player] = nil
 end
 
 return Bat
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">Carry</string>
           <string name="Source"><![CDATA[-- Cargar, Furia, entrega y escape. El servidor decide todo.
@@ -2319,6 +2808,7 @@ local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
 local Monsters = require(script.Parent.Monsters)
 local Protect = require(script.Parent.Protect)
+local Pvp = require(script.Parent.Pvp)
 local Upgrades = require(script.Parent.Upgrades)
 local Remotes = ReplicatedStorage.Remotes
 
@@ -2416,7 +2906,7 @@ local function deliver(carry)
 
 	Carry.onDelivered(carry.player, carry.monster, victimOwner ~= nil and not carry.revenge)
 
-	local name = Economy.monsterName(Config, carry.monster.rarity, carry.monster.golden)
+	local name = Economy.monsterName(Config, carry.monster.species, carry.monster.golden)
 	Remotes.Notice:FireClient(carry.player, "¡" .. name .. " es tuyo!", "good")
 	if victimOwner then
 		-- Las dos partidas se guardan pronto para que no se pierda ni se duplique.
@@ -2433,7 +2923,7 @@ end
 
 -- Un jugador ha completado el botón sobre un monstruo.
 function Carry.interact(player, monster)
-	if active[player] or monster.destroyed or monster.state ~= "Home" then
+	if active[player] or Pvp.isDown(player) or monster.destroyed or monster.state ~= "Home" then
 		return
 	end
 	local humanoid, root = aliveParts(player)
@@ -2525,20 +3015,13 @@ function Carry.answer(player, id, key)
 	end
 end
 
-function Carry.hit(player)
-	local carry = active[player]
-	if carry then
-		Fury.add(carry.fury, Config.Fury.Hit)
-		Remotes.FuryResult:FireClient(player, "hit")
-	end
-end
-
--- El jugador muere o se va.
+-- Suelta el monstruo, que vuelve a su sitio: al morir, al irse o por un golpe. Dice si llevaba algo.
 function Carry.drop(player, reason)
 	local carry = active[player]
 	if carry then
 		escape(carry, reason)
 	end
+	return carry ~= nil
 end
 
 -- La base del monstruo se vacía: se corta el robo sin premio.
@@ -2585,7 +3068,7 @@ return Carry
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">Coins</string>
           <string name="Source"><![CDATA[-- Ingresos por segundo, ventas y compra de redes.
@@ -2709,7 +3192,7 @@ return Coins
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">Crates</string>
           <string name="Source"><![CDATA[-- Cajas y colección: el servidor sortea, cobra y guarda. El cliente solo enseña el resultado.
@@ -2788,7 +3271,7 @@ return Crates
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">Data</string>
           <string name="Source"><![CDATA[-- Guardado con bloqueo de sesión: una partida solo puede estar abierta en un servidor.
@@ -2818,7 +3301,7 @@ local function getStore()
 end
 
 local function isMonster(value)
-	return type(value) == "string" and Config.Rarities[(Economy.parse(value))] ~= nil
+	return type(value) == "string" and Config.Species[(Economy.parse(value))] ~= nil
 end
 
 local function clean(raw)
@@ -3003,7 +3486,7 @@ return Data
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">Index</string>
           <string name="Source"><![CDATA[-- Índice: qué monstruos ha tenido cada jugador, normales y dorados. No se pierde al renacer.
@@ -3020,24 +3503,26 @@ local Index = {}
 
 local function giveIfComplete(player, golden)
 	local data = Data.get(player)
-	for _, rarity in Config.RarityOrder do
-		if not table.find(data.Index, Economy.entry(rarity, golden)) then
-			return
-		end
+	local prize = if golden then Prizes.Index.Golden else Prizes.Index.Normal
+	local have = 0
+	for _, species in Config.SpeciesOrder do
+		have += if table.find(data.Index, Economy.entry(species, golden)) then 1 else 0
 	end
-	Rewards.grant(player, if golden then Prizes.Index.Golden else Prizes.Index.Normal, "¡Índice completo!")
+	if have >= prize.Need then
+		Rewards.grant(player, prize, "¡Premio del índice!")
+	end
 end
 
 function Index.add(player, monster)
 	local data = Data.get(player)
-	local entry = Economy.entry(monster.rarity, monster.golden)
+	local entry = Economy.entry(monster.species, monster.golden)
 	if not data or table.find(data.Index, entry) then
 		return
 	end
 	table.insert(data.Index, entry)
 	Coins.publish(player)
 	Data.saveSoon(player)
-	Remotes.Notice:FireClient(player, "📖 Nuevo en tu índice: " .. Economy.monsterName(Config, monster.rarity, monster.golden), "good")
+	Remotes.Notice:FireClient(player, "📖 Nuevo en tu índice: " .. Economy.monsterName(Config, monster.species, monster.golden), "good")
 	giveIfComplete(player, monster.golden)
 end
 
@@ -3058,7 +3543,7 @@ return Index
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="44">
+      <Item class="Script" referent="45">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -3081,6 +3566,7 @@ local Bat = require(script.Parent.Bat)
 local Pass = require(script.Parent.Pass)
 local Plates = require(script.Parent.Plates)
 local Protect = require(script.Parent.Protect)
+local Pvp = require(script.Parent.Pvp)
 local Rebirth = require(script.Parent.Rebirth)
 local Rewards = require(script.Parent.Rewards)
 local Upgrades = require(script.Parent.Upgrades)
@@ -3119,6 +3605,7 @@ local function onCharacter(player, character)
 	humanoid.WalkSpeed = Upgrades.walkSpeed(player)
 	Bat.give(player)
 	Aura.apply(player)
+	Pvp.onCharacter(player)
 	humanoid.Died:Once(function()
 		Carry.drop(player, "caído")
 		task.wait(Players.RespawnTime)
@@ -3165,6 +3652,7 @@ local function onLeave(player)
 	Bases.release(player)
 	Bat.forget(player)
 	Protect.forget(player)
+	Pvp.forget(player)
 	Plates.forget(player)
 	Data.release(player) -- espera a que termine de guardar
 end
@@ -3185,6 +3673,7 @@ Remotes.EquipBat.OnServerEvent:Connect(Crates.equip)
 Remotes.EquipAura.OnServerEvent:Connect(Crates.equipAura)
 Remotes.BuyPass.OnServerEvent:Connect(Pass.buy)
 Remotes.BuyShop.OnServerEvent:Connect(Shop.buy)
+Remotes.SetPvp.OnServerEvent:Connect(Pvp.request)
 Remotes.FuryAnswer.OnServerEvent:Connect(Carry.answer)
 Remotes.Rebirth.OnServerEvent:Connect(function(player)
 	if Plates.isOn(player, "Renacer") then
@@ -3207,7 +3696,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">Monsters</string>
           <string name="Source"><![CDATA[-- Crea monstruos y los mueve. Cada monstruo es una tabla única con un solo hogar:
@@ -3236,11 +3725,12 @@ function Monsters.setState(monster, state)
 	monster.part:SetAttribute("State", state)
 end
 
-function Monsters.create(rarity, position, golden)
+function Monsters.create(species, position, golden)
 	nextId += 1
 	golden = golden == true
+	local rarity = Config.Species[species].Rarity
 	local info = Config.Rarities[rarity]
-	local name = Economy.monsterName(Config, rarity, golden)
+	local name = Economy.monsterName(Config, species, golden)
 	local size = Config.Map.MonsterSize
 
 	local part = Instance.new("Part")
@@ -3253,6 +3743,7 @@ function Monsters.create(rarity, position, golden)
 	part.Anchored = true
 	part.CanCollide = false
 	part.Massless = true
+	part:SetAttribute("Species", species)
 	part:SetAttribute("Rarity", rarity)
 	part:SetAttribute("Golden", golden)
 	part:SetAttribute("Fury", 0)
@@ -3270,6 +3761,7 @@ function Monsters.create(rarity, position, golden)
 
 	local monster = {
 		id = nextId,
+		species = species,
 		rarity = rarity,
 		golden = golden,
 		part = part,
@@ -3305,8 +3797,14 @@ end
 function Monsters.spawnWild(spot)
 	local net = Config.Nets[spot.zone]
 	local golden = random:NextInteger(1, Config.Golden.Odds) == 1
-	local pick = if golden then Economy.pickGolden else Economy.pickRarity
-	local monster = Monsters.create(pick(Config.RarityOrder, net.Weights, random:NextNumber()), spot.position, golden)
+	local species
+	if golden then
+		species = Economy.pickGolden(Config, net.Weights, random:NextNumber())
+	else
+		local rarity = Economy.pickRarity(Config.RarityOrder, net.Weights, random:NextNumber())
+		species = Economy.pickSpecies(Config, rarity, random:NextNumber())
+	end
+	local monster = Monsters.create(species, spot.position, golden)
 	if golden then
 		Remotes.Notice:FireAllClients("✨ ¡Ha aparecido un " .. monster.part.Name .. "! Zona: " .. net.Zone, "good")
 	end
@@ -3345,7 +3843,7 @@ return Monsters
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">Pass</string>
           <string name="Source"><![CDATA[-- Pase de batalla: experiencia, niveles y lado premium (un pase de juego de Roblox).
@@ -3447,7 +3945,7 @@ return Pass
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="47">
+      <Item class="ModuleScript" referent="48">
         <Properties>
           <string name="Name">Plates</string>
           <string name="Source"><![CDATA[-- Placas del suelo de la base: se activan al pisarlas. Hay que salir y volver a pisar para repetir.
@@ -3527,7 +4025,7 @@ return Plates
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="48">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">Protect</string>
           <string name="Source"><![CDATA[-- Protecciones contra robos entre jugadores. La base de práctica no usa nada de esto.
@@ -3650,7 +4148,116 @@ return Protect
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="50">
+        <Properties>
+          <string name="Name">Pvp</string>
+          <string name="Source"><![CDATA[-- Modo PvP de cada jugador y quién está tumbado.
+-- El cliente lee los atributos Pvp y PvpAt (hora del servidor desde la que se puede cambiar).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Remotes = ReplicatedStorage.Remotes
+
+local Pvp = {}
+local downUntil = {} -- [Player] = cuándo se levanta
+local shieldUntil = {} -- [Player] = hasta cuándo no recibe daño tras aparecer
+
+local function isOn(player)
+	return player:GetAttribute("Pvp") == true
+end
+
+-- La cuenta para cambiar de modo empieza otra vez: al cambiar y con cada golpe de una pelea.
+local function restart(player)
+	player:SetAttribute("PvpAt", workspace:GetServerTimeNow() + Config.Pvp.Switch)
+end
+
+-- Espadas sobre la cabeza, para que todos sepan quién pelea.
+local function mark(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local old = root:FindFirstChild("MarcaPvp")
+	if old then
+		old:Destroy()
+	end
+	if isOn(player) then
+		local gui = Instance.new("BillboardGui")
+		gui.Name = "MarcaPvp"
+		gui.Size = UDim2.fromScale(2, 2)
+		gui.StudsOffset = Vector3.new(0, 4.6, 0)
+		gui.MaxDistance = 120
+		gui.Parent = root
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.TextScaled = true
+		label.Text = "⚔️"
+		label.Parent = gui
+	end
+end
+
+function Pvp.request(player, on)
+	if type(on) ~= "boolean" or on == isOn(player) or workspace:GetServerTimeNow() < (player:GetAttribute("PvpAt") or 0) then
+		return
+	end
+	player:SetAttribute("Pvp", on)
+	restart(player)
+	mark(player)
+end
+
+-- Al aparecer: sin tumbar, y con un escudo para que no le esperen en la puerta.
+function Pvp.onCharacter(player)
+	downUntil[player] = nil
+	shieldUntil[player] = os.clock() + Config.Pvp.Shield
+	mark(player)
+end
+
+function Pvp.areFighting(a, b)
+	return isOn(a) and isOn(b)
+end
+
+function Pvp.isDown(player)
+	return os.clock() < (downUntil[player] or 0)
+end
+
+-- Con las manos vacías. A quien lleva un monstruo siempre se le puede dar.
+function Pvp.canHit(player, target)
+	local now = os.clock()
+	if Pvp.areFighting(player, target) then
+		return now >= (shieldUntil[target] or 0)
+	end
+	return now >= (downUntil[target] or -math.huge) + Config.Bat.Grace
+end
+
+function Pvp.knockDown(player)
+	downUntil[player] = os.clock() + Config.Bat.Stun
+end
+
+function Pvp.wound(player, target)
+	restart(player)
+	restart(target)
+	shieldUntil[player] = nil -- quien ataca pierde su escudo
+	if os.clock() < (shieldUntil[target] or 0) then
+		return
+	end
+	local humanoid = target.Character:FindFirstChildOfClass("Humanoid")
+	humanoid.Health = math.max(humanoid.Health - Config.Pvp.Damage, 0)
+	if humanoid.Health <= 0 then
+		Remotes.Notice:FireClient(player, "⚔️ Has derrotado a " .. target.DisplayName, "good")
+		Remotes.Notice:FireClient(target, "⚔️ Te ha derrotado " .. player.DisplayName, "bad")
+	end
+end
+
+function Pvp.forget(player)
+	downUntil[player] = nil
+	shieldUntil[player] = nil
+end
+
+return Pvp
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="51">
         <Properties>
           <string name="Name">Rebirth</string>
           <string name="Source"><![CDATA[-- Renacer: se pierde todo menos el pase, el índice, los bates y las auras, a cambio de más ingresos para siempre.
@@ -3707,7 +4314,7 @@ return Rebirth
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="52">
         <Properties>
           <string name="Name">Rewards</string>
           <string name="Source"><![CDATA[-- Entrega premios fijos: monedas, bates y auras.
@@ -3769,7 +4376,7 @@ return Rewards
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="51">
+      <Item class="ModuleScript" referent="53">
         <Properties>
           <string name="Name">Shop</string>
           <string name="Source"><![CDATA[-- Tienda con Robux: bolsas de monedas (productos) e ingresos dobles (pase de juego).
@@ -3889,7 +4496,7 @@ return Shop
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="52">
+      <Item class="ModuleScript" referent="54">
         <Properties>
           <string name="Name">Upgrades</string>
           <string name="Source"><![CDATA[-- Mejora de velocidad por niveles. Se pierde al renacer.
@@ -3936,7 +4543,7 @@ return Upgrades
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="53">
+      <Item class="ModuleScript" referent="55">
         <Properties>
           <string name="Name">Weather</string>
           <string name="Source"><![CDATA[-- Eventos climáticos: uno cada cierto tiempo, nunca dos a la vez. Aquí se decide a quién alcanzan.
@@ -3956,6 +4563,7 @@ local kind = nil -- anunciado o en curso
 local lastKind = nil
 local nextStrike = 0
 local strikes = {}
+local pools = {} -- charcos de lava: { position, rule, untilAt }
 local tornado = nil -- { part, target }
 
 local function safe(position, margin)
@@ -3993,8 +4601,14 @@ end
 
 local function addStrike(rule, now)
 	local position = randomPoint(Config.Map.Radius - 20)
+	if kind == "Volcan" then
+		-- El volcán tira sobre todo alrededor de sí mismo.
+		local centers = Config.Map.Zones[4].Centers
+		local center = centers[random:NextInteger(1, #centers)]
+		position = Vector3.new(center[1], 0, center[2]) + randomPoint(75)
+	end
 	local targets = exposed()
-	if #targets > 0 and random:NextNumber() < 0.7 then
+	if #targets > 0 and random:NextNumber() < rule.Chance then
 		local root = targets[random:NextInteger(1, #targets)].root
 		position = Vector3.new(root.Position.X, 0, root.Position.Z) + randomPoint(rule.Near)
 	end
@@ -4042,6 +4656,7 @@ end
 local function clear()
 	kind = nil
 	table.clear(strikes)
+	table.clear(pools)
 	if tornado then
 		tornado.part:Destroy()
 		tornado = nil
@@ -4087,7 +4702,7 @@ function Weather.step(dt)
 	end
 	local strength = Climate.strength(now, startAt, endAt, Config.Weather.Fade)
 	local rule = Climate.Strikes[kind]
-	if rule and now >= nextStrike and now + rule.Warn < endAt then
+	if rule and now >= nextStrike and now + rule.Warn + rule.Linger < endAt then
 		nextStrike = now + rule.Every / math.max(strength, 0.25) -- pocos al principio y al final
 		addStrike(rule, now)
 	end
@@ -4096,6 +4711,17 @@ function Weather.step(dt)
 		if now >= strike.at then
 			table.remove(strikes, i)
 			killAround(strike.position, strike.rule.Radius, 40, strike.rule.Text)
+			if strike.rule.Linger > 0 then
+				table.insert(pools, { position = strike.position, rule = strike.rule, untilAt = now + strike.rule.Linger })
+			end
+		end
+	end
+	for i = #pools, 1, -1 do
+		local pool = pools[i]
+		if now >= pool.untilAt then
+			table.remove(pools, i)
+		else
+			killAround(pool.position, pool.rule.Radius * 0.85, 40, pool.rule.Text) -- un poco menos de lo que se ve
 		end
 	end
 	if kind == "Huracan" then
@@ -4107,7 +4733,7 @@ return Weather
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="54">
+      <Item class="ModuleScript" referent="56">
         <Properties>
           <string name="Name">World</string>
           <string name="Source"><![CDATA[-- Construye el mapa del prototipo con piezas simples.
@@ -4166,14 +4792,14 @@ function World.build()
 
 	local scenery = Instance.new("Model")
 	scenery.Name = "Paisaje"
+	local hills = Instance.new("Folder") -- aparte: el cliente mira su altura
+	hills.Name = "Colinas"
 	for _, piece in MapArt.build(Config.Map.Bases, Config.Map.Zones, Config.Map.Radius) do
 		local object = Shapes.make(piece)
 		object.CFrame = Shapes.offset(piece)
-		if piece.tag then
-			CollectionService:AddTag(object, piece.tag) -- las colinas: el cliente mira su altura
-		end
-		object.Parent = scenery
+		object.Parent = if piece.tag == "Colina" then hills else scenery
 	end
+	hills.Parent = map
 	scenery.Parent = map
 
 	-- Límite invisible en círculo, justo antes de las montañas
@@ -4353,20 +4979,90 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="55">
+  <Item class="StarterPlayer" referent="57">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="56">
+    <Item class="StarterPlayerScripts" referent="58">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="57">
+      <Item class="Folder" referent="59">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="60">
+          <Properties>
+            <string name="Name">Clouds</string>
+            <string name="Source"><![CDATA[-- Nubes que cruzan el cielo despacio. En los eventos se oscurecen.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shapes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Shapes"))
+
+local Clouds = {}
+local COUNT, HALF, SPEED, EDGE = 22, 900, 6, 160
+local WHITE, STORM = Color3.fromRGB(255, 255, 255), Color3.fromRGB(84, 90, 104)
+-- Bultos de cada nube: { x, y, z, ancho, alto, fondo }
+local PUFFS = { { 0, 0, 0, 62, 20, 38 }, { -26, 2, 4, 38, 17, 30 }, { 27, 1, -3, 42, 18, 30 }, { -8, 9, 2, 34, 22, 28 }, { 14, 7, -4, 28, 17, 24 } }
+local clouds = {}
+local shownDark = -1
+
+function Clouds.start()
+	local folder = Instance.new("Folder")
+	folder.Name = "Nubes"
+	folder.Parent = workspace
+	local random = Random.new(7) -- las mismas nubes para todos
+	for i = 1, COUNT do
+		local size = 0.8 + random:NextNumber() * 0.9
+		local cloud = {
+			x = random:NextNumber() * HALF * 2,
+			y = 165 + random:NextNumber() * 60,
+			z = -HALF + (i - random:NextNumber()) / COUNT * HALF * 2,
+			parts = {},
+			clear = -1,
+		}
+		local flip = if random:NextNumber() < 0.5 then -1 else 1
+		for n, puff in PUFFS do
+			local part = Shapes.make({ k = "ball", s = { puff[4] * size, puff[5] * size, puff[6] * size }, p = { 0, 0, 0 }, c = "#FFFFFF", shadow = false })
+			part.Parent = folder
+			cloud.parts[n] = { part = part, offset = Vector3.new(puff[1] * flip, puff[2], puff[3]) * size }
+		end
+		clouds[i] = cloud
+	end
+end
+
+-- `dark` de 0 (blancas) a 1 (de tormenta).
+function Clouds.step(now, dark)
+	local parts, frames = {}, {}
+	local recolor = math.abs(dark - shownDark) > 0.01
+	if recolor then
+		shownDark = dark
+	end
+	local color = WHITE:Lerp(STORM, dark)
+	for _, cloud in clouds do
+		local x = (cloud.x + now * SPEED) % (HALF * 2) - HALF
+		-- Aparecen y se van deshaciéndose, no de golpe.
+		local clear = math.floor((1 - math.clamp((HALF - math.abs(x)) / EDGE, 0, 1)) * 20) / 20
+		for _, puff in cloud.parts do
+			table.insert(parts, puff.part)
+			table.insert(frames, CFrame.new(Vector3.new(x, cloud.y, cloud.z) + puff.offset))
+			if recolor then
+				puff.part.Color = color
+			end
+			if clear ~= cloud.clear then
+				puff.part.Transparency = clear
+			end
+		end
+		cloud.clear = clear
+	end
+	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+return Clouds
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">Hands</string>
             <string name="Source"><![CDATA[-- Brazos en alto de quien carga un monstruo. Cada cliente lo dibuja para todos los jugadores.
@@ -4418,7 +5114,7 @@ return Hands
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[-- Tarjeta de monedas y botones de la izquierda.
@@ -4488,7 +5184,7 @@ function Hud.start(gui, open)
 			.. (if coins >= cost then ": ¡ya puedes!" else ": " .. Economy.format(coins) .. " / " .. Economy.format(cost))
 		setGoal(coins / cost)
 		collection.Text = count(player:GetAttribute("Bats")) + count(player:GetAttribute("Auras")) .. " / " .. #Bats.Order + #Auras.Order
-		index.Text = count(player:GetAttribute("Index")) .. " / " .. #Config.RarityOrder * 2
+		index.Text = count(player:GetAttribute("Index")) .. " / " .. #Config.SpeciesOrder * 2
 		pass.Text = "Nivel " .. (Prizes.level(player:GetAttribute("PassXp") or 0, Config.Pass.XpStep))
 	end
 	for _, name in { "Coins", "Income", "Net", "Rebirths", "Bats", "Auras", "Index", "PassXp" } do
@@ -4533,10 +5229,10 @@ return Hud
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">IndexMenu</string>
-            <string name="Source"><![CDATA[-- Ventana del índice: los monstruos que has tenido, normales y dorados.
+            <string name="Source"><![CDATA[-- Ventana del índice: los monstruos que has tenido, en dos pestañas: normales y dorados.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -4547,52 +5243,78 @@ local Ui = require(script.Parent:WaitForChild("Ui"))
 local player = Players.LocalPlayer
 
 local IndexMenu = {}
-local ORDER = Config.RarityOrder
+local ORDER = Config.SpeciesOrder
 local GOLD = Color3.fromHex(Config.Golden.Color)
 
 function IndexMenu.start(gui)
 	local panel, toggle = Ui.window(gui, "📖 Índice")
-	local cards, rows = {}, {}
-	for r, golden in { false, true } do
-		local top = if golden then 0.5 else 0
-		local area = Ui.frame({ Position = UDim2.new(0, 12, top, if golden then 26 else 48), Size = UDim2.new(1, -24, 0.5, -34), BackgroundTransparency = 1, ZIndex = 4 }, nil, panel)
-		-- Cabecera de la fila: progreso y premio
+	local pages = {} -- [dorado] = { tab, grid, reward, cards }
+	local shown = false
+	local refresh
+
+	for column, golden in { false, true } do
 		local prize = if golden then Prizes.Index.Golden else Prizes.Index.Normal
 		local kind = if prize.Bat then "Bat" else "Aura"
 		local id = prize.Bat or prize.Aura
-		local title = Ui.text({ Position = UDim2.fromOffset(4, 0), Size = UDim2.new(0.4, 0, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = if golden then GOLD else Ui.WHITE, ZIndex = 5 }, 15, area)
-		local reward = Ui.text({ Position = UDim2.new(0.4, 0, 0, 0), Size = UDim2.new(0.6, -4, 0, 18), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Ui.itemColor(kind, id), ZIndex = 5 }, 14, area)
-		rows[r] = { title = title, reward = reward, golden = golden, prize = Ui.item(kind, id).Name }
-		for i, rarity in ORDER do
-			local color = if golden then GOLD else Color3.fromHex(Config.Rarities[rarity].Color)
-			local card = Ui.frame({ Position = UDim2.new((i - 1) / #ORDER, 3, 0, 22), Size = UDim2.new(1 / #ORDER, -6, 1, -26), ZIndex = 4 }, 10, area)
-			local edge = Ui.stroke(card, color, 2)
-			local picture = Ui.picture({ Position = UDim2.fromScale(0.03, 0.02), Size = UDim2.fromScale(0.94, 0.6), ZIndex = 5 }, card)
-			local name = Ui.text({ Position = UDim2.fromScale(0.04, 0.62), Size = UDim2.fromScale(0.92, 0.17), ZIndex = 5 }, 13, card)
-			local note = Ui.text({ Position = UDim2.fromScale(0.04, 0.8), Size = UDim2.fromScale(0.92, 0.15), ZIndex = 5 }, 12, card)
-			table.insert(cards, { row = r, rarity = rarity, golden = golden, color = color, card = card, edge = edge, picture = picture, name = name, note = note })
+		local tab = Ui.button({ Position = UDim2.fromOffset(150 + (column - 1) * 172, 12), Size = UDim2.fromOffset(164, 32), ZIndex = 5 }, 10, 15, panel)
+		tab.Activated:Connect(function()
+			shown = golden
+			refresh()
+		end)
+		local reward = Ui.text({ Position = UDim2.fromOffset(16, 50), Size = UDim2.new(1, -32, 0, 18), TextColor3 = Ui.itemColor(kind, id), ZIndex = 5 }, 14, panel)
+		local grid = Ui.make("ScrollingFrame", {
+			Position = UDim2.fromOffset(12, 72),
+			Size = UDim2.new(1, -24, 1, -82),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 6,
+			CanvasSize = UDim2.new(),
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			ZIndex = 4,
+		}, panel)
+		Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }, grid)
+		Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(116, 126), CellPadding = UDim2.fromOffset(7, 8), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+		local cards = {}
+		for i, species in ORDER do
+			local info = Config.Rarities[Config.Species[species].Rarity]
+			local color = if golden then GOLD else Color3.fromHex(info.Color)
+			local card = Ui.frame({ LayoutOrder = i, ZIndex = 4 }, 10, grid)
+			cards[species] = {
+				info = info,
+				color = color,
+				edge = Ui.stroke(card, color, 2),
+				picture = Ui.picture({ Position = UDim2.fromOffset(6, 3), Size = UDim2.new(1, -12, 0, 84), ZIndex = 5 }, card),
+				name = Ui.text({ Position = UDim2.fromOffset(4, 88), Size = UDim2.new(1, -8, 0, 17), ZIndex = 5 }, 13, card),
+				note = Ui.text({ Position = UDim2.fromOffset(4, 106), Size = UDim2.new(1, -8, 0, 15), ZIndex = 5 }, 12, card),
+			}
 		end
+		pages[golden] = { tab = tab, grid = grid, reward = reward, cards = cards, need = prize.Need, prize = Ui.item(kind, id).Name }
 	end
 
-	local function refresh()
+	refresh = function()
 		local list = string.split(player:GetAttribute("Index") or "", ",")
-		local have = { 0, 0 }
-		for _, item in cards do
-			local entry = Economy.entry(item.rarity, item.golden)
-			local owned = table.find(list, entry) ~= nil
-			have[item.row] += if owned then 1 else 0
-			item.picture.set("Monster", entry, owned)
-			item.edge.Color = if owned then item.color else Ui.SOFT
-			item.name.Text = if owned then Config.Rarities[item.rarity].Monster else "???"
-			item.name.TextColor3 = if owned then item.color else Ui.MUTED
-			item.note.Text = if owned
-				then "+" .. Economy.format(Economy.monsterIncome(Config, item.rarity, item.golden)) .. "/s"
-				else Config.Rarities[item.rarity].Label
-			item.note.TextColor3 = if owned then Ui.GREEN else Ui.MUTED
-		end
-		for r, row in rows do
-			row.title.Text = (if row.golden then "✨ Dorados  " else "Normales  ") .. have[r] .. " / " .. #ORDER
-			row.reward.Text = (if have[r] == #ORDER then "✔ " else "🎁 Completa la fila: ") .. row.prize
+		for golden, page in pages do
+			local have = 0
+			for species, card in page.cards do
+				local entry = Economy.entry(species, golden)
+				local owned = table.find(list, entry) ~= nil
+				have += if owned then 1 else 0
+				card.picture.set("Monster", entry, owned)
+				card.edge.Color = if owned then card.color else Ui.SOFT
+				card.name.Text = if owned then Config.Species[species].Name else "???"
+				card.name.TextColor3 = if owned then card.color else Ui.MUTED
+				card.note.Text = if owned
+					then "+" .. Economy.format(Economy.monsterIncome(Config, Config.Species[species].Rarity, golden)) .. "/s"
+					else card.info.Label
+				card.note.TextColor3 = if owned then Ui.GREEN else Ui.MUTED
+			end
+			local on = golden == shown
+			page.tab.Text = (if golden then "✨ Dorados  " else "Normales  ") .. have .. " / " .. #ORDER
+			page.tab.BackgroundColor3 = if on then Ui.PURPLE else Ui.SOFT
+			page.grid.Visible, page.reward.Visible = on, on
+			page.reward.Text = if have >= page.need
+				then "✔ Premio conseguido: " .. page.prize
+				else "🎁 Consigue " .. (if page.need == #ORDER then "todos" else page.need .. " distintos") .. " y te llevas: " .. page.prize
 		end
 	end
 	player:GetAttributeChangedSignal("Index"):Connect(refresh)
@@ -4604,7 +5326,7 @@ return IndexMenu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">Looks</string>
             <string name="Source"><![CDATA[-- Aspecto y animación de los monstruos. Solo existe en cada cliente:
@@ -4633,10 +5355,11 @@ function Looks.add(root)
 	local info = Config.Rarities[root:GetAttribute("Rarity")]
 	local golden = root:GetAttribute("Golden") == true
 	local model = Instance.new("Model")
-	model.Name = info.Monster
+	local name = Config.Species[root:GetAttribute("Species")].Name
+	model.Name = name
 
 	local items = {}
-	for _, piece in MonsterArt[info.Monster] do
+	for _, piece in MonsterArt[name] do
 		local part = Shapes.make(piece)
 		if golden then
 			Shapes.gild(part, piece)
@@ -4809,7 +5532,7 @@ return Looks
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="62">
+        <Item class="LocalScript" referent="65">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- Interfaz, controles y efectos. Aquí no se decide nada del juego.
@@ -4828,8 +5551,10 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Hands = require(script.Parent:WaitForChild("Hands"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local IndexMenu = require(script.Parent:WaitForChild("IndexMenu"))
+local Clouds = require(script.Parent:WaitForChild("Clouds"))
 local Looks = require(script.Parent:WaitForChild("Looks"))
 local PassMenu = require(script.Parent:WaitForChild("PassMenu"))
+local PvpButton = require(script.Parent:WaitForChild("PvpButton"))
 local ShopMenu = require(script.Parent:WaitForChild("ShopMenu"))
 local Skins = require(script.Parent:WaitForChild("Skins"))
 local Sprint = require(script.Parent:WaitForChild("Sprint"))
@@ -5030,8 +5755,6 @@ end)
 Remotes.FuryResult.OnClientEvent:Connect(function(result)
 	if result == "ok" then
 		show("¡Bien! Se calma", GREEN)
-	elseif result == "hit" then
-		show("¡Te han golpeado!", RED)
 	else
 		show("¡Fallo! Se enfada más", RED)
 	end
@@ -5052,16 +5775,23 @@ Remotes.Notice.OnClientEvent:Connect(function(text, kind)
 	show(text, if kind == "good" then GREEN else RED)
 end)
 
--- `stun`: segundos sin poder andar, para que el empujón se note.
+-- `stun`: segundos tumbado en el suelo.
+local stunToken = 0
 Remotes.Knock.OnClientEvent:Connect(function(velocity, stun)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if root then
 		root.AssemblyLinearVelocity += velocity
 		local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
 		if stun and humanoid then
+			stunToken += 1
+			local token = stunToken
 			humanoid.PlatformStand = true
+			root.CFrame *= CFrame.Angles(math.rad(80), 0, 0) -- cae de espaldas
 			task.delay(stun, function()
-				humanoid.PlatformStand = false
+				if token == stunToken then -- si le han vuelto a dar, sigue en el suelo
+					humanoid.PlatformStand = false
+					humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+				end
 			end)
 		end
 	end
@@ -5182,7 +5912,7 @@ local function addMonster(part)
 		TextScaled = true,
 		TextColor3 = Color3.fromHex(if golden then Config.Golden.Color else info.Color),
 		TextStrokeTransparency = 0,
-		Text = (if golden then "✨ " else "") .. Economy.monsterName(Config, rarity, golden) .. " · " .. info.Label .. " · +" .. Economy.format(Economy.monsterIncome(Config, rarity, golden)) .. "/s",
+		Text = (if golden then "✨ " else "") .. Economy.monsterName(Config, part:GetAttribute("Species"), golden) .. " · " .. info.Label .. " · +" .. Economy.format(Economy.monsterIncome(Config, rarity, golden)) .. "/s",
 	}, billboard)
 	local frame = make("Frame", {
 		Position = UDim2.fromScale(0, 0.68),
@@ -5367,6 +6097,8 @@ end
 local shaking = false
 Swing.start()
 Weather.start(gui)
+Clouds.start()
+PvpButton.start(gui)
 Sprint.start(gui)
 Hud.start(gui, {
 	Skins = Skins.start(gui),
@@ -5381,6 +6113,8 @@ RunService.RenderStepped:Connect(function(dt)
 	Looks.step(os.clock(), dt)
 	Swing.step()
 	Weather.step(dt)
+	Clouds.step(workspace:GetServerTimeNow(), Weather.dark)
+	PvpButton.step()
 	Hud.step(dt)
 	if current then
 		calmTime(1 - (os.clock() - current.start) / Config.Fury.PromptWindow)
@@ -5418,7 +6152,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">PassMenu</string>
             <string name="Source"><![CDATA[-- Ventana del pase de batalla.
@@ -5547,7 +6281,45 @@ return PassMenu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="67">
+          <Properties>
+            <string name="Name">PvpButton</string>
+            <string name="Source"><![CDATA[-- Botón del modo PvP. Quién puede dañar a quién lo decide el servidor.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Ui = require(script.Parent:WaitForChild("Ui"))
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local player = Players.LocalPlayer
+
+local PvpButton = {}
+local RED = Color3.fromRGB(200, 45, 45)
+local button, title, note, edge = nil, nil, nil, nil
+
+function PvpButton.start(gui)
+	button = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.45, 0), Size = UDim2.fromOffset(150, 52), BackgroundTransparency = 0.12 }, 12, 18, gui)
+	edge = Ui.stroke(button, Ui.SOFT, 2)
+	title = Ui.text({ Position = UDim2.fromOffset(8, 6), Size = UDim2.new(1, -16, 0, 22) }, 17, button)
+	note = Ui.text({ Position = UDim2.fromOffset(8, 29), Size = UDim2.new(1, -16, 0, 16), TextColor3 = Ui.MUTED }, 12, button)
+	button.Activated:Connect(function()
+		Remotes.SetPvp:FireServer(player:GetAttribute("Pvp") ~= true)
+	end)
+end
+
+function PvpButton.step()
+	local on = player:GetAttribute("Pvp") == true
+	local left = math.max(math.ceil((player:GetAttribute("PvpAt") or 0) - workspace:GetServerTimeNow()), 0)
+	local text = if left > 0 then "Cambiar en " .. left .. " s" elseif on then "Toca para quitarlo" else "Toca para activarlo"
+	title.Text = if on then "⚔️ PvP: SÍ" else "🕊️ PvP: NO"
+	note.Text = text
+	button.BackgroundColor3 = if on then RED else Ui.DARK
+	edge.Color = if on then Ui.GOLD else Ui.SOFT
+end
+
+return PvpButton
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">ShopMenu</string>
             <string name="Source"><![CDATA[-- Ventana de la tienda con Robux. El servidor comprueba y entrega; aquí solo se pide.
@@ -5649,7 +6421,7 @@ return ShopMenu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">Skins</string>
             <string name="Source"><![CDATA[-- Colección de bates y auras, y ventana de premios. Solo muestra: el servidor decide qué tienes.
@@ -5908,7 +6680,7 @@ return Skins
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">Sprint</string>
             <string name="Source"><![CDATA[-- Correr: Shift en ordenador, L3 en mando y un botón en móvil. Cargando también se puede, algo más despacio.
@@ -5978,7 +6750,7 @@ return Sprint
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">Swing</string>
             <string name="Source"><![CDATA[-- Movimiento del bate. El propio jugador lo ve al instante; los demás, cuando avisa el servidor.
@@ -6130,7 +6902,7 @@ return Swing
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">Ui</string>
             <string name="Source"><![CDATA[-- Piezas comunes de la interfaz.
@@ -6305,9 +7077,9 @@ function Ui.picture(properties, parent)
 			local model = make("Model", { Name = "Bate" }, nil)
 			local pieces, golden, pose = nil, false, CFrame.new(0, -0.15, 0) * CFrame.Angles(0, 0, math.rad(-32))
 			if kind == "Monster" then
-				local rarity
-				rarity, golden = Economy.parse(id)
-				pieces = MonsterArt[Config.Rarities[rarity].Monster]
+				local species
+				species, golden = Economy.parse(id)
+				pieces = MonsterArt[Config.Species[species].Name]
 				pose = CFrame.new(0, -0.2, 1.6) * CFrame.Angles(math.rad(10), math.pi - 0.45, 0)
 			else
 				pieces = Bats.Items[id].Pieces
@@ -6336,11 +7108,10 @@ return Ui
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="69">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- Dibuja los eventos climáticos: cielo, lluvia, rayos, meteoritos y huracán. El daño lo decide el servidor.
-local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -6349,11 +7120,12 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Climate = require(Shared:WaitForChild("Climate"))
 local Config = require(Shared:WaitForChild("Config"))
+local MapArt = require(Shared:WaitForChild("MapArt"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local player = Players.LocalPlayer
 
-local Weather = {}
+local Weather = { dark = 0 } -- dark: cuánto se ha oscurecido el cielo, de 0 a 1
 local banner, bannerText, bannerTip = nil, nil, nil
 local folder = Instance.new("Folder")
 folder.Name = "Clima"
@@ -6410,22 +7182,37 @@ local function lightning(position)
 	TweenService:Create(Lighting, TweenInfo.new(0.35), { ExposureCompensation = 0 }):Play()
 end
 
--- Altura del suelo contando las colinas, que son puntas de esferas enterradas.
+-- Altura del suelo contando las montañas del mapa.
 local function groundAt(x, z)
-	local height = 0
-	for _, hill in CollectionService:GetTagged("Colina") do
-		local dx, dz, radius = x - hill.Position.X, z - hill.Position.Z, hill.Size.X / 2
-		local inside = radius * radius - dx * dx - dz * dz
-		if inside > 0 then
-			height = math.max(height, hill.Position.Y + math.sqrt(inside))
+	local hills = workspace:FindFirstChild("Mapa") and workspace.Mapa:FindFirstChild("Colinas")
+	if not hills then
+		return 0
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { hills }
+	local hit = workspace:Raycast(Vector3.new(x, 60, z), Vector3.new(0, -60, 0), params)
+	return if hit then hit.Position.Y else 0
+end
+
+-- Cráter más cercano a un punto.
+local CONES = MapArt.cones(Config.Map.Zones)
+local CRATER = 36
+local function nearestCrater(position)
+	local best, bestDistance = nil, math.huge
+	for _, cone in CONES do
+		local crater = Vector3.new(cone[1], CRATER, cone[2])
+		local distance = (crater - position).Magnitude
+		if distance < bestDistance then
+			best, bestDistance = crater, distance
 		end
 	end
-	return height
+	return best
 end
 
 Remotes.Strike.OnClientEvent:Connect(function(kind, position, at)
 	local rule = Climate.Strikes[kind]
-	-- El círculo se pone a la altura del punto más alto que cubre, para que no lo tape una colina.
+	-- El círculo se pone a la altura del punto más alto que cubre, para que no lo tape una ladera.
 	local top = groundAt(position.X, position.Z)
 	for i = 1, 8 do
 		local angle = i / 8 * math.pi * 2
@@ -6438,15 +7225,50 @@ Remotes.Strike.OnClientEvent:Connect(function(kind, position, at)
 	ring.CFrame = CFrame.new(position + Vector3.new(0, 0.5, 0)) * FLAT
 	local fill = part(Enum.PartType.Cylinder, Vector3.new(0.14, 1, 1), Color3.fromRGB(255, 40, 30), Enum.Material.Neon, 0.35)
 	fill.CFrame = CFrame.new(position + Vector3.new(0, 0.55, 0)) * FLAT
-	local rock = nil
+	local rock, from = nil, nil -- `from`: de dónde sale
 	if kind == "Meteoritos" then
 		rock = part(Enum.PartType.Ball, Vector3.new(7, 7, 7), Color3.fromRGB(70, 48, 42), Enum.Material.Slate, 0)
-		rock.Position = position + Vector3.new(60, 170, 40)
+		from = position + Vector3.new(60, 170, 40)
 		Ui.make("Fire", { Size = 18, Heat = 0, Color = color }, rock)
 		Ui.make("PointLight", { Range = 30, Color = color }, rock)
+	elseif kind == "Volcan" then
+		rock = part(Enum.PartType.Ball, Vector3.new(6, 6, 6), Color3.fromRGB(255, 106, 19), Enum.Material.Neon, 0)
+		from = nearestCrater(position)
+		Ui.make("Fire", { Size = 14, Heat = 0, Color = color }, rock)
 	end
-	table.insert(falling, { kind = kind, rule = rule, position = position, at = at, ring = ring, fill = fill, rock = rock })
+	if rock then
+		rock.Position = from
+	end
+	table.insert(falling, { kind = kind, rule = rule, position = position, at = at, ring = ring, fill = fill, rock = rock, from = from })
 end)
+
+-- Charco de lava: quema hasta que se apaga.
+local pools = {}
+local function addPool(position, rule, at)
+	local lava = part(Enum.PartType.Cylinder, Vector3.new(0.5, rule.Radius * 2, rule.Radius * 2), Color3.fromRGB(255, 90, 16), Enum.Material.Neon, 0)
+	lava.CFrame = CFrame.new(position + Vector3.new(0, 0.35, 0)) * FLAT
+	local core = part(Enum.PartType.Cylinder, Vector3.new(0.54, rule.Radius, rule.Radius), Color3.fromRGB(255, 200, 70), Enum.Material.Neon, 0)
+	core.CFrame = CFrame.new(position + Vector3.new(0.8, 0.36, 0.5)) * FLAT
+	Ui.make("PointLight", { Range = 16, Color = lava.Color }, lava)
+	table.insert(pools, { parts = { lava, core }, untilAt = at + rule.Linger })
+end
+
+local function stepPools(now)
+	for i = #pools, 1, -1 do
+		local pool = pools[i]
+		local left = pool.untilAt - now
+		for _, object in pool.parts do
+			if left <= 0 then
+				object:Destroy()
+			else
+				object.Transparency = 1 - math.clamp(left / 0.6, 0, 1) -- se borra justo al dejar de quemar
+			end
+		end
+		if left <= 0 then
+			table.remove(pools, i)
+		end
+	end
+end
 
 local function stepStrikes(now)
 	for i = #falling, 1, -1 do
@@ -6456,7 +7278,9 @@ local function stepStrikes(now)
 		local width = math.max(strike.rule.Radius * 2 * done, 0.5)
 		strike.fill.Size = Vector3.new(0.14, width, width)
 		if strike.rock then
-			strike.rock.Position = strike.position + Vector3.new(60, 170, 40) * (1 - done)
+			-- El meteorito cae recto; la lava sube y baja en arco.
+			local arc = if strike.kind == "Volcan" then math.sin(done * math.pi) * 55 else 0
+			strike.rock.Position = strike.from:Lerp(strike.position, done) + Vector3.new(0, arc, 0)
 		end
 		if left <= 0 then
 			table.remove(falling, i)
@@ -6468,8 +7292,63 @@ local function stepStrikes(now)
 			else
 				Weather.boom(strike.position + Vector3.new(0, 2, 0), strike.rule.Radius)
 			end
+			if strike.rule.Linger > 0 then
+				addPool(strike.position, strike.rule, strike.at)
+			end
 		end
 	end
+end
+
+---------------------------------------------------------------- Volcán: fuente de lava y humo en cada cráter
+
+local LUMPS, PUFFS = 16, 7
+local eruption = nil
+
+local function stepVolcano(strength, now)
+	if strength <= 0 then
+		if eruption then
+			for _, object in eruption do
+				object:Destroy()
+			end
+			eruption = nil
+		end
+		return
+	end
+	if not eruption then
+		eruption = {}
+		for _ = 1, #CONES do
+			for i = 1, LUMPS do
+				local color = if i % 3 == 0 then Color3.fromRGB(255, 192, 67) else Color3.fromRGB(255, 106, 19)
+				table.insert(eruption, part(Enum.PartType.Block, Vector3.new(2.6, 2.6, 2.6), color, Enum.Material.Neon, 0))
+			end
+			for _ = 1, PUFFS do
+				table.insert(eruption, part(Enum.PartType.Ball, Vector3.new(8, 8, 8), Color3.fromRGB(62, 54, 56), Enum.Material.SmoothPlastic, 0.4))
+			end
+		end
+	end
+	local parts, frames = {}, {}
+	local n = 0
+	for _, cone in CONES do
+		local crater = Vector3.new(cone[1], CRATER, cone[2])
+		for i = 1, LUMPS do
+			n += 1
+			local phase = (now / 1.9 + i * 0.37) % 1
+			local angle, reach = i * 2.4, (8 + i % 4 * 6) * phase * strength
+			local height = (4 * phase * (1 - phase) * (26 + i % 5 * 8) - 14 * phase * phase) * strength
+			parts[n] = eruption[n]
+			frames[n] = CFrame.new(crater + Vector3.new(math.cos(angle) * reach, height, math.sin(angle) * reach)) * CFrame.Angles(now * 5 + i, i, 0)
+		end
+		for i = 1, PUFFS do
+			n += 1
+			local phase = (now / 7 + i / PUFFS) % 1
+			local width = (9 + phase * 26) * (0.4 + 0.6 * strength)
+			eruption[n].Size = Vector3.new(width, width, width)
+			eruption[n].Transparency = 1 - (1 - phase) * 0.7 * strength
+			parts[n] = eruption[n]
+			frames[n] = CFrame.new(crater + Vector3.new(math.sin(i * 1.9) * 6 + phase * 22, 8 + phase * 85, math.cos(i * 1.9) * 6))
+		end
+	end
+	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 ---------------------------------------------------------------- Lluvia: hilos que caen alrededor de la cámara
@@ -6590,8 +7469,9 @@ local function setSky(kind, level)
 	if level == shownSky then
 		return
 	end
-	shownSky = level
 	local info = Climate.Kinds[kind]
+	shownSky = level
+	Weather.dark = if info then info.Dark * level else 0
 	if level <= 0 or not info then
 		for key, value in sky do
 			Lighting[key] = value
@@ -6599,7 +7479,7 @@ local function setSky(kind, level)
 		return
 	end
 	local dark = info.Dark * level
-	local tint = if kind == "Meteoritos" then Color3.fromRGB(150, 80, 60) else Color3.fromRGB(105, 118, 140)
+	local tint = if kind == "Meteoritos" or kind == "Volcan" then Color3.fromRGB(150, 80, 60) else Color3.fromRGB(105, 118, 140)
 	Lighting.Brightness = sky.Brightness * (1 - dark * 0.6)
 	Lighting.OutdoorAmbient = sky.OutdoorAmbient:Lerp(tint, dark * 0.7)
 	Lighting.FogColor = tint
@@ -6649,6 +7529,8 @@ function Weather.step(dt)
 	end
 	stepRain(if kind == "Lluvia" or kind == "Tormenta" or kind == "Huracan" then strength else 0, now)
 	stepStrikes(now)
+	stepPools(now)
+	stepVolcano(if kind == "Volcan" then strength else 0, now)
 	stepTornado(workspace:FindFirstChild("Huracan"), strength, now, dt)
 end
 
@@ -6659,7 +7541,7 @@ return Weather
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="70">
+  <Item class="Workspace" referent="74">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

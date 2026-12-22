@@ -1,4 +1,4 @@
--- Bate: cada clic lo mueve; si acierta, empuja y sube la Furia de quien esté cargando.
+-- Bate: cada clic lo mueve. Si acierta, quita el monstruo y tumba; entre dos con PvP, quita vida.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,50 +7,74 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Shapes = require(ReplicatedStorage.Shared.Shapes)
 local Carry = require(script.Parent.Carry)
 local Data = require(script.Parent.Data)
+local Pvp = require(script.Parent.Pvp)
 local Remotes = ReplicatedStorage.Remotes
 
 local Bat = {}
 local lastSwing = {} -- [Player] = último movimiento
-local lastHit = {} -- [Player] = último golpe acertado
+local readyAt = {} -- [Player] = cuándo puede volver a acertar
 
 local function rootOf(player)
 	local character = player.Character
 	return character and character:FindFirstChild("HumanoidRootPart")
 end
 
+-- A quién alcanza: el más cercano de los que tiene delante.
+local function findTarget(player, root)
+	local target, targetRoot, best = nil, nil, Config.Bat.Range
+	for _, other in Players:GetPlayers() do
+		local otherRoot = other ~= player and rootOf(other)
+		local humanoid = otherRoot and other.Character:FindFirstChildOfClass("Humanoid")
+		if humanoid and humanoid.Health > 0 and (Carry.isCarrying(other) or Pvp.canHit(player, other)) then
+			local offset = otherRoot.Position - root.Position
+			if offset.Magnitude <= best and offset:Dot(root.CFrame.LookVector) > 0 then
+				target, targetRoot, best = other, otherRoot, offset.Magnitude
+			end
+		end
+	end
+	return target, targetRoot
+end
+
 local function swing(player, tool)
 	local root = rootOf(player)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	local now = os.clock()
-	if not root or Carry.isCarrying(player) or now - (lastSwing[player] or -math.huge) < Config.Bat.SwingTime * 0.9 then
+	if
+		not root
+		or not humanoid
+		or humanoid.Health <= 0
+		or Carry.isCarrying(player)
+		or Pvp.isDown(player)
+		or now - (lastSwing[player] or -math.huge) < Config.Bat.SwingTime * 0.9
+	then
 		return
 	end
 	lastSwing[player] = now
 	tool:SetAttribute("Swings", (tool:GetAttribute("Swings") or 0) + 1) -- los demás ven el golpe
 
 	-- Fallar no gasta la recarga; acertar sí.
-	if now - (lastHit[player] or -math.huge) < Config.Bat.Cooldown then
+	if now < (readyAt[player] or 0) then
 		return
 	end
-
-	local target, targetRoot, best = nil, nil, Config.Bat.Range
-	for _, other in Players:GetPlayers() do
-		local otherRoot = other ~= player and rootOf(other)
-		if otherRoot then
-			local offset = otherRoot.Position - root.Position
-			-- Solo cuenta lo que hay delante.
-			if offset.Magnitude <= best and offset:Dot(root.CFrame.LookVector) > 0 then
-				target, targetRoot, best = other, otherRoot, offset.Magnitude
-			end
-		end
+	local target, targetRoot = findTarget(player, root)
+	if not target then
+		return
 	end
-	if target then
-		lastHit[player] = now
-		local offset = targetRoot.Position - root.Position
-		local flat = Vector3.new(offset.X, 0, offset.Z)
-		local direction = if flat.Magnitude > 0.1 then flat.Unit else root.CFrame.LookVector
-		Remotes.Knock:FireClient(target, direction * Config.Bat.Knockback + Vector3.new(0, 20, 0))
-		Carry.hit(target)
-		Remotes.BatHit:FireAllClients(targetRoot.Position, tool:GetAttribute("Skin"))
+	local offset = targetRoot.Position - root.Position
+	local flat = Vector3.new(offset.X, 0, offset.Z)
+	local direction = if flat.Magnitude > 0.1 then flat.Unit else root.CFrame.LookVector
+	Remotes.BatHit:FireAllClients(targetRoot.Position, tool:GetAttribute("Skin"))
+	if Carry.drop(target, "golpe") then
+		Remotes.Notice:FireClient(player, "¡Se le ha escapado!", "good")
+	end
+	if Pvp.areFighting(player, target) then
+		readyAt[player] = now + Config.Pvp.Cooldown
+		Remotes.Knock:FireClient(target, direction * Config.Pvp.Knockback + Vector3.new(0, 12, 0))
+		Pvp.wound(player, target)
+	else
+		readyAt[player] = now + Config.Bat.Cooldown
+		Pvp.knockDown(target)
+		Remotes.Knock:FireClient(target, direction * Config.Bat.Knockback + Vector3.new(0, 20, 0), Config.Bat.Stun)
 	end
 end
 
@@ -155,7 +179,7 @@ end
 
 function Bat.forget(player)
 	lastSwing[player] = nil
-	lastHit[player] = nil
+	readyAt[player] = nil
 end
 
 return Bat

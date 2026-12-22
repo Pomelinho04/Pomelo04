@@ -32,12 +32,14 @@ Las mejoras son **placas en el suelo de tu base**: písalas para usarlas. Brilla
 
 ## Dorados e índice
 
+Hay 17 monstruos: los siete de siempre y diez dinosaurios. Los de la misma rareza salen por igual y dan lo mismo. La lista está en `Config > Species`; su clave es lo que se guarda en la partida, así que no se cambia.
+
 En cualquier red, **1 de cada 150** monstruos salvajes sale dorado. Da **5 veces más** monedas, se avisa a todo el servidor y se puede robar. Los dorados salen por igual entre las especies de la zona.
 
 El **índice** guarda los que has tenido alguna vez, también los robados, y no se pierde al renacer:
 
-- Los 7 normales: **Espada del rey dragón**, el único bate «Único legendario».
-- Los 7 dorados: **Aura dorada**.
+- Los 17 normales: **Espada del rey dragón**, el único bate «Único legendario».
+- 10 dorados distintos: **Aura dorada**.
 
 ## Tienda con Robux
 
@@ -46,7 +48,7 @@ El **índice** guarda los que has tenido alguna vez, también los robados, y no 
 | 10.000 monedas | 25 | Producto para desarrolladores | `Packs[1].ProductId` |
 | 75.000 monedas | 99 | Producto para desarrolladores | `Packs[2].ProductId` |
 | 500.000 monedas | 299 | Producto para desarrolladores | `Packs[3].ProductId` |
-| Ingresos ×2 para siempre | 149 | Pase | `Double.GamePassId` |
+| Ingresos ×2 para siempre | 20 | Pase | `Double.GamePassId` |
 
 Con el número a 0 no se vende; en Studio se entrega gratis para probar. Las monedas se confirman a Roblox solo cuando la partida está guardada, así que no se pierden ni se dan dos veces.
 
@@ -55,6 +57,14 @@ Con monedas se abren cajas al azar. Por eso cada caja enseña sus probabilidades
 Al cargar, equivocarse de letra o dejar pasar el segundo sube la Furia. Si llega al 100 %, el monstruo explota, te lanza hacia atrás (no te mata) y vuelve a su sitio.
 
 Cargando un monstruo llevas los brazos en alto y te quedas sin bate hasta soltarlo.
+
+## Bate y modo PvP
+
+Un golpe **quita el monstruo** a quien lo lleve, que vuelve a su sitio, y lo **tumba 3 segundos**. Al levantarse hay 3 segundos en que no se le puede volver a tumbar, salvo que agarre otro monstruo.
+
+El botón de la derecha activa el **PvP**. Se empieza sin él. Entre dos jugadores que lo tienen activado, el bate quita vida en vez de tumbar: tres golpes matan. Si solo lo tiene uno, no hay daño. Quien lo tiene lleva ⚔️ sobre la cabeza.
+
+Para cambiar de modo deben pasar **30 segundos** desde el último cambio y desde el último golpe de una pelea. Al aparecer hay 5 segundos de escudo, que se pierde si atacas. Los números están en `Config > Bat` y `Config > Pvp`.
 
 ## Cajas y bates
 
@@ -78,6 +88,7 @@ Empieza uno cada 5 minutos, con 10 segundos de aviso. Nunca hay dos a la vez ni 
 | Tormenta eléctrica | 45 s | Los rayos matan dentro del círculo marcado en el suelo |
 | Lluvia de meteoritos | 45 s | Matan dentro del círculo, que es más grande |
 | Huracán | 50 s | Te arrastra desde 65 studs. De cerca solo se escapa corriendo; tocarlo mata |
+| Erupción volcánica | 50 s | Los tres volcanes lanzan lava, sobre todo alrededor. Mata el impacto y también el charco, que dura 7 s |
 
 El tiempo entre eventos está en `Config > Weather`; todo lo demás, en `Climate`.
 

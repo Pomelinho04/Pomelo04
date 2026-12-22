@@ -25,7 +25,7 @@ local function getStore()
 end
 
 local function isMonster(value)
-	return type(value) == "string" and Config.Rarities[(Economy.parse(value))] ~= nil
+	return type(value) == "string" and Config.Species[(Economy.parse(value))] ~= nil
 end
 
 local function clean(raw)

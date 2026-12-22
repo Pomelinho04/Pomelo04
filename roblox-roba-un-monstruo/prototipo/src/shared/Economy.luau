@@ -46,9 +46,9 @@ function Economy.multiplier(rules: RebirthRules, rebirths: number): number
 	return 1 + rules.IncomeBonus * rebirths
 end
 
--- Cómo se guarda un monstruo: "Raro", o "Raro*" si es dorado.
-function Economy.entry(rarity: string, golden: boolean): string
-	return if golden then rarity .. "*" else rarity
+-- Cómo se guarda un monstruo: su clave de Config.Species, con "*" si es dorado.
+function Economy.entry(species: string, golden: boolean): string
+	return if golden then species .. "*" else species
 end
 
 function Economy.parse(entry: string): (string, boolean)
@@ -60,16 +60,27 @@ function Economy.monsterIncome(config: any, rarity: string, golden: boolean): nu
 	return config.Rarities[rarity].Income * (if golden then config.Golden.Income else 1)
 end
 
-function Economy.monsterName(config: any, rarity: string, golden: boolean): string
-	return config.Rarities[rarity].Monster .. (if golden then " dorado" else "")
+function Economy.monsterName(config: any, species: string, golden: boolean): string
+	return config.Species[species].Name .. (if golden then " dorado" else "")
 end
 
 -- Los dorados salen por igual entre los monstruos de la zona: si no, el secreto sería casi imposible.
-function Economy.pickGolden(order: { string }, weights: { number }, roll: number): string
+function Economy.pickGolden(config: any, weights: { number }, roll: number): string
 	local options = {}
-	for i, weight in weights do
-		if weight > 0 then
-			table.insert(options, order[i])
+	for _, id in config.SpeciesOrder do
+		if weights[table.find(config.RarityOrder, config.Species[id].Rarity) :: number] > 0 then
+			table.insert(options, id)
+		end
+	end
+	return options[math.floor(roll * #options) + 1]
+end
+
+-- Elige un monstruo de esa rareza. `roll` va de 0 a 1 (sin incluir el 1).
+function Economy.pickSpecies(config: any, rarity: string, roll: number): string
+	local options = {}
+	for _, id in config.SpeciesOrder do
+		if config.Species[id].Rarity == rarity then
+			table.insert(options, id)
 		end
 	end
 	return options[math.floor(roll * #options) + 1]

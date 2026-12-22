@@ -15,6 +15,7 @@ local kind = nil -- anunciado o en curso
 local lastKind = nil
 local nextStrike = 0
 local strikes = {}
+local pools = {} -- charcos de lava: { position, rule, untilAt }
 local tornado = nil -- { part, target }
 
 local function safe(position, margin)
@@ -52,8 +53,14 @@ end
 
 local function addStrike(rule, now)
 	local position = randomPoint(Config.Map.Radius - 20)
+	if kind == "Volcan" then
+		-- El volcán tira sobre todo alrededor de sí mismo.
+		local centers = Config.Map.Zones[4].Centers
+		local center = centers[random:NextInteger(1, #centers)]
+		position = Vector3.new(center[1], 0, center[2]) + randomPoint(75)
+	end
 	local targets = exposed()
-	if #targets > 0 and random:NextNumber() < 0.7 then
+	if #targets > 0 and random:NextNumber() < rule.Chance then
 		local root = targets[random:NextInteger(1, #targets)].root
 		position = Vector3.new(root.Position.X, 0, root.Position.Z) + randomPoint(rule.Near)
 	end
@@ -101,6 +108,7 @@ end
 local function clear()
 	kind = nil
 	table.clear(strikes)
+	table.clear(pools)
 	if tornado then
 		tornado.part:Destroy()
 		tornado = nil
@@ -146,7 +154,7 @@ function Weather.step(dt)
 	end
 	local strength = Climate.strength(now, startAt, endAt, Config.Weather.Fade)
 	local rule = Climate.Strikes[kind]
-	if rule and now >= nextStrike and now + rule.Warn < endAt then
+	if rule and now >= nextStrike and now + rule.Warn + rule.Linger < endAt then
 		nextStrike = now + rule.Every / math.max(strength, 0.25) -- pocos al principio y al final
 		addStrike(rule, now)
 	end
@@ -155,6 +163,17 @@ function Weather.step(dt)
 		if now >= strike.at then
 			table.remove(strikes, i)
 			killAround(strike.position, strike.rule.Radius, 40, strike.rule.Text)
+			if strike.rule.Linger > 0 then
+				table.insert(pools, { position = strike.position, rule = strike.rule, untilAt = now + strike.rule.Linger })
+			end
+		end
+	end
+	for i = #pools, 1, -1 do
+		local pool = pools[i]
+		if now >= pool.untilAt then
+			table.remove(pools, i)
+		else
+			killAround(pool.position, pool.rule.Radius * 0.85, 40, pool.rule.Text) -- un poco menos de lo que se ve
 		end
 	end
 	if kind == "Huracan" then

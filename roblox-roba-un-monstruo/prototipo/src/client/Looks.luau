@@ -24,10 +24,11 @@ function Looks.add(root)
 	local info = Config.Rarities[root:GetAttribute("Rarity")]
 	local golden = root:GetAttribute("Golden") == true
 	local model = Instance.new("Model")
-	model.Name = info.Monster
+	local name = Config.Species[root:GetAttribute("Species")].Name
+	model.Name = name
 
 	local items = {}
-	for _, piece in MonsterArt[info.Monster] do
+	for _, piece in MonsterArt[name] do
 		local part = Shapes.make(piece)
 		if golden then
 			Shapes.gild(part, piece)
