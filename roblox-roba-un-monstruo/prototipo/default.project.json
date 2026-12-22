@@ -13,6 +13,7 @@
         "FuryResult": { "$className": "RemoteEvent" },
         "CarryChanged": { "$className": "RemoteEvent" },
         "Alarm": { "$className": "RemoteEvent" },
+        "BuyNet": { "$className": "RemoteEvent" },
         "Knock": { "$className": "RemoteEvent" },
         "Notice": { "$className": "RemoteEvent" }
       }

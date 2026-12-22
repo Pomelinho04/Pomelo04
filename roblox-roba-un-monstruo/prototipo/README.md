@@ -1,6 +1,6 @@
 # Prototipo de Roba un Monstruo
 
-Sirve para responder una sola pregunta: **¿es divertido cargar un cubo que se quiere escapar?**
+Captura cubos, llévalos a tu base sin que se escapen, gana monedas y compra redes para cazar más lejos.
 
 ## Probarlo
 
@@ -14,11 +14,25 @@ Necesitas un ordenador con Roblox Studio.
 
 | Acción | Ordenador | Móvil | Mando |
 |---|---|---|---|
-| Capturar, robar o soltar | Mantener E | Mantener el botón | Mantener X |
+| Capturar, robar o vender | Mantener E | Mantener el botón | Mantener X |
 | Responder a la flecha | Q izquierda, E derecha | Botones grandes | L1 / R1 |
 | Bate | 1 y clic | Tocar el bate y la pantalla | Equipar y R2 |
 
-Entra en tu base con el monstruo para quedártelo. Con los 6 huecos llenos, suelta uno.
+Entra en tu base con el monstruo para quedártelo. Con los 6 huecos llenos, vende uno.
+
+El botón de la izquierda compra la siguiente red y se pone verde cuando te alcanza. Cada red abre la siguiente zona del bosque.
+
+## Activar el guardado
+
+Al abrir el archivo sin publicar, el juego funciona **sin guardar** y lo avisa abajo. Para guardar:
+
+1. Publica el juego en Roblox desde Studio (puede quedarse privado).
+2. En la configuración del juego, apartado de seguridad, activa el acceso de Studio a los servicios de API.
+3. Limita el servidor a **2 jugadores**. Un tercero solo puede mirar.
+
+Se guarda cada minuto, al salir, tras cada robo entre jugadores y al comprar una red. Studio usa los mismos datos que el juego publicado: para empezar de cero, cambia `StoreName` en `Config`.
+
+Si una partida no carga, el juego expulsa al jugador con un aviso en vez de dejarle jugar, para no pisar sus datos. Tras caerse un servidor, puede tardar hasta 3 minutos en dejarle volver.
 
 ## Qué mirar
 
@@ -33,9 +47,9 @@ Todos los números están en `ReplicatedStorage > Shared > Config`. Lo primero q
 
 ## Qué no incluye todavía
 
-Monedas, redes, guardado, cerrojo, trampas, protecciones, tienda y sonido. Es solo para 2 jugadores.
+Huecos extra, renacer, ingresos sin conexión, cerrojo, trampas, protecciones, tienda y sonido. Es solo para 2 jugadores.
 
 ## Para programar
 
 - `src/`: el código. El `.rbxlx` se genera con `rojo build -o RobaUnMonstruo.rbxlx`; los cambios hechos en Studio no vuelven solos a `src/`.
-- `luau tests/furia.luau`: comprueba las reglas de la Furia.
+- `luau tests/furia.luau` y `luau tests/economia.luau`: comprueban la Furia y la economía.

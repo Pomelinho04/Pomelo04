@@ -8,6 +8,8 @@ local World = require(script.Parent.World)
 local Monsters = require(script.Parent.Monsters)
 local Bases = require(script.Parent.Bases)
 local Carry = require(script.Parent.Carry)
+local Coins = require(script.Parent.Coins)
+local Data = require(script.Parent.Data)
 local Bat = require(script.Parent.Bat)
 local Remotes = ReplicatedStorage.Remotes
 
@@ -37,8 +39,20 @@ end
 
 local function onPlayer(player)
 	local base = Bases.claim(player)
+	-- Sin base (servidor lleno) solo se mira: no se abre la partida guardada.
 	if base then
 		player.RespawnLocation = base.spawnPad
+		local profile, problem = Data.load(player)
+		if player.Parent == nil then
+			Data.release(player) -- se fue mientras cargaba
+			return
+		end
+		if not profile then
+			player:Kick(problem)
+			return
+		end
+		Bases.restore(base, profile.data.Monsters)
+		Coins.setup(player)
 	end
 	player.CharacterAdded:Connect(function(character)
 		onCharacter(player, character)
@@ -50,11 +64,34 @@ Players.PlayerAdded:Connect(onPlayer)
 for _, player in Players:GetPlayers() do
 	task.spawn(onPlayer, player)
 end
-Players.PlayerRemoving:Connect(function(player)
+
+local function onLeave(player)
 	Carry.drop(player, "se ha ido")
 	Bases.release(player)
 	Bat.forget(player)
+	Data.release(player) -- espera a que termine de guardar
+end
+Players.PlayerRemoving:Connect(onLeave)
+
+-- Al cerrarse el servidor, Roblox da 30 s para terminar de guardar.
+game:BindToClose(function()
+	for _, player in Players:GetPlayers() do
+		task.spawn(onLeave, player)
+	end
+	local limit = os.clock() + 25
+	while Data.isBusy() and os.clock() < limit do
+		task.wait(0.1)
+	end
 end)
 
 Remotes.FuryAnswer.OnServerEvent:Connect(Carry.answer)
+Remotes.BuyNet.OnServerEvent:Connect(Coins.buyNet)
 RunService.Heartbeat:Connect(Carry.step)
+
+task.spawn(function()
+	while true do
+		task.wait(1)
+		Coins.step()
+		Data.step()
+	end
+end)

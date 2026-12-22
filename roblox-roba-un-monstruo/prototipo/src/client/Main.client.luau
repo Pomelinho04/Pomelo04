@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Economy = require(ReplicatedStorage.Shared:WaitForChild("Economy"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local player = Players.LocalPlayer
 
@@ -97,6 +98,45 @@ for _, side in { -1, 1 } do
 	round(button, 16)
 	buttons[side] = button
 end
+
+local coinsText = make("TextLabel", {
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0, 12, 0.4, -34),
+	Size = UDim2.fromOffset(190, 32),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBlack,
+	TextScaled = true,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextColor3 = Color3.fromRGB(255, 225, 60),
+	TextStrokeTransparency = 0,
+	Text = "",
+}, gui)
+
+local netButton = make("TextButton", {
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0, 12, 0.4, 14),
+	Size = UDim2.fromOffset(150, 52),
+	BackgroundColor3 = DARK,
+	Font = Enum.Font.GothamBold,
+	TextScaled = true,
+	TextColor3 = WHITE,
+	Text = "",
+	Visible = false,
+}, gui)
+round(netButton, 12)
+
+local noSave = make("TextLabel", {
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -6),
+	Size = UDim2.new(0.6, 0, 0, 18),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.Gotham,
+	TextScaled = true,
+	TextColor3 = WHITE,
+	TextStrokeTransparency = 0.4,
+	Text = "⚠ Prueba sin guardado: publica el juego y activa el acceso a la API en Studio",
+	Visible = false,
+}, gui)
 
 local messageToken = 0
 local function show(text, color)
@@ -239,6 +279,10 @@ end)
 
 local bars = {} -- [Part] = { frame, fill }
 
+local function myNet()
+	return player:GetAttribute("Net") or 1
+end
+
 local function refresh(part)
 	local prompt = part:FindFirstChild("Accion")
 	if not prompt then
@@ -247,10 +291,11 @@ local function refresh(part)
 	local owner = part:GetAttribute("OwnerId")
 	prompt.Enabled = part:GetAttribute("State") == "Home"
 	if owner == player.UserId then
-		prompt.ActionText = "Soltar"
+		prompt.ActionText = "Vender por " .. Economy.format(Config.Rarities[part:GetAttribute("Rarity")].Income * Config.SellSeconds)
 		prompt.HoldDuration = Config.HoldWild
 	elseif owner == 0 then
-		prompt.ActionText = "Capturar"
+		local zone = part:GetAttribute("Zone") or 1
+		prompt.ActionText = if zone > myNet() then "🔒 Necesitas la red " .. zone else "Capturar"
 		prompt.HoldDuration = Config.HoldWild
 	else
 		prompt.ActionText = "Robar"
@@ -268,7 +313,7 @@ local function addMonster(part)
 	end
 	local info = Config.Rarities[part:GetAttribute("Rarity")]
 	local billboard = make("BillboardGui", {
-		Size = UDim2.fromOffset(150, 46),
+		Size = UDim2.fromOffset(210, 46),
 		StudsOffset = Vector3.new(0, 3.2, 0),
 		MaxDistance = 120,
 	}, part)
@@ -279,7 +324,7 @@ local function addMonster(part)
 		TextScaled = true,
 		TextColor3 = Color3.fromHex(info.Color),
 		TextStrokeTransparency = 0,
-		Text = info.Monster .. " · " .. info.Label,
+		Text = info.Monster .. " · " .. info.Label .. " · +" .. Economy.format(info.Income) .. "/s",
 	}, billboard)
 	local frame = make("Frame", {
 		Position = UDim2.fromScale(0, 0.68),
@@ -306,6 +351,43 @@ end)
 for _, part in CollectionService:GetTagged("Monstruo") do
 	addMonster(part)
 end
+
+---------------------------------------------------------------- Monedas y redes
+
+local function refreshMoney()
+	local coins = player:GetAttribute("Coins")
+	if coins == nil then
+		return -- todavía cargando la partida
+	end
+	coinsText.Text = "💰 " .. Economy.format(coins) .. "  +" .. Economy.format(player:GetAttribute("Income") or 0) .. "/s"
+	noSave.Visible = player:GetAttribute("NoSave") == true
+
+	local level = myNet() + 1
+	local nextNet = Config.Nets[level]
+	netButton.Visible = true
+	if nextNet then
+		netButton.Text = "Red " .. level .. " (" .. nextNet.Zone .. ")\n💰 " .. Economy.format(nextNet.Cost)
+		netButton.BackgroundColor3 = if coins >= nextNet.Cost then GREEN else DARK
+	else
+		netButton.Text = "Red máxima"
+		netButton.BackgroundColor3 = DARK
+	end
+end
+
+for _, name in { "Coins", "Income", "NoSave" } do
+	player:GetAttributeChangedSignal(name):Connect(refreshMoney)
+end
+player:GetAttributeChangedSignal("Net"):Connect(function()
+	refreshMoney()
+	for part in bars do
+		refresh(part)
+	end
+end)
+refreshMoney()
+
+netButton.Activated:Connect(function()
+	Remotes.BuyNet:FireServer()
+end)
 
 ---------------------------------------------------------------- Efectos por fotograma
 

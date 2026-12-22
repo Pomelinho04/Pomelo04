@@ -3,6 +3,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Fury = require(ReplicatedStorage.Shared.Fury)
 local Bases = require(script.Parent.Bases)
+local Coins = require(script.Parent.Coins)
+local Data = require(script.Parent.Data)
 local Monsters = require(script.Parent.Monsters)
 local Remotes = ReplicatedStorage.Remotes
 
@@ -94,6 +96,9 @@ local function deliver(carry)
 	local name = Config.Rarities[carry.monster.rarity].Monster
 	Remotes.Notice:FireClient(carry.player, "¡" .. name .. " es tuyo!", "good")
 	if victimOwner then
+		-- Las dos partidas se guardan pronto para que no se pierda ni se duplique.
+		Data.saveSoon(carry.player)
+		Data.saveSoon(victimOwner)
 		Remotes.Notice:FireClient(victimOwner, "Te han robado: " .. name, "bad")
 	end
 end
@@ -117,12 +122,19 @@ function Carry.interact(player, monster)
 		return
 	end
 	if monster.base == base then
+		local price = Config.Rarities[monster.rarity].Income * Config.SellSeconds
 		Bases.detach(monster)
 		Monsters.destroy(monster)
+		Coins.add(player, price)
+		Remotes.Notice:FireClient(player, "Vendido por " .. price .. " monedas", "good")
+		return
+	end
+	if monster.spot and monster.spot.zone > Coins.net(player) then
+		Remotes.Notice:FireClient(player, "Necesitas la red " .. monster.spot.zone, "bad")
 		return
 	end
 	if not Bases.freeSlot(base) then
-		Remotes.Notice:FireClient(player, "Base llena: suelta un monstruo", "bad")
+		Remotes.Notice:FireClient(player, "Base llena: vende un monstruo", "bad")
 		return
 	end
 

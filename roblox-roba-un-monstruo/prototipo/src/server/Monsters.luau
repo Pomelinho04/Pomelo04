@@ -6,6 +6,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
+local Economy = require(ReplicatedStorage.Shared.Economy)
 
 local Monsters = {}
 Monsters.onTriggered = nil -- lo asigna Main: function(player, monster)
@@ -15,6 +16,7 @@ folder.Name = "Monstruos"
 folder.Parent = workspace
 
 local nextId = 0
+local random = Random.new()
 
 function Monsters.setState(monster, state)
 	monster.state = state
@@ -81,7 +83,9 @@ function Monsters.destroy(monster)
 end
 
 function Monsters.spawnWild(spot)
-	local monster = Monsters.create(spot.rarity, spot.position)
+	local rarity = Economy.pickRarity(Config.RarityOrder, Config.Nets[spot.zone].Weights, random:NextNumber())
+	local monster = Monsters.create(rarity, spot.position)
+	monster.part:SetAttribute("Zone", spot.zone)
 	monster.spot = spot
 	return monster
 end

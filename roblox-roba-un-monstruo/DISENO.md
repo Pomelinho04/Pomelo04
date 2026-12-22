@@ -86,10 +86,10 @@ Las 8 bases forman un anillo y el bosque queda en el centro. Cada red abre una z
 | Zona | Red | Precio | Común | Poco común | Raro | Épico | Legendario | Mítico | Secreto |
 |---|---|---|---|---|---|---|---|---|---|
 | Pradera | 1 | Gratis | 70 % | 25 % | 5 % | | | | |
-| Pantano | 2 | 150 | 25 % | 50 % | 22 % | 3 % | | | |
-| Cuevas | 3 | 1.500 | | 30 % | 50 % | 18 % | 2 % | | |
-| Volcán | 4 | 12.000 | | | 40 % | 45 % | 14 % | 1 % | |
-| Abismo | 5 | 90.000 | | | | 50 % | 42 % | 7,8 % | 0,2 % |
+| Pantano | 2 | 400 | 25 % | 50 % | 22 % | 3 % | | | |
+| Cuevas | 3 | 5.000 | | 30 % | 50 % | 18 % | 2 % | | |
+| Volcán | 4 | 40.000 | | | 40 % | 45 % | 14 % | 1 % | |
+| Abismo | 5 | 300.000 | | | | 50 % | 42 % | 7,8 % | 0,2 % |
 
 Un viaje completo debería durar entre 40 s (Pradera) y 90 s (Abismo).
 
@@ -105,7 +105,19 @@ Empiezas con 6 huecos y puedes llegar a 12. Precios del 7.º al 12.º: 100, 600,
 - Ganas: +50 % de ingresos base por renacer (×1,5, ×2, ×2,5...).
 - En los renaceres 3 y 6 ganas otro hueco de favorito.
 
-### Ritmo simulado
+### Ritmo medido en el prototipo
+
+Un bot jugó 40 partidas sobre el código real, con 6 huecos, un 70 % de viajes sin fallos en la Furia y cogiendo siempre el mejor monstruo a la vista:
+
+| Red | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|
+| Minuto (mediana) | 2 | 4 | 10 | 21 |
+
+Con los precios originales (150, 1.500, 12.000 y 90.000) llegaba a la red 5 en unos 9 minutos, porque poder elegir entre los monstruos visibles acelera mucho. Por eso subieron.
+
+### Ritmo simulado (modelo inicial)
+
+**Pendiente de rehacer:** estas tablas usan los precios de red originales. Hay que recalcular huecos y renacer cuando se programen.
 
 Mediana de 400 partidas simuladas por fila, con un 70 % de viajes con éxito:
 
@@ -197,7 +209,7 @@ return {
 		Mitico     = { Income = 1000, Fury = 8.5 },
 		Secreto    = { Income = 5000, Fury = 10 },
 	},
-	NetCosts = { 0, 150, 1500, 12000, 90000 },
+	NetCosts = { 0, 400, 5000, 40000, 300000 },
 	StartSlots = 6,
 	SlotCosts = { 100, 600, 4000, 25000, 100000, 300000 },
 	Rebirth = { BaseCost = 1000000, CostGrowth = 2, IncomeBonus = 0.5 },

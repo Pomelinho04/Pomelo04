@@ -1,6 +1,7 @@
 -- Bases, huecos y dueños. Una base sin jugador se llena de monstruos de práctica.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local Data = require(script.Parent.Data)
 local Monsters = require(script.Parent.Monsters)
 
 local Bases = {}
@@ -11,6 +12,19 @@ local function ownerId(base)
 	return if base.owner then base.owner.UserId else -1
 end
 
+-- Copia los monstruos de la base a la partida guardada de su dueño.
+local function sync(base)
+	local data = base.owner and Data.get(base.owner)
+	if data then
+		local list = {}
+		for slot in base.slots do
+			local monster = base.monsters[slot]
+			list[slot] = if monster then monster.rarity else ""
+		end
+		data.Monsters = list
+	end
+end
+
 function Bases.put(base, slot, monster)
 	base.monsters[slot] = monster
 	monster.base = base
@@ -18,6 +32,7 @@ function Bases.put(base, slot, monster)
 	monster.spot = nil
 	monster.home = base.slots[slot]
 	monster.part:SetAttribute("OwnerId", ownerId(base))
+	sync(base)
 end
 
 local function addPracticeMonster(base, slot)
@@ -70,6 +85,15 @@ function Bases.claim(player)
 	return nil
 end
 
+-- Coloca en la base los monstruos guardados.
+function Bases.restore(base, rarities)
+	for slot, rarity in table.clone(rarities) do
+		if rarity ~= "" then
+			Bases.put(base, slot, Monsters.create(rarity, base.slots[slot]))
+		end
+	end
+end
+
 function Bases.release(player)
 	local base = Bases.of(player)
 	if base then
@@ -99,6 +123,7 @@ function Bases.detach(monster)
 	if base then
 		base.monsters[slot] = nil
 		monster.base, monster.slot = nil, nil
+		sync(base)
 		if base.owner == nil then
 			task.delay(Config.BotRefill, addPracticeMonster, base, slot)
 		end

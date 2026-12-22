@@ -17,13 +17,30 @@ local function part(name, size, position, color, parent)
 	return p
 end
 
+local function sign(floor)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Cartel"
+	gui.Size = UDim2.fromOffset(240, 50)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 16, 0)
+	gui.AlwaysOnTop = true
+	gui.Parent = floor
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.Parent = gui
+	return label
+end
+
 function World.build()
 	local map = Instance.new("Folder")
 	map.Name = "Mapa"
 	map.Parent = workspace
 
-	part("Suelo", Vector3.new(400, 4, 400), Vector3.new(0, -2, 0), Color3.fromRGB(95, 160, 85), map)
-	part("Bosque", Vector3.new(150, 0.2, 40), Vector3.new(0, 0.1, Config.Map.WildZ), Color3.fromRGB(50, 105, 55), map)
+	part("Suelo", Vector3.new(400, 4, 540), Vector3.new(0, -2, -130), Color3.fromRGB(95, 160, 85), map)
 
 	local layout = { bases = {}, spots = {} }
 	local half = Config.Map.BaseHalfSize
@@ -32,20 +49,7 @@ function World.build()
 		local color = Color3.fromHex(Config.Map.BaseColors[index])
 		local floor = part("Base" .. index, Vector3.new(half * 2, 0.4, half * 2), Vector3.new(x, 0.2, 0), color, map)
 
-		local gui = Instance.new("BillboardGui")
-		gui.Name = "Cartel"
-		gui.Size = UDim2.fromOffset(240, 50)
-		gui.StudsOffsetWorldSpace = Vector3.new(0, 16, 0)
-		gui.AlwaysOnTop = true
-		gui.Parent = floor
-		local label = Instance.new("TextLabel")
-		label.Size = UDim2.fromScale(1, 1)
-		label.BackgroundTransparency = 1
-		label.TextColor3 = Color3.new(1, 1, 1)
-		label.TextStrokeTransparency = 0
-		label.Font = Enum.Font.GothamBold
-		label.TextScaled = true
-		label.Parent = gui
+		local label = sign(floor)
 
 		local spawnPad = Instance.new("SpawnLocation")
 		spawnPad.Name = "Aparicion" .. index
@@ -77,15 +81,19 @@ function World.build()
 		})
 	end
 
-	local count = #Config.RarityOrder
-	for i, rarity in Config.RarityOrder do
-		local x = (i - (count + 1) / 2) * Config.Map.WildSpacing
-		local ground = Vector3.new(x, 0.3, Config.Map.WildZ)
-		part("Nido", Vector3.new(6, 0.2, 6), ground, Color3.fromRGB(90, 70, 50), map)
-		table.insert(layout.spots, {
-			rarity = rarity,
-			position = ground + Vector3.new(0, Config.Map.MonsterSize / 2 + 0.1, 0),
-		})
+	local count = Config.Map.NestsPerZone
+	for zone, net in Config.Nets do
+		local z = Config.Map.ZoneZ[zone]
+		local floor = part("Zona" .. zone, Vector3.new(130, 0.2, 40), Vector3.new(0, 0.1, z), Color3.fromHex(net.Color), map)
+		sign(floor).Text = net.Zone .. " · Red " .. zone
+		for i = 1, count do
+			local ground = Vector3.new((i - (count + 1) / 2) * Config.Map.NestSpacing, 0.3, z)
+			part("Nido", Vector3.new(6, 0.2, 6), ground, Color3.fromRGB(90, 70, 50), map)
+			table.insert(layout.spots, {
+				zone = zone,
+				position = ground + Vector3.new(0, Config.Map.MonsterSize / 2 + 0.1, 0),
+			})
+		end
 	end
 
 	return layout

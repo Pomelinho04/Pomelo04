@@ -21,32 +21,55 @@ local Config = {
 	HoldSteal = 2,
 	FleeSpeed = 45, -- velocidad del monstruo al escapar
 	WildRespawn = 8,
-	BotRefill = 8,
+	BotRefill = 30,
+	Slots = 6,
+	SellSeconds = 30, -- vender da estos segundos de ingresos
 
 	Bat = { Range = 9, Cooldown = 3, Knockback = 45 },
 
 	RarityOrder = { "Comun", "PocoComun", "Raro", "Epico", "Legendario", "Mitico", "Secreto" },
 	Rarities = {
-		Comun = { Label = "Común", Monster = "Mocolino", Fury = 2, Color = "#78C85A" },
-		PocoComun = { Label = "Poco común", Monster = "Globosapo", Fury = 3, Color = "#46BEBE" },
-		Raro = { Label = "Raro", Monster = "Cactusaurio", Fury = 4.5, Color = "#4678F0" },
-		Epico = { Label = "Épico", Monster = "Relampagato", Fury = 6, Color = "#A050E6" },
-		Legendario = { Label = "Legendario", Monster = "Krakenito", Fury = 6.5, Color = "#F5B428" },
-		Mitico = { Label = "Mítico", Monster = "Fénix Glacial", Fury = 8.5, Color = "#8CE6FF" },
-		Secreto = { Label = "Secreto", Monster = "El Pomelo Ancestral", Fury = 10, Color = "#FF7896" },
-	} :: { [string]: { Label: string, Monster: string, Fury: number, Color: string } },
+		Comun = { Label = "Común", Monster = "Mocolino", Income = 1, Fury = 2, Color = "#78C85A" },
+		PocoComun = { Label = "Poco común", Monster = "Globosapo", Income = 4, Fury = 3, Color = "#46BEBE" },
+		Raro = { Label = "Raro", Monster = "Cactusaurio", Income = 15, Fury = 4.5, Color = "#4678F0" },
+		Epico = { Label = "Épico", Monster = "Relampagato", Income = 60, Fury = 6, Color = "#A050E6" },
+		Legendario = { Label = "Legendario", Monster = "Krakenito", Income = 250, Fury = 6.5, Color = "#F5B428" },
+		Mitico = { Label = "Mítico", Monster = "Fénix Glacial", Income = 1000, Fury = 8.5, Color = "#8CE6FF" },
+		Secreto = { Label = "Secreto", Monster = "El Pomelo Ancestral", Income = 5000, Fury = 10, Color = "#FF7896" },
+	} :: { [string]: { Label: string, Monster: string, Income: number, Fury: number, Color: string } },
 
 	Map = {
 		-- 214 entre centros: unos 199 studs de hueco a puerta, 16 s cargando.
 		BaseX = { -107, 107 },
 		BaseColors = { "#5096FF", "#FF8250" },
 		BaseHalfSize = 15,
-		WildZ = -120,
-		WildSpacing = 18,
+		ZoneZ = { -100, -150, -200, -250, -300 },
+		NestsPerZone = 4,
+		NestSpacing = 26,
 		MonsterSize = 3,
 	},
-	-- Lo que guarda la base sin dueño, para poder practicar robos a solas.
-	BotRarities = { "Comun", "Raro", "Epico", "Legendario", "Mitico", "Secreto" },
+	-- Lo que guarda la base sin dueño, para practicar robos a solas.
+	-- Solo baratos: uno raro aquí se saltaría media partida.
+	BotRarities = { "Comun", "Comun", "Comun", "Comun", "PocoComun", "PocoComun" },
+
+	-- La red N abre la zona N. Weights: % de cada rareza, en el orden de RarityOrder.
+	Nets = {
+		{ Zone = "Pradera", Cost = 0, Color = "#7BC96F", Weights = { 70, 25, 5, 0, 0, 0, 0 } },
+		{ Zone = "Pantano", Cost = 400, Color = "#4F7A4A", Weights = { 25, 50, 22, 3, 0, 0, 0 } },
+		{ Zone = "Cuevas", Cost = 5000, Color = "#6B6B78", Weights = { 0, 30, 50, 18, 2, 0, 0 } },
+		{ Zone = "Volcán", Cost = 40000, Color = "#A8432F", Weights = { 0, 0, 40, 45, 14, 1, 0 } },
+		{ Zone = "Abismo", Cost = 300000, Color = "#33245C", Weights = { 0, 0, 0, 50, 42, 7.8, 0.2 } },
+	},
+
+	Save = {
+		StoreName = "Partidas_v1", -- cambiarlo empieza de cero para todos
+		AutoSave = 60, -- segundos
+		MinGap = 10, -- mínimo entre dos guardados del mismo jugador
+		LockTimeout = 180, -- un bloqueo sin renovar caduca (servidor caído)
+		LoadAttempts = 6,
+		RetryDelay = 5,
+		SaveAttempts = 3,
+	},
 }
 
 return Config
