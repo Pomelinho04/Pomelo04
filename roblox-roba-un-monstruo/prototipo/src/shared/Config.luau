@@ -31,6 +31,13 @@ local Config = {
 		ExtraFavoriteAt = { 3, 6 }, -- renaceres que dan otro favorito
 	},
 	FavoriteCooldown = 60, -- para que no se cambie de favorito al ver llegar al ladrón
+	Protect = {
+		NoviceTime = 600, -- segundos jugados sin que te puedan robar
+		ShieldTime = 90, -- escudo tras sufrir un robo
+		MaxLosses = 3, -- por sesión
+		RevengeTime = 300,
+		RevengeFury = 0.5, -- la Furia sube a la mitad al recuperar lo tuyo
+	},
 	Lock = { Duration = 60, Cooldown = 120 },
 	SellSeconds = 30, -- vender da estos segundos de ingresos
 

@@ -91,6 +91,11 @@ function Bases.toggleFavorite(player, monster)
 		return
 	end
 	local now = workspace:GetServerTimeNow()
+	if monster.revengeFor and now < monster.revengeUntil then
+		-- Si no, bastaría con marcarlo para impedir la venganza.
+		Remotes.Notice:FireClient(player, "Recién robado: su dueño aún puede vengarse", "bad")
+		return
+	end
 	if now < base.favoriteReadyAt then
 		local left = math.ceil(base.favoriteReadyAt - now)
 		Remotes.Notice:FireClient(player, "Podrás cambiar de favorito en " .. left .. " s", "bad")

@@ -142,6 +142,18 @@ local lockButton = make("TextButton", {
 }, gui)
 round(lockButton, 12)
 
+local shieldText = make("TextLabel", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -12, 0.2, 94),
+	Size = UDim2.fromOffset(130, 40),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	TextScaled = true,
+	TextColor3 = WHITE,
+	TextStrokeTransparency = 0.2,
+	Text = "",
+}, gui)
+
 -- Renacer borra mucho: siempre pide confirmación.
 local confirm = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
@@ -331,10 +343,20 @@ end)
 
 ---------------------------------------------------------------- Monstruos: texto, botón y aspecto
 
-local bars = {} -- [Part] = { frame, fill, star }
+local bars = {} -- [Part] = { frame, fill, star, glow }
 
 local function myNet()
 	return player:GetAttribute("Net") or 1
+end
+
+-- Motivo por el que está protegida la base de un jugador, o "".
+local function shieldOf(ownerId)
+	for _, floor in CollectionService:GetTagged("Base") do
+		if floor:GetAttribute("OwnerId") == ownerId then
+			return floor:GetAttribute("Shield") or ""
+		end
+	end
+	return ""
 end
 
 local function refresh(part)
@@ -351,8 +373,10 @@ local function refresh(part)
 		star.Enabled = home and owner == player.UserId
 		star.ActionText = if favorite then "Quitar estrella" else "⭐ Favorito"
 	end
+	local revenge = part:GetAttribute("RevengeFor") == player.UserId
 	if bars[part] then
 		bars[part].star.Visible = favorite
+		bars[part].glow.Enabled = revenge
 	end
 	if owner == player.UserId then
 		prompt.ActionText = "Vender por " .. Economy.format(
@@ -368,7 +392,17 @@ local function refresh(part)
 		prompt.ActionText = if zone > myNet() then "🔒 Necesitas la red " .. zone else "Capturar"
 		prompt.HoldDuration = Config.HoldWild
 	else
-		prompt.ActionText = if favorite then "⭐ Protegido" else "Robar"
+		if favorite then
+			prompt.ActionText = "⭐ Protegido"
+		elseif revenge then
+			prompt.ActionText = "🔥 Recuperar"
+		elseif shieldOf(owner) ~= "" then
+			prompt.ActionText = "🛡 " .. shieldOf(owner)
+		elseif owner ~= -1 and shieldOf(player.UserId) ~= "" then
+			prompt.ActionText = "Robar (pierdes tu 🛡)"
+		else
+			prompt.ActionText = "Robar"
+		end
 		prompt.HoldDuration = Config.HoldSteal
 	end
 end
@@ -413,9 +447,16 @@ local function addMonster(part)
 		Text = "⭐",
 		Visible = false,
 	}, billboard)
-	bars[part] = { frame = frame, fill = fill, star = star }
+	-- Lo que te acaban de robar se ve a través de las paredes.
+	local glow = make("Highlight", {
+		FillColor = Color3.fromRGB(255, 120, 30),
+		FillTransparency = 0.4,
+		DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
+		Enabled = false,
+	}, part)
+	bars[part] = { frame = frame, fill = fill, star = star, glow = glow }
 
-	for _, name in { "State", "OwnerId", "Favorite", "Zone" } do
+	for _, name in { "State", "OwnerId", "Favorite", "Zone", "RevengeFor" } do
 		part:GetAttributeChangedSignal(name):Connect(function()
 			refresh(part)
 		end)
@@ -505,7 +546,10 @@ end)
 
 ---------------------------------------------------------------- Cerrojo
 
+local lastShields = ""
+
 local function refreshBases()
+	local shields = ""
 	local now = workspace:GetServerTimeNow()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	for _, floor in CollectionService:GetTagged("Base") do
@@ -527,6 +571,16 @@ local function refreshBases()
 			end
 		end
 
+		local shield = floor:GetAttribute("Shield") or ""
+		shields ..= tostring(floor:GetAttribute("OwnerId")) .. shield .. ";"
+		if mine then
+			local left = math.max((floor:GetAttribute("ShieldUntil") or 0) - now, 0)
+			shieldText.Text = if shield == ""
+				then ""
+				elseif left > 0 then string.format("🛡 %s\n%d:%02d", shield, left // 60, left % 60)
+				else "🛡 Ya te han robado bastante"
+		end
+
 		if mine and player:GetAttribute("Coins") ~= nil then
 			lockButton.Visible = true
 			local readyAt = if lockedUntil > 0 then lockedUntil + Config.Lock.Cooldown else 0
@@ -540,6 +594,12 @@ local function refreshBases()
 				lockButton.Text = "🔓 Cerrar base"
 				lockButton.BackgroundColor3 = GREEN
 			end
+		end
+	end
+	if shields ~= lastShields then
+		lastShields = shields
+		for part in bars do
+			refresh(part)
 		end
 	end
 end

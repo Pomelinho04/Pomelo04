@@ -55,11 +55,12 @@ Los fallos permitidos salen de `prototipo/tests/furia.luau`: 16 s, reacción de 
 - **Trampas:** hasta 2 en tu base; frenan al ladrón 2 s.
 
 **Para que perder no eche a la gente:**
-- Los nuevos no pueden ser robados en sus primeros 10 minutos de juego, salvo que roben antes.
+- Los nuevos no pueden ser robados en sus primeros 10 minutos de juego.
 - Tu monstruo **favorito** nunca se puede robar. Solo se cambia una vez por minuto, para no hacerlo al ver llegar al ladrón.
 - Tras sufrir un robo, tu base queda protegida 90 s.
 - Máximo 3 monstruos perdidos por sesión.
-- **Venganza:** durante 5 minutos, recuperar lo tuyo genera la mitad de Furia.
+- **Quien ataca pierde su protección:** robar a otro jugador quita la de nuevo, los 90 s y el límite de 3. Así nadie roba siendo intocable. Vengarse no cuenta como atacar.
+- **Venganza:** durante 5 minutos, recuperar lo tuyo genera la mitad de Furia y se salta las protecciones del ladrón, pero no su cerrojo. Mientras dura, el ladrón no puede marcarlo como favorito. Recuperarlo resta una pérdida y no da venganza al otro.
 - Desconectado no te roban nada. Si alguien se va a mitad de un robo, el monstruo vuelve a su dueño.
 - Hace falta un hueco libre para robar.
 

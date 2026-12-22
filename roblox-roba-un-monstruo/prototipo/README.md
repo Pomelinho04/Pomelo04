@@ -31,6 +31,18 @@ A la derecha, **Cerrar base** impide robarte durante 60 s y tarda 120 s en recar
 
 El **favorito** ⭐ no se puede robar y se conserva al renacer. Empiezas con uno; ganas otro en los renaceres 3 y 6.
 
+## Protección contra robos
+
+Solo cuenta entre jugadores; la base de práctica siempre se puede robar.
+
+- 🛡 **Nuevo:** 10 minutos jugados sin que te roben.
+- 🛡 **Recién robado:** 90 s de escudo.
+- 🛡 **Límite:** como mucho 3 robos por sesión.
+- Si atacas a otro jugador, pierdes tu 🛡.
+- 🔥 **Venganza:** lo que te roban brilla en naranja 5 minutos. Recuperarlo enfada la mitad al monstruo.
+
+**Para probar robos entre 2 jugadores sin esperar 10 minutos,** pon `NoviceTime = 0` en `Config > Protect` y devuélvelo a 600 después.
+
 ## Activar el guardado
 
 Al abrir el archivo sin publicar, el juego funciona **sin guardar** y lo avisa abajo. Para guardar:
@@ -56,7 +68,7 @@ Todos los números están en `ReplicatedStorage > Shared > Config`. Lo primero q
 
 ## Qué no incluye todavía
 
-Ingresos sin conexión, trampas, el resto de protecciones contra robos (jugadores nuevos, venganza, límites), Luna Roja, tienda y sonido. Es solo para 2 jugadores.
+Ingresos sin conexión, trampas, Luna Roja, tienda y sonido. Es solo para 2 jugadores.
 
 ## Para programar
 

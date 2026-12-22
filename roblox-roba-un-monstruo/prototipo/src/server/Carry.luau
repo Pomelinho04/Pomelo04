@@ -6,6 +6,7 @@ local Bases = require(script.Parent.Bases)
 local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
 local Monsters = require(script.Parent.Monsters)
+local Protect = require(script.Parent.Protect)
 local Remotes = ReplicatedStorage.Remotes
 
 local Carry = {}
@@ -78,6 +79,10 @@ local function deliver(carry)
 		escape(carry, "sin hueco")
 		return
 	end
+	if carry.victim and carry.victim.owner and not carry.revenge and not Protect.canLose(carry.victim.owner) then
+		escape(carry, "límite de robos")
+		return
+	end
 	-- Llegar mucho más rápido de lo posible huele a teletransporte.
 	local distance = (carry.root.Position - carry.startPosition).Magnitude
 	local maxSpeed = Config.WalkSpeed * Config.CarrySpeedFactor * 1.5
@@ -99,7 +104,8 @@ local function deliver(carry)
 		-- Las dos partidas se guardan pronto para que no se pierda ni se duplique.
 		Data.saveSoon(carry.player)
 		Data.saveSoon(victimOwner)
-		Remotes.Notice:FireClient(victimOwner, "Te han robado: " .. name, "bad")
+		Protect.onStolen(carry.player, victimOwner, carry.monster, carry.revenge)
+		Remotes.Notice:FireClient(victimOwner, if carry.revenge then name .. " ha vuelto con su dueño" else "Te han robado: " .. name .. ". ¡Recupéralo! 🔥", "bad")
 	end
 end
 
@@ -141,6 +147,11 @@ function Carry.interact(player, monster)
 		Remotes.Notice:FireClient(player, "⭐ Es su favorito: no se puede robar", "bad")
 		return
 	end
+	local reason = Protect.blockReason(player, monster)
+	if reason then
+		Remotes.Notice:FireClient(player, "🛡 No se puede robar: " .. reason, "bad")
+		return
+	end
 	if monster.spot and monster.spot.zone > Coins.net(player) then
 		Remotes.Notice:FireClient(player, "Necesitas la red " .. monster.spot.zone, "bad")
 		return
@@ -152,6 +163,15 @@ function Carry.interact(player, monster)
 
 	local now = os.clock()
 	local victim = monster.base
+	local revenge = Protect.isRevenge(player, monster)
+	if victim and victim.owner and not revenge then
+		Protect.onAttack(player)
+	end
+	local fury = Fury.new(Config.Fury, Config.Rarities[monster.rarity].Fury, victim ~= nil, now)
+	if revenge then
+		fury.rate *= Config.Protect.RevengeFury
+		Remotes.Notice:FireClient(player, "🔥 ¡Venganza! Se enfada la mitad", "good")
+	end
 	humanoid:UnequipTools()
 	humanoid.WalkSpeed = Config.WalkSpeed * Config.CarrySpeedFactor
 
@@ -172,7 +192,8 @@ function Carry.interact(player, monster)
 		monster = monster,
 		victim = victim,
 		weld = weld,
-		fury = Fury.new(Config.Fury, Config.Rarities[monster.rarity].Fury, victim ~= nil, now),
+		fury = fury,
+		revenge = revenge,
 		startedAt = now,
 		startPosition = root.Position,
 		nextSync = 0,

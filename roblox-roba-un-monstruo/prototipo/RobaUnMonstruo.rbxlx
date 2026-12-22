@@ -109,6 +109,13 @@ local Config = {
 		ExtraFavoriteAt = { 3, 6 }, -- renaceres que dan otro favorito
 	},
 	FavoriteCooldown = 60, -- para que no se cambie de favorito al ver llegar al ladrón
+	Protect = {
+		NoviceTime = 600, -- segundos jugados sin que te puedan robar
+		ShieldTime = 90, -- escudo tras sufrir un robo
+		MaxLosses = 3, -- por sesión
+		RevengeTime = 300,
+		RevengeFury = 0.5, -- la Furia sube a la mitad al recuperar lo tuyo
+	},
 	Lock = { Duration = 60, Cooldown = 120 },
 	SellSeconds = 30, -- vender da estos segundos de ingresos
 
@@ -177,6 +184,8 @@ export type Data = {
 	Rebirths: number,
 	Monsters: { string }, -- un texto por hueco posible; "" es vacío
 	Favorites: { number }, -- huecos favoritos, del más antiguo al más nuevo
+	PlayTime: number, -- segundos jugados
+	NoviceOver: boolean, -- ya robó a alguien: sin protección de nuevo
 }
 export type RebirthRules = { BaseCost: number, CostGrowth: number, IncomeBonus: number, ExtraFavoriteAt: { number } }
 export type Limits = { StartSlots: number, MaxSlots: number, MaxNet: number, Rebirth: RebirthRules }
@@ -250,6 +259,8 @@ function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean):
 		Rebirths = rebirths,
 		Monsters = monsters,
 		Favorites = favorites,
+		PlayTime = whole(source.PlayTime, 0, 1e9),
+		NoviceOver = source.NoviceOver == true,
 	}
 end
 
@@ -465,6 +476,11 @@ function Bases.toggleFavorite(player, monster)
 		return
 	end
 	local now = workspace:GetServerTimeNow()
+	if monster.revengeFor and now < monster.revengeUntil then
+		-- Si no, bastaría con marcarlo para impedir la venganza.
+		Remotes.Notice:FireClient(player, "Recién robado: su dueño aún puede vengarse", "bad")
+		return
+	end
 	if now < base.favoriteReadyAt then
 		local left = math.ceil(base.favoriteReadyAt - now)
 		Remotes.Notice:FireClient(player, "Podrás cambiar de favorito en " .. left .. " s", "bad")
@@ -681,6 +697,7 @@ local Bases = require(script.Parent.Bases)
 local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
 local Monsters = require(script.Parent.Monsters)
+local Protect = require(script.Parent.Protect)
 local Remotes = ReplicatedStorage.Remotes
 
 local Carry = {}
@@ -753,6 +770,10 @@ local function deliver(carry)
 		escape(carry, "sin hueco")
 		return
 	end
+	if carry.victim and carry.victim.owner and not carry.revenge and not Protect.canLose(carry.victim.owner) then
+		escape(carry, "límite de robos")
+		return
+	end
 	-- Llegar mucho más rápido de lo posible huele a teletransporte.
 	local distance = (carry.root.Position - carry.startPosition).Magnitude
 	local maxSpeed = Config.WalkSpeed * Config.CarrySpeedFactor * 1.5
@@ -774,7 +795,8 @@ local function deliver(carry)
 		-- Las dos partidas se guardan pronto para que no se pierda ni se duplique.
 		Data.saveSoon(carry.player)
 		Data.saveSoon(victimOwner)
-		Remotes.Notice:FireClient(victimOwner, "Te han robado: " .. name, "bad")
+		Protect.onStolen(carry.player, victimOwner, carry.monster, carry.revenge)
+		Remotes.Notice:FireClient(victimOwner, if carry.revenge then name .. " ha vuelto con su dueño" else "Te han robado: " .. name .. ". ¡Recupéralo! 🔥", "bad")
 	end
 end
 
@@ -816,6 +838,11 @@ function Carry.interact(player, monster)
 		Remotes.Notice:FireClient(player, "⭐ Es su favorito: no se puede robar", "bad")
 		return
 	end
+	local reason = Protect.blockReason(player, monster)
+	if reason then
+		Remotes.Notice:FireClient(player, "🛡 No se puede robar: " .. reason, "bad")
+		return
+	end
 	if monster.spot and monster.spot.zone > Coins.net(player) then
 		Remotes.Notice:FireClient(player, "Necesitas la red " .. monster.spot.zone, "bad")
 		return
@@ -827,6 +854,15 @@ function Carry.interact(player, monster)
 
 	local now = os.clock()
 	local victim = monster.base
+	local revenge = Protect.isRevenge(player, monster)
+	if victim and victim.owner and not revenge then
+		Protect.onAttack(player)
+	end
+	local fury = Fury.new(Config.Fury, Config.Rarities[monster.rarity].Fury, victim ~= nil, now)
+	if revenge then
+		fury.rate *= Config.Protect.RevengeFury
+		Remotes.Notice:FireClient(player, "🔥 ¡Venganza! Se enfada la mitad", "good")
+	end
 	humanoid:UnequipTools()
 	humanoid.WalkSpeed = Config.WalkSpeed * Config.CarrySpeedFactor
 
@@ -847,7 +883,8 @@ function Carry.interact(player, monster)
 		monster = monster,
 		victim = victim,
 		weld = weld,
-		fury = Fury.new(Config.Fury, Config.Rarities[monster.rarity].Fury, victim ~= nil, now),
+		fury = fury,
+		revenge = revenge,
 		startedAt = now,
 		startPosition = root.Position,
 		nextSync = 0,
@@ -1257,6 +1294,7 @@ local Carry = require(script.Parent.Carry)
 local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
 local Bat = require(script.Parent.Bat)
+local Protect = require(script.Parent.Protect)
 local Rebirth = require(script.Parent.Rebirth)
 local Remotes = ReplicatedStorage.Remotes
 
@@ -1317,6 +1355,7 @@ local function onLeave(player)
 	Carry.drop(player, "se ha ido")
 	Bases.release(player)
 	Bat.forget(player)
+	Protect.forget(player)
 	Data.release(player) -- espera a que termine de guardar
 end
 Players.PlayerRemoving:Connect(onLeave)
@@ -1343,6 +1382,7 @@ task.spawn(function()
 	while true do
 		task.wait(1)
 		Coins.step()
+		Protect.step()
 		Data.step()
 	end
 end)
@@ -1428,6 +1468,8 @@ function Monsters.create(rarity, position)
 		slot = nil,
 		spot = nil,
 		state = "Home",
+		revengeFor = nil, -- UserId de quien puede recuperarlo con ventaja
+		revengeUntil = 0,
 		destroyed = false,
 	}
 	Monsters.setState(monster, "Home")
@@ -1496,6 +1538,141 @@ return Monsters
       </Item>
       <Item class="ModuleScript" referent="27">
         <Properties>
+          <string name="Name">Protect</string>
+          <string name="Source"><![CDATA[-- Protecciones contra robos entre jugadores. La base de práctica no usa nada de esto.
+-- Regla común: quien ataca a otro jugador pierde su protección. Vengarse no cuenta como atacar.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Bases = require(script.Parent.Bases)
+local Data = require(script.Parent.Data)
+local Remotes = ReplicatedStorage.Remotes
+
+local Protect = {}
+local sessions = {} -- [Player] = { losses, shieldUntil }
+
+local function sessionOf(player)
+	local session = sessions[player]
+	if not session then
+		session = { losses = 0, shieldUntil = 0 }
+		sessions[player] = session
+	end
+	return session
+end
+
+-- Devuelve el motivo por el que no se puede robar a este jugador y hasta cuándo (0 = sin hora).
+local function shieldOf(player)
+	local data = Data.get(player)
+	if not data then
+		return "Cargando", 0
+	end
+	local now = workspace:GetServerTimeNow()
+	local session = sessionOf(player)
+	if not data.NoviceOver and data.PlayTime < Config.Protect.NoviceTime then
+		return "Jugador nuevo", now + Config.Protect.NoviceTime - data.PlayTime
+	elseif session.losses >= Config.Protect.MaxLosses then
+		return "Ya le han robado bastante", 0
+	elseif now < session.shieldUntil then
+		return "Recién robado", session.shieldUntil
+	end
+	return nil, 0
+end
+
+local function refresh(base)
+	local reason, untilTime = nil, 0
+	if base.owner then
+		reason, untilTime = shieldOf(base.owner)
+		base.label.Text = "Base de " .. base.owner.DisplayName .. (if reason then "\n🛡 " .. reason else "")
+	end
+	base.floor:SetAttribute("Shield", reason or "")
+	base.floor:SetAttribute("ShieldUntil", math.floor(untilTime + 0.5))
+end
+
+local function setRevenge(monster, player, untilTime)
+	monster.revengeUntil = untilTime
+	monster.revengeFor = if player then player.UserId else nil
+	monster.part:SetAttribute("RevengeFor", monster.revengeFor)
+end
+
+-- ¿Este jugador está recuperando algo que le acaban de robar?
+function Protect.isRevenge(player, monster)
+	return monster.revengeFor == player.UserId and workspace:GetServerTimeNow() < monster.revengeUntil
+end
+
+-- nil si se puede robar.
+function Protect.blockReason(player, monster)
+	local victim = monster.base and monster.base.owner
+	if not victim or Protect.isRevenge(player, monster) then
+		return nil
+	end
+	return (shieldOf(victim))
+end
+
+-- El jugador empieza a robar a otro sin ser venganza: renuncia a su protección.
+function Protect.onAttack(player)
+	local data, session = Data.get(player), sessionOf(player)
+	local had = shieldOf(player)
+	data.NoviceOver = true
+	session.losses = 0
+	session.shieldUntil = 0
+	if had then
+		Remotes.Notice:FireClient(player, "Has atacado: pierdes tu protección 🛡", "bad")
+		refresh(Bases.of(player))
+	end
+end
+
+-- El límite se mira otra vez al entregar, por si hubo varios ladrones a la vez.
+function Protect.canLose(victim)
+	return sessionOf(victim).losses < Config.Protect.MaxLosses
+end
+
+-- Robo completado. Recuperar lo tuyo no da venganza al otro: así no hay ida y vuelta sin fin.
+function Protect.onStolen(thief, victim, monster, revenge)
+	if revenge then
+		local session = sessionOf(thief)
+		session.losses = math.max(session.losses - 1, 0)
+		setRevenge(monster, nil, 0)
+	else
+		local now = workspace:GetServerTimeNow()
+		local session = sessionOf(victim)
+		session.losses += 1
+		session.shieldUntil = now + Config.Protect.ShieldTime
+		setRevenge(monster, victim, now + Config.Protect.RevengeTime)
+	end
+	refresh(Bases.of(thief))
+	refresh(Bases.of(victim))
+end
+
+function Protect.forget(player)
+	sessions[player] = nil
+end
+
+local lastStep = os.clock()
+
+-- Llamar cada segundo.
+function Protect.step()
+	local elapsed = os.clock() - lastStep
+	lastStep += elapsed
+	local now = workspace:GetServerTimeNow()
+	for _, base in Bases.list do
+		local data = base.owner and Data.get(base.owner)
+		if data then
+			data.PlayTime += elapsed
+		end
+		for _, monster in base.monsters do
+			if monster.revengeFor and now >= monster.revengeUntil then
+				setRevenge(monster, nil, 0)
+			end
+		end
+		refresh(base)
+	end
+end
+
+return Protect
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="28">
+        <Properties>
           <string name="Name">Rebirth</string>
           <string name="Source"><![CDATA[-- Renacer: se pierde casi todo a cambio de más ingresos para siempre.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1550,7 +1727,7 @@ return Rebirth
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">World</string>
           <string name="Source"><![CDATA[-- Construye el mapa del prototipo con piezas simples.
@@ -1675,19 +1852,19 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="29">
+  <Item class="StarterPlayer" referent="30">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="30">
+    <Item class="StarterPlayerScripts" referent="31">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="31">
+      <Item class="Folder" referent="32">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="LocalScript" referent="32">
+        <Item class="LocalScript" referent="33">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- Interfaz, controles y efectos. Aquí no se decide nada del juego.
@@ -1833,6 +2010,18 @@ local lockButton = make("TextButton", {
 	Visible = false,
 }, gui)
 round(lockButton, 12)
+
+local shieldText = make("TextLabel", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -12, 0.2, 94),
+	Size = UDim2.fromOffset(130, 40),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	TextScaled = true,
+	TextColor3 = WHITE,
+	TextStrokeTransparency = 0.2,
+	Text = "",
+}, gui)
 
 -- Renacer borra mucho: siempre pide confirmación.
 local confirm = make("Frame", {
@@ -2023,10 +2212,20 @@ end)
 
 ---------------------------------------------------------------- Monstruos: texto, botón y aspecto
 
-local bars = {} -- [Part] = { frame, fill, star }
+local bars = {} -- [Part] = { frame, fill, star, glow }
 
 local function myNet()
 	return player:GetAttribute("Net") or 1
+end
+
+-- Motivo por el que está protegida la base de un jugador, o "".
+local function shieldOf(ownerId)
+	for _, floor in CollectionService:GetTagged("Base") do
+		if floor:GetAttribute("OwnerId") == ownerId then
+			return floor:GetAttribute("Shield") or ""
+		end
+	end
+	return ""
 end
 
 local function refresh(part)
@@ -2043,8 +2242,10 @@ local function refresh(part)
 		star.Enabled = home and owner == player.UserId
 		star.ActionText = if favorite then "Quitar estrella" else "⭐ Favorito"
 	end
+	local revenge = part:GetAttribute("RevengeFor") == player.UserId
 	if bars[part] then
 		bars[part].star.Visible = favorite
+		bars[part].glow.Enabled = revenge
 	end
 	if owner == player.UserId then
 		prompt.ActionText = "Vender por " .. Economy.format(
@@ -2060,7 +2261,17 @@ local function refresh(part)
 		prompt.ActionText = if zone > myNet() then "🔒 Necesitas la red " .. zone else "Capturar"
 		prompt.HoldDuration = Config.HoldWild
 	else
-		prompt.ActionText = if favorite then "⭐ Protegido" else "Robar"
+		if favorite then
+			prompt.ActionText = "⭐ Protegido"
+		elseif revenge then
+			prompt.ActionText = "🔥 Recuperar"
+		elseif shieldOf(owner) ~= "" then
+			prompt.ActionText = "🛡 " .. shieldOf(owner)
+		elseif owner ~= -1 and shieldOf(player.UserId) ~= "" then
+			prompt.ActionText = "Robar (pierdes tu 🛡)"
+		else
+			prompt.ActionText = "Robar"
+		end
 		prompt.HoldDuration = Config.HoldSteal
 	end
 end
@@ -2105,9 +2316,16 @@ local function addMonster(part)
 		Text = "⭐",
 		Visible = false,
 	}, billboard)
-	bars[part] = { frame = frame, fill = fill, star = star }
+	-- Lo que te acaban de robar se ve a través de las paredes.
+	local glow = make("Highlight", {
+		FillColor = Color3.fromRGB(255, 120, 30),
+		FillTransparency = 0.4,
+		DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
+		Enabled = false,
+	}, part)
+	bars[part] = { frame = frame, fill = fill, star = star, glow = glow }
 
-	for _, name in { "State", "OwnerId", "Favorite", "Zone" } do
+	for _, name in { "State", "OwnerId", "Favorite", "Zone", "RevengeFor" } do
 		part:GetAttributeChangedSignal(name):Connect(function()
 			refresh(part)
 		end)
@@ -2197,7 +2415,10 @@ end)
 
 ---------------------------------------------------------------- Cerrojo
 
+local lastShields = ""
+
 local function refreshBases()
+	local shields = ""
 	local now = workspace:GetServerTimeNow()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	for _, floor in CollectionService:GetTagged("Base") do
@@ -2219,6 +2440,16 @@ local function refreshBases()
 			end
 		end
 
+		local shield = floor:GetAttribute("Shield") or ""
+		shields ..= tostring(floor:GetAttribute("OwnerId")) .. shield .. ";"
+		if mine then
+			local left = math.max((floor:GetAttribute("ShieldUntil") or 0) - now, 0)
+			shieldText.Text = if shield == ""
+				then ""
+				elseif left > 0 then string.format("🛡 %s\n%d:%02d", shield, left // 60, left % 60)
+				else "🛡 Ya te han robado bastante"
+		end
+
 		if mine and player:GetAttribute("Coins") ~= nil then
 			lockButton.Visible = true
 			local readyAt = if lockedUntil > 0 then lockedUntil + Config.Lock.Cooldown else 0
@@ -2232,6 +2463,12 @@ local function refreshBases()
 				lockButton.Text = "🔓 Cerrar base"
 				lockButton.BackgroundColor3 = GREEN
 			end
+		end
+	end
+	if shields ~= lastShields then
+		lastShields = shields
+		for part in bars do
+			refresh(part)
 		end
 	end
 end
@@ -2285,7 +2522,7 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="33">
+  <Item class="Workspace" referent="34">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

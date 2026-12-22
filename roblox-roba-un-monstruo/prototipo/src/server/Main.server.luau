@@ -11,6 +11,7 @@ local Carry = require(script.Parent.Carry)
 local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
 local Bat = require(script.Parent.Bat)
+local Protect = require(script.Parent.Protect)
 local Rebirth = require(script.Parent.Rebirth)
 local Remotes = ReplicatedStorage.Remotes
 
@@ -71,6 +72,7 @@ local function onLeave(player)
 	Carry.drop(player, "se ha ido")
 	Bases.release(player)
 	Bat.forget(player)
+	Protect.forget(player)
 	Data.release(player) -- espera a que termine de guardar
 end
 Players.PlayerRemoving:Connect(onLeave)
@@ -97,6 +99,7 @@ task.spawn(function()
 	while true do
 		task.wait(1)
 		Coins.step()
+		Protect.step()
 		Data.step()
 	end
 end)

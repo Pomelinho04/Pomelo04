@@ -34,6 +34,9 @@ assert(#fav.Favorites == 1 and fav.Favorites[1] == 3)
 local list = { "", "", "", "", "", "", "", "", "Mitico" }
 assert(clean({ Slots = 6, Monsters = list }).Slots == 9, "no se pierde un monstruo por falta de hueco")
 
+assert(old.PlayTime == 0 and old.NoviceOver == false, "las partidas antiguas estrenan protección")
+assert(clean({ PlayTime = 700, NoviceOver = true }).PlayTime == 700 and clean({ NoviceOver = "si" }).NoviceOver == false)
+
 local R = Config.Rebirth
 assert(Economy.rebirthCost(R, 0) == R.BaseCost and Economy.rebirthCost(R, 3) == R.BaseCost * 8)
 assert(Economy.multiplier(R, 2) == 2)

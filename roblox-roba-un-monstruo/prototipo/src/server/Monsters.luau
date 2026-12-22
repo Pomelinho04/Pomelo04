@@ -74,6 +74,8 @@ function Monsters.create(rarity, position)
 		slot = nil,
 		spot = nil,
 		state = "Home",
+		revengeFor = nil, -- UserId de quien puede recuperarlo con ventaja
+		revengeUntil = 0,
 		destroyed = false,
 	}
 	Monsters.setState(monster, "Home")

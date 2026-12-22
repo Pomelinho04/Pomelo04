@@ -9,6 +9,8 @@ export type Data = {
 	Rebirths: number,
 	Monsters: { string }, -- un texto por hueco posible; "" es vacío
 	Favorites: { number }, -- huecos favoritos, del más antiguo al más nuevo
+	PlayTime: number, -- segundos jugados
+	NoviceOver: boolean, -- ya robó a alguien: sin protección de nuevo
 }
 export type RebirthRules = { BaseCost: number, CostGrowth: number, IncomeBonus: number, ExtraFavoriteAt: { number } }
 export type Limits = { StartSlots: number, MaxSlots: number, MaxNet: number, Rebirth: RebirthRules }
@@ -82,6 +84,8 @@ function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean):
 		Rebirths = rebirths,
 		Monsters = monsters,
 		Favorites = favorites,
+		PlayTime = whole(source.PlayTime, 0, 1e9),
+		NoviceOver = source.NoviceOver == true,
 	}
 end
 
