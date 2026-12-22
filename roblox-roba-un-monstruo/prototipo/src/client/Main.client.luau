@@ -100,8 +100,7 @@ for _, side in { -1, 1 } do
 end
 
 local coinsText = make("TextLabel", {
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 12, 0.4, -34),
+	Position = UDim2.new(0, 12, 0.2, 0),
 	Size = UDim2.fromOffset(190, 32),
 	BackgroundTransparency = 1,
 	Font = Enum.Font.GothamBlack,
@@ -112,10 +111,28 @@ local coinsText = make("TextLabel", {
 	Text = "",
 }, gui)
 
-local netButton = make("TextButton", {
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 12, 0.4, 14),
-	Size = UDim2.fromOffset(150, 52),
+local function menuButton(order)
+	local button = make("TextButton", {
+		Position = UDim2.new(0, 12, 0.2, 36 + (order - 1) * 42),
+		Size = UDim2.fromOffset(150, 38),
+		BackgroundColor3 = DARK,
+		Font = Enum.Font.GothamBold,
+		TextScaled = true,
+		TextColor3 = WHITE,
+		Text = "",
+		Visible = false,
+	}, gui)
+	round(button, 10)
+	return button
+end
+local netButton = menuButton(1)
+local slotButton = menuButton(2)
+local rebirthButton = menuButton(3)
+
+local lockButton = make("TextButton", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -12, 0.2, 36),
+	Size = UDim2.fromOffset(130, 52),
 	BackgroundColor3 = DARK,
 	Font = Enum.Font.GothamBold,
 	TextScaled = true,
@@ -123,7 +140,44 @@ local netButton = make("TextButton", {
 	Text = "",
 	Visible = false,
 }, gui)
-round(netButton, 12)
+round(lockButton, 12)
+
+-- Renacer borra mucho: siempre pide confirmación.
+local confirm = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(340, 190),
+	BackgroundColor3 = DARK,
+	ZIndex = 5,
+	Visible = false,
+}, gui)
+round(confirm, 14)
+local confirmText = make("TextLabel", {
+	Position = UDim2.fromOffset(16, 12),
+	Size = UDim2.new(1, -32, 0, 112),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	TextScaled = true,
+	TextColor3 = WHITE,
+	ZIndex = 6,
+	Text = "",
+}, confirm)
+local function confirmButton(text, color, x)
+	local button = make("TextButton", {
+		Position = UDim2.new(x, 8, 1, -56),
+		Size = UDim2.new(0.5, -16, 0, 46),
+		BackgroundColor3 = color,
+		Font = Enum.Font.GothamBold,
+		TextScaled = true,
+		TextColor3 = WHITE,
+		ZIndex = 6,
+		Text = text,
+	}, confirm)
+	round(button, 10)
+	return button
+end
+local confirmNo = confirmButton("Ahora no", RED, 0)
+local confirmYes = confirmButton("¡Renacer!", GREEN, 0.5)
 
 local noSave = make("TextLabel", {
 	AnchorPoint = Vector2.new(0.5, 1),
@@ -277,7 +331,7 @@ end)
 
 ---------------------------------------------------------------- Monstruos: texto, botón y aspecto
 
-local bars = {} -- [Part] = { frame, fill }
+local bars = {} -- [Part] = { frame, fill, star }
 
 local function myNet()
 	return player:GetAttribute("Net") or 1
@@ -289,16 +343,32 @@ local function refresh(part)
 		return
 	end
 	local owner = part:GetAttribute("OwnerId")
-	prompt.Enabled = part:GetAttribute("State") == "Home"
+	local home = part:GetAttribute("State") == "Home"
+	local favorite = part:GetAttribute("Favorite") == true
+	prompt.Enabled = home
+	local star = part:FindFirstChild("Favorito")
+	if star then
+		star.Enabled = home and owner == player.UserId
+		star.ActionText = if favorite then "Quitar estrella" else "⭐ Favorito"
+	end
+	if bars[part] then
+		bars[part].star.Visible = favorite
+	end
 	if owner == player.UserId then
-		prompt.ActionText = "Vender por " .. Economy.format(Config.Rarities[part:GetAttribute("Rarity")].Income * Config.SellSeconds)
+		prompt.ActionText = "Vender por " .. Economy.format(
+			math.floor(
+				Config.Rarities[part:GetAttribute("Rarity")].Income
+					* Config.SellSeconds
+					* Economy.multiplier(Config.Rebirth, player:GetAttribute("Rebirths") or 0)
+			)
+		)
 		prompt.HoldDuration = Config.HoldWild
 	elseif owner == 0 then
 		local zone = part:GetAttribute("Zone") or 1
 		prompt.ActionText = if zone > myNet() then "🔒 Necesitas la red " .. zone else "Capturar"
 		prompt.HoldDuration = Config.HoldWild
 	else
-		prompt.ActionText = "Robar"
+		prompt.ActionText = if favorite then "⭐ Protegido" else "Robar"
 		prompt.HoldDuration = Config.HoldSteal
 	end
 end
@@ -308,6 +378,7 @@ local function addMonster(part)
 		return
 	end
 	part:WaitForChild("Accion")
+	part:WaitForChild("Favorito")
 	if bars[part] or part.Parent == nil then
 		return
 	end
@@ -333,14 +404,22 @@ local function addMonster(part)
 		Visible = false,
 	}, billboard)
 	local fill = make("Frame", { Size = UDim2.fromScale(0, 1), BorderSizePixel = 0 }, frame)
-	bars[part] = { frame = frame, fill = fill }
+	local star = make("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromOffset(30, 30),
+		BackgroundTransparency = 1,
+		TextScaled = true,
+		Text = "⭐",
+		Visible = false,
+	}, billboard)
+	bars[part] = { frame = frame, fill = fill, star = star }
 
-	part:GetAttributeChangedSignal("State"):Connect(function()
-		refresh(part)
-	end)
-	part:GetAttributeChangedSignal("OwnerId"):Connect(function()
-		refresh(part)
-	end)
+	for _, name in { "State", "OwnerId", "Favorite", "Zone" } do
+		part:GetAttributeChangedSignal(name):Connect(function()
+			refresh(part)
+		end)
+	end
 	refresh(part)
 end
 
@@ -354,6 +433,16 @@ end
 
 ---------------------------------------------------------------- Monedas y redes
 
+local function setOffer(button, text, cost, coins)
+	button.Visible = true
+	button.Text = if cost then text .. "\n💰 " .. Economy.format(cost) else text
+	button.BackgroundColor3 = if cost and coins >= cost then GREEN else DARK
+end
+
+local function rebirthCost()
+	return Economy.rebirthCost(Config.Rebirth, player:GetAttribute("Rebirths") or 0)
+end
+
 local function refreshMoney()
 	local coins = player:GetAttribute("Coins")
 	if coins == nil then
@@ -362,37 +451,108 @@ local function refreshMoney()
 	coinsText.Text = "💰 " .. Economy.format(coins) .. "  +" .. Economy.format(player:GetAttribute("Income") or 0) .. "/s"
 	noSave.Visible = player:GetAttribute("NoSave") == true
 
-	local level = myNet() + 1
-	local nextNet = Config.Nets[level]
-	netButton.Visible = true
-	if nextNet then
-		netButton.Text = "Red " .. level .. " (" .. nextNet.Zone .. ")\n💰 " .. Economy.format(nextNet.Cost)
-		netButton.BackgroundColor3 = if coins >= nextNet.Cost then GREEN else DARK
-	else
-		netButton.Text = "Red máxima"
-		netButton.BackgroundColor3 = DARK
-	end
+	local net = myNet() + 1
+	local nextNet = Config.Nets[net]
+	setOffer(
+		netButton,
+		if nextNet then "Red " .. net .. " (" .. nextNet.Zone .. ")" else "Red máxima",
+		nextNet and nextNet.Cost,
+		coins
+	)
+	local slots = player:GetAttribute("Slots") or Config.StartSlots
+	local slotCost = Config.SlotCosts[slots - Config.StartSlots + 1]
+	setOffer(slotButton, if slotCost then "Hueco " .. slots + 1 else "Huecos al máximo", slotCost, coins)
+	setOffer(rebirthButton, "Renacer", rebirthCost(), coins)
 end
 
-for _, name in { "Coins", "Income", "NoSave" } do
+for _, name in { "Coins", "Income", "NoSave", "Slots" } do
 	player:GetAttributeChangedSignal(name):Connect(refreshMoney)
 end
-player:GetAttributeChangedSignal("Net"):Connect(function()
-	refreshMoney()
-	for part in bars do
-		refresh(part)
-	end
-end)
+for _, name in { "Net", "Rebirths" } do
+	player:GetAttributeChangedSignal(name):Connect(function()
+		refreshMoney()
+		for part in bars do
+			refresh(part)
+		end
+	end)
+end
 refreshMoney()
 
 netButton.Activated:Connect(function()
 	Remotes.BuyNet:FireServer()
+end)
+slotButton.Activated:Connect(function()
+	Remotes.BuySlot:FireServer()
+end)
+rebirthButton.Activated:Connect(function()
+	if (player:GetAttribute("Coins") or 0) < rebirthCost() then
+		show("Te faltan monedas para renacer", RED)
+		return
+	end
+	local rebirths = player:GetAttribute("Rebirths") or 0
+	confirmText.Text = "Ingresos ×"
+		.. Economy.multiplier(Config.Rebirth, rebirths + 1)
+		.. " para siempre.\nPierdes monedas, red, huecos comprados y todos los monstruos sin ⭐."
+	confirm.Visible = true
+end)
+confirmNo.Activated:Connect(function()
+	confirm.Visible = false
+end)
+confirmYes.Activated:Connect(function()
+	confirm.Visible = false
+	Remotes.Rebirth:FireServer()
+end)
+
+---------------------------------------------------------------- Cerrojo
+
+local function refreshBases()
+	local now = workspace:GetServerTimeNow()
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	for _, floor in CollectionService:GetTagged("Base") do
+		local lockedUntil = floor:GetAttribute("LockedUntil") or 0
+		local locked = now < lockedUntil
+		local mine = floor:GetAttribute("OwnerId") == player.UserId
+
+		-- Los muros solo frenan a los demás. A quien ya está dentro le dejan salir.
+		local inside = false
+		if root then
+			local offset = root.Position - floor.Position
+			local reach = Config.Map.BaseHalfSize + 2
+			inside = math.abs(offset.X) < reach and math.abs(offset.Z) < reach
+		end
+		for _, wall in floor:GetChildren() do
+			if wall.Name == "Muro" then
+				wall.Transparency = if locked then 0.6 else 1
+				wall.CanCollide = locked and not mine and not inside
+			end
+		end
+
+		if mine and player:GetAttribute("Coins") ~= nil then
+			lockButton.Visible = true
+			local readyAt = if lockedUntil > 0 then lockedUntil + Config.Lock.Cooldown else 0
+			if locked then
+				lockButton.Text = "🔒 Cerrada\n" .. math.ceil(lockedUntil - now) .. " s"
+				lockButton.BackgroundColor3 = Color3.fromRGB(220, 170, 30)
+			elseif now < readyAt then
+				lockButton.Text = "Recargando\n" .. math.ceil(readyAt - now) .. " s"
+				lockButton.BackgroundColor3 = DARK
+			else
+				lockButton.Text = "🔓 Cerrar base"
+				lockButton.BackgroundColor3 = GREEN
+			end
+		end
+	end
+end
+
+lockButton.Activated:Connect(function()
+	Remotes.LockBase:FireServer()
 end)
 
 ---------------------------------------------------------------- Efectos por fotograma
 
 local shaking = false
 RunService.RenderStepped:Connect(function()
+	refreshBases()
 	local rageAt, max = Config.Fury.RageAt, Config.Fury.Max
 	for part, bar in bars do
 		local fury = part:GetAttribute("Fury") or 0

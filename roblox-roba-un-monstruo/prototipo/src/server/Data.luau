@@ -26,7 +26,12 @@ local function isRarity(value)
 end
 
 local function clean(raw)
-	return Economy.sanitize(raw, Config.Slots, #Config.Nets, isRarity)
+	return Economy.sanitize(raw, {
+		StartSlots = Config.StartSlots,
+		MaxSlots = Config.StartSlots + #Config.SlotCosts,
+		MaxNet = #Config.Nets,
+		Rebirth = Config.Rebirth,
+	}, isRarity)
 end
 
 -- Devuelve: "ok" + datos, "locked" o "error" + mensaje

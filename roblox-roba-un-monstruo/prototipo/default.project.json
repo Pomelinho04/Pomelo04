@@ -13,6 +13,9 @@
         "FuryResult": { "$className": "RemoteEvent" },
         "CarryChanged": { "$className": "RemoteEvent" },
         "Alarm": { "$className": "RemoteEvent" },
+        "BuySlot": { "$className": "RemoteEvent" },
+        "Rebirth": { "$className": "RemoteEvent" },
+        "LockBase": { "$className": "RemoteEvent" },
         "BuyNet": { "$className": "RemoteEvent" },
         "Knock": { "$className": "RemoteEvent" },
         "Notice": { "$className": "RemoteEvent" }

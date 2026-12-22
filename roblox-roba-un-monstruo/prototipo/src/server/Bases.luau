@@ -1,8 +1,11 @@
 -- Bases, huecos y dueños. Una base sin jugador se llena de monstruos de práctica.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local Economy = require(ReplicatedStorage.Shared.Economy)
 local Data = require(script.Parent.Data)
 local Monsters = require(script.Parent.Monsters)
+
+local Remotes = ReplicatedStorage.Remotes
 
 local Bases = {}
 Bases.list = {}
@@ -44,12 +47,12 @@ end
 
 local function fillWithPractice(base)
 	base.label.Text = "Base de práctica (¡róbala!)"
-	for slot in base.slots do
+	for slot in Config.BotRarities do
 		addPracticeMonster(base, slot)
 	end
 end
 
-local function clear(base)
+function Bases.clear(base)
 	for slot, monster in table.clone(base.monsters) do
 		Bases.beforeClear(monster)
 		base.monsters[slot] = nil
@@ -57,10 +60,86 @@ local function clear(base)
 	end
 end
 
+function Bases.slotCount(base)
+	local data = base.owner and Data.get(base.owner)
+	return if data then data.Slots else Config.StartSlots
+end
+
+-- Pone al día lo que se ve de la base: huecos, favoritos, dueño y cerrojo.
+function Bases.refresh(base)
+	local count = Bases.slotCount(base)
+	for slot, pad in base.pads do
+		pad.Color = if slot <= count then Color3.fromRGB(235, 235, 235) else Color3.fromRGB(45, 45, 55)
+	end
+	local data = base.owner and Data.get(base.owner)
+	for slot, monster in base.monsters do
+		monster.part:SetAttribute("Favorite", data ~= nil and table.find(data.Favorites, slot) ~= nil)
+	end
+	base.floor:SetAttribute("OwnerId", ownerId(base))
+	base.floor:SetAttribute("LockedUntil", base.lockedUntil)
+end
+
+function Bases.isFavorite(monster)
+	local owner = monster.base and monster.base.owner
+	local data = owner and Data.get(owner)
+	return data ~= nil and table.find(data.Favorites, monster.slot) ~= nil
+end
+
+function Bases.toggleFavorite(player, monster)
+	local base, data = Bases.of(player), Data.get(player)
+	if not base or not data or monster.base ~= base or monster.state ~= "Home" then
+		return
+	end
+	local now = workspace:GetServerTimeNow()
+	if now < base.favoriteReadyAt then
+		local left = math.ceil(base.favoriteReadyAt - now)
+		Remotes.Notice:FireClient(player, "Podrás cambiar de favorito en " .. left .. " s", "bad")
+		return
+	end
+	base.favoriteReadyAt = now + Config.FavoriteCooldown
+
+	local index = table.find(data.Favorites, monster.slot)
+	if index then
+		table.remove(data.Favorites, index)
+	else
+		table.insert(data.Favorites, monster.slot)
+		if #data.Favorites > Economy.favoriteLimit(Config.Rebirth, data.Rebirths) then
+			table.remove(data.Favorites, 1) -- sale el más antiguo
+		end
+		Remotes.Notice:FireClient(player, "⭐ Protegido: nadie puede robarlo y lo conservas al renacer", "good")
+	end
+	Bases.refresh(base)
+	Data.saveSoon(player)
+end
+
+function Bases.isLocked(base)
+	return workspace:GetServerTimeNow() < base.lockedUntil
+end
+
+-- Quien ya se esté llevando un monstruo puede escapar: el cerrojo se echa a tiempo o no sirve.
+function Bases.lock(player)
+	local base = Bases.of(player)
+	if not base or not Data.get(player) then
+		return
+	end
+	local now = workspace:GetServerTimeNow()
+	if base.lockedUntil > 0 and now < base.lockedUntil + Config.Lock.Cooldown then
+		return
+	end
+	base.lockedUntil = now + Config.Lock.Duration
+	Bases.refresh(base)
+end
+
+local function resetTimers(base)
+	base.lockedUntil = 0
+	base.favoriteReadyAt = 0
+end
+
 function Bases.init(list)
 	Bases.list = list
 	for _, base in list do
 		fillWithPractice(base)
+		Bases.refresh(base)
 	end
 end
 
@@ -76,8 +155,10 @@ end
 function Bases.claim(player)
 	for _, base in Bases.list do
 		if base.owner == nil then
-			clear(base)
+			Bases.clear(base)
 			base.owner = player
+			resetTimers(base)
+			Bases.refresh(base)
 			base.label.Text = "Base de " .. player.DisplayName
 			return base
 		end
@@ -92,19 +173,22 @@ function Bases.restore(base, rarities)
 			Bases.put(base, slot, Monsters.create(rarity, base.slots[slot]))
 		end
 	end
+	Bases.refresh(base)
 end
 
 function Bases.release(player)
 	local base = Bases.of(player)
 	if base then
-		clear(base)
+		Bases.clear(base)
 		base.owner = nil
+		resetTimers(base)
 		fillWithPractice(base)
+		Bases.refresh(base)
 	end
 end
 
 function Bases.freeSlot(base)
-	for slot in base.slots do
+	for slot = 1, Bases.slotCount(base) do
 		if base.monsters[slot] == nil then
 			return slot
 		end

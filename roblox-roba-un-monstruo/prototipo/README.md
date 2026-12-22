@@ -16,11 +16,20 @@ Necesitas un ordenador con Roblox Studio.
 |---|---|---|---|
 | Capturar, robar o vender | Mantener E | Mantener el botón | Mantener X |
 | Responder a la flecha | Q izquierda, E derecha | Botones grandes | L1 / R1 |
+| Marcar favorito | Mantener F | Mantener el botón | Mantener Y |
 | Bate | 1 y clic | Tocar el bate y la pantalla | Equipar y R2 |
 
-Entra en tu base con el monstruo para quedártelo. Con los 6 huecos llenos, vende uno.
+Entra en tu base con el monstruo para quedártelo. Con todos los huecos llenos, vende uno.
 
-El botón de la izquierda compra la siguiente red y se pone verde cuando te alcanza. Cada red abre la siguiente zona del bosque.
+Los botones de la izquierda se ponen verdes cuando te alcanza:
+
+- **Red:** abre la siguiente zona del bosque.
+- **Hueco:** sitio para otro monstruo, hasta 12.
+- **Renacer:** +50 % de ingresos para siempre. Pierdes monedas, red, huecos comprados y todo monstruo sin ⭐.
+
+A la derecha, **Cerrar base** impide robarte durante 60 s y tarda 120 s en recargar.
+
+El **favorito** ⭐ no se puede robar y se conserva al renacer. Empiezas con uno; ganas otro en los renaceres 3 y 6.
 
 ## Activar el guardado
 
@@ -30,7 +39,7 @@ Al abrir el archivo sin publicar, el juego funciona **sin guardar** y lo avisa a
 2. En la configuración del juego, apartado de seguridad, activa el acceso de Studio a los servicios de API.
 3. Limita el servidor a **2 jugadores**. Un tercero solo puede mirar.
 
-Se guarda cada minuto, al salir, tras cada robo entre jugadores y al comprar una red. Studio usa los mismos datos que el juego publicado: para empezar de cero, cambia `StoreName` en `Config`.
+Se guarda cada minuto, al salir, tras cada robo entre jugadores y al comprar, marcar favorito o renacer. Studio usa los mismos datos que el juego publicado: para empezar de cero, cambia `StoreName` en `Config`.
 
 Si una partida no carga, el juego expulsa al jugador con un aviso en vez de dejarle jugar, para no pisar sus datos. Tras caerse un servidor, puede tardar hasta 3 minutos en dejarle volver.
 
@@ -47,7 +56,7 @@ Todos los números están en `ReplicatedStorage > Shared > Config`. Lo primero q
 
 ## Qué no incluye todavía
 
-Huecos extra, renacer, ingresos sin conexión, cerrojo, trampas, protecciones, tienda y sonido. Es solo para 2 jugadores.
+Ingresos sin conexión, trampas, el resto de protecciones contra robos (jugadores nuevos, venganza, límites), Luna Roja, tienda y sonido. Es solo para 2 jugadores.
 
 ## Para programar
 

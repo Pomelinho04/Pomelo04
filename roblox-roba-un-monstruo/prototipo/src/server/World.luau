@@ -1,4 +1,5 @@
 -- Construye el mapa del prototipo con piezas simples.
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 
@@ -49,6 +50,7 @@ function World.build()
 		local color = Color3.fromHex(Config.Map.BaseColors[index])
 		local floor = part("Base" .. index, Vector3.new(half * 2, 0.4, half * 2), Vector3.new(x, 0.2, 0), color, map)
 
+		CollectionService:AddTag(floor, "Base")
 		local label = sign(floor)
 
 		local spawnPad = Instance.new("SpawnLocation")
@@ -61,11 +63,20 @@ function World.build()
 		spawnPad.Color = color
 		spawnPad.Parent = map
 
-		local slots = {}
-		for row = 0, 1 do
-			for column = -1, 1 do
-				local slot = Vector3.new(x + column * 9, 0.5, -10 + row * 10)
-				part("Hueco", Vector3.new(5, 0.2, 5), slot, Color3.fromRGB(235, 235, 235), map)
+		-- El cliente los muestra y los hace sólidos mientras el cerrojo está echado.
+		for _, side in { { 0, half, half * 2, 1 }, { 0, -half, half * 2, 1 }, { half, 0, 1, half * 2 }, { -half, 0, 1, half * 2 } } do
+			local wall = part("Muro", Vector3.new(side[3], 14, side[4]), Vector3.new(x + side[1], 7, side[2]), color, floor)
+			wall.Transparency = 1
+			wall.CanCollide = false
+			wall.CanQuery = false
+			wall.Material = Enum.Material.Neon
+		end
+
+		local slots, pads = {}, {}
+		for row = 0, 2 do
+			for column = 0, 3 do
+				local slot = Vector3.new(x - 10.5 + column * 7, 0.5, -11 + row * 7)
+				table.insert(pads, part("Hueco", Vector3.new(5, 0.2, 5), slot, Color3.fromRGB(235, 235, 235), map))
 				table.insert(slots, slot + Vector3.new(0, Config.Map.MonsterSize / 2 + 0.1, 0))
 			end
 		end
@@ -74,6 +85,10 @@ function World.build()
 			index = index,
 			center = Vector3.new(x, 0, 0),
 			label = label,
+			floor = floor,
+			pads = pads,
+			lockedUntil = 0,
+			favoriteReadyAt = 0,
 			spawnPad = spawnPad,
 			slots = slots,
 			monsters = {},

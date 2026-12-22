@@ -50,13 +50,13 @@ Los fallos permitidos salen de `prototipo/tests/furia.luau`: 16 s, reacción de 
 **Robar:** entra en una base abierta, mantén pulsado 2 s sobre un monstruo y llévatelo. El dueño recibe una alarma y ve al ladrón con una línea roja. El robo cuenta al cruzar tu puerta.
 
 **Defender:**
-- **Cerrojo:** cierra la base 60 s; luego tarda 120 s en recargar.
+- **Cerrojo:** cierra la base 60 s; luego tarda 120 s en recargar. No detiene a quien ya se lleva un monstruo.
 - **Bate:** gratis para todos. Empuja y suma 30 de Furia. Recarga de 3 s.
 - **Trampas:** hasta 2 en tu base; frenan al ladrón 2 s.
 
 **Para que perder no eche a la gente:**
 - Los nuevos no pueden ser robados en sus primeros 10 minutos de juego, salvo que roben antes.
-- Tu monstruo **favorito** nunca se puede robar.
+- Tu monstruo **favorito** nunca se puede robar. Solo se cambia una vez por minuto, para no hacerlo al ver llegar al ladrón.
 - Tras sufrir un robo, tu base queda protegida 90 s.
 - Máximo 3 monstruos perdidos por sesión.
 - **Venganza:** durante 5 minutos, recuperar lo tuyo genera la mitad de Furia.
@@ -107,36 +107,21 @@ Empiezas con 6 huecos y puedes llegar a 12. Precios del 7.º al 12.º: 100, 600,
 
 ### Ritmo medido en el prototipo
 
-Un bot jugó 40 partidas sobre el código real, con 6 huecos, un 70 % de viajes sin fallos en la Furia y cogiendo siempre el mejor monstruo a la vista:
+Un bot jugó 40 partidas sobre el código real: 70 % de viajes sin fallos en la Furia, siempre el mejor monstruo a la vista y el más valioso como favorito. Medianas:
 
-| Red | 2 | 3 | 4 | 5 |
-|---|---|---|---|---|
-| Minuto (mediana) | 2 | 4 | 10 | 21 |
+| Red 2 | Red 3 | Red 4 | Red 5 | 12 huecos | Primer renacer |
+|---|---|---|---|---|---|
+| min 2 | min 4 | min 10 | min 24 | min 28 | min 34 |
 
-Con los precios originales (150, 1.500, 12.000 y 90.000) llegaba a la red 5 en unos 9 minutos, porque poder elegir entre los monstruos visibles acelera mucho. Por eso subieron.
+| Renacer | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Minutos desde el anterior | 34 | 20 | 22 | 29 | 35 | 51 | 86 |
 
-### Ritmo simulado (modelo inicial)
+El segundo es más rápido porque conservas el favorito: premia haber renacido. El resultado varía mucho con la suerte (el primero fue de 26 a 61 minutos).
 
-**Pendiente de rehacer:** estas tablas usan los precios de red originales. Hay que recalcular huecos y renacer cuando se programen.
+Las redes subieron de precio porque, con los originales (150, 1.500, 12.000 y 90.000), se llegaba a la red 5 en unos 9 minutos.
 
-Mediana de 400 partidas simuladas por fila, con un 70 % de viajes con éxito:
-
-| Momento | Minuto |
-|---|---|
-| Red 2 | 3 |
-| Red 3 | 6 |
-| Red 4 | 12 |
-| Red 5 | 21 |
-| 12 huecos | 30 |
-| Primer renacer | 40 |
-
-| Renacer | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
-|---|---|---|---|---|---|---|---|---|
-| Minutos desde el anterior | 40 | 39 | 42 | 48 | 57 | 72 | 95 | 131 |
-
-Con un 50 % de éxito, el primero tarda 47 minutos. Probé también a multiplicar el precio por 4, pero el quinto pasaba de 4 horas.
-
-**Límites de la simulación:** no incluye robos, Luna Roja, ingresos sin conexión, pases ni el favorito conservado. Casi todos aceleran el progreso; los robos sufridos lo frenan. Hay que reajustar con jugadores reales.
+**Límites:** el bot juega solo, sin robos entre jugadores, y decide mejor que una persona nueva. Hay que reajustar con gente real.
 
 ## 7. Volver mañana
 

@@ -122,11 +122,23 @@ function Carry.interact(player, monster)
 		return
 	end
 	if monster.base == base then
-		local price = Config.Rarities[monster.rarity].Income * Config.SellSeconds
+		if Bases.isFavorite(monster) then
+			Remotes.Notice:FireClient(player, "Es tu favorito: quítale la estrella para venderlo", "bad")
+			return
+		end
+		local price = Coins.salePrice(player, monster.rarity)
 		Bases.detach(monster)
 		Monsters.destroy(monster)
 		Coins.add(player, price)
 		Remotes.Notice:FireClient(player, "Vendido por " .. price .. " monedas", "good")
+		return
+	end
+	if monster.base and Bases.isLocked(monster.base) then
+		Remotes.Notice:FireClient(player, "🔒 La base está cerrada", "bad")
+		return
+	end
+	if Bases.isFavorite(monster) then
+		Remotes.Notice:FireClient(player, "⭐ Es su favorito: no se puede robar", "bad")
 		return
 	end
 	if monster.spot and monster.spot.zone > Coins.net(player) then
@@ -198,12 +210,12 @@ function Carry.drop(player, reason)
 	end
 end
 
--- La base del monstruo desaparece: se corta el robo sin premio.
+-- La base del monstruo se vacía: se corta el robo sin premio.
 function Carry.cancelMonster(monster)
 	for _, carry in table.clone(active) do
 		if carry.monster == monster then
-			stop(carry, nil, "el dueño se ha ido")
-			Remotes.Notice:FireClient(carry.player, "El dueño se ha ido con su monstruo", "bad")
+			stop(carry, nil, "robo cortado")
+			Remotes.Notice:FireClient(carry.player, "El dueño se ha ido o ha renacido", "bad")
 		end
 	end
 end

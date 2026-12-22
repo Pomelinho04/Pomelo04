@@ -22,7 +22,16 @@ local Config = {
 	FleeSpeed = 45, -- velocidad del monstruo al escapar
 	WildRespawn = 8,
 	BotRefill = 30,
-	Slots = 6,
+	StartSlots = 6,
+	SlotCosts = { 100, 600, 4000, 25000, 100000, 300000 }, -- huecos 7 a 12
+	Rebirth = {
+		BaseCost = 1000000,
+		CostGrowth = 2,
+		IncomeBonus = 0.5,
+		ExtraFavoriteAt = { 3, 6 }, -- renaceres que dan otro favorito
+	},
+	FavoriteCooldown = 60, -- para que no se cambie de favorito al ver llegar al ladrón
+	Lock = { Duration = 60, Cooldown = 120 },
 	SellSeconds = 30, -- vender da estos segundos de ingresos
 
 	Bat = { Range = 9, Cooldown = 3, Knockback = 45 },

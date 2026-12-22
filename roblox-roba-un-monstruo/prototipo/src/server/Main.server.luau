@@ -11,11 +11,13 @@ local Carry = require(script.Parent.Carry)
 local Coins = require(script.Parent.Coins)
 local Data = require(script.Parent.Data)
 local Bat = require(script.Parent.Bat)
+local Rebirth = require(script.Parent.Rebirth)
 local Remotes = ReplicatedStorage.Remotes
 
 Players.CharacterAutoLoads = false
 
 Monsters.onTriggered = Carry.interact
+Monsters.onFavorite = Bases.toggleFavorite
 Bases.beforeClear = Carry.cancelMonster
 
 local layout = World.build()
@@ -86,6 +88,9 @@ end)
 
 Remotes.FuryAnswer.OnServerEvent:Connect(Carry.answer)
 Remotes.BuyNet.OnServerEvent:Connect(Coins.buyNet)
+Remotes.BuySlot.OnServerEvent:Connect(Coins.buySlot)
+Remotes.Rebirth.OnServerEvent:Connect(Rebirth.request)
+Remotes.LockBase.OnServerEvent:Connect(Bases.lock)
 RunService.Heartbeat:Connect(Carry.step)
 
 task.spawn(function()

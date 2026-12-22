@@ -10,6 +10,7 @@ local Economy = require(ReplicatedStorage.Shared.Economy)
 
 local Monsters = {}
 Monsters.onTriggered = nil -- lo asigna Main: function(player, monster)
+Monsters.onFavorite = nil -- igual
 
 local folder = Instance.new("Folder")
 folder.Name = "Monstruos"
@@ -51,6 +52,19 @@ function Monsters.create(rarity, position)
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = part
 
+	-- Segundo botón, que el cliente solo enseña al dueño.
+	local star = Instance.new("ProximityPrompt")
+	star.Name = "Favorito"
+	star.ObjectText = info.Monster
+	star.ActionText = "Favorito"
+	star.HoldDuration = 0.5
+	star.KeyboardKeyCode = Enum.KeyCode.F
+	star.GamepadKeyCode = Enum.KeyCode.ButtonY
+	star.UIOffset = Vector2.new(0, 80)
+	star.MaxActivationDistance = 9
+	star.RequiresLineOfSight = false
+	star.Parent = part
+
 	local monster = {
 		id = nextId,
 		rarity = rarity,
@@ -66,6 +80,12 @@ function Monsters.create(rarity, position)
 	prompt.Triggered:Connect(function(player)
 		if Monsters.onTriggered then
 			Monsters.onTriggered(player, monster)
+		end
+	end)
+
+	star.Triggered:Connect(function(player)
+		if Monsters.onFavorite then
+			Monsters.onFavorite(player, monster)
 		end
 	end)
 

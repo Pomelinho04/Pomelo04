@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local Economy = require(ReplicatedStorage.Shared.Economy)
 local Bases = require(script.Parent.Bases)
 local Data = require(script.Parent.Data)
 local Remotes = ReplicatedStorage.Remotes
@@ -9,31 +10,37 @@ local Remotes = ReplicatedStorage.Remotes
 local Coins = {}
 
 -- Los atributos solo sirven para mostrarlos: el valor real está en Data.
-local function publish(player, data)
+function Coins.publish(player)
+	local data = Data.get(player)
 	player:SetAttribute("Coins", data.Coins)
 	player:SetAttribute("Net", data.Net)
+	player:SetAttribute("Slots", data.Slots)
+	player:SetAttribute("Rebirths", data.Rebirths)
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
 		stats.Monedas.Value = data.Coins
+		stats.Renaceres.Value = data.Rebirths
 	end
 end
 
 function Coins.setup(player)
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
-	local value = Instance.new("IntValue")
-	value.Name = "Monedas"
-	value.Parent = stats
+	for _, name in { "Monedas", "Renaceres" } do
+		local value = Instance.new("IntValue")
+		value.Name = name
+		value.Parent = stats
+	end
 	stats.Parent = player
 	player:SetAttribute("NoSave", not Data.canSave(player))
-	publish(player, Data.get(player))
+	Coins.publish(player)
 end
 
 function Coins.add(player, amount)
 	local data = Data.get(player)
 	if data then
 		data.Coins += amount
-		publish(player, data)
+		Coins.publish(player)
 	end
 end
 
@@ -54,22 +61,49 @@ function Coins.buyNet(player)
 	end
 	data.Coins -= nextNet.Cost
 	data.Net += 1
-	publish(player, data)
+	Coins.publish(player)
 	Data.saveSoon(player)
 	Remotes.Notice:FireClient(player, "¡Red " .. data.Net .. "! Ya puedes cazar en: " .. nextNet.Zone, "good")
+end
+
+function Coins.buySlot(player)
+	local data = Data.get(player)
+	local cost = data and Config.SlotCosts[data.Slots - Config.StartSlots + 1]
+	if not cost then
+		return
+	end
+	if data.Coins < cost then
+		Remotes.Notice:FireClient(player, "Te faltan monedas para otro hueco", "bad")
+		return
+	end
+	data.Coins -= cost
+	data.Slots += 1
+	Coins.publish(player)
+	Bases.refresh(Bases.of(player))
+	Data.saveSoon(player)
+	Remotes.Notice:FireClient(player, "¡Ya tienes " .. data.Slots .. " huecos!", "good")
+end
+
+-- Lo que se gana al vender un monstruo.
+function Coins.salePrice(player, rarity)
+	local data = Data.get(player)
+	local bonus = Economy.multiplier(Config.Rebirth, if data then data.Rebirths else 0)
+	return math.floor(Config.Rarities[rarity].Income * Config.SellSeconds * bonus)
 end
 
 -- Llamar cada segundo. Un monstruo que está siendo robado no produce.
 function Coins.step()
 	for _, player in Players:GetPlayers() do
 		local base = Bases.of(player)
-		if base and Data.get(player) then
+		local data = Data.get(player)
+		if base and data then
 			local income = 0
 			for _, monster in base.monsters do
 				if monster.state == "Home" then
 					income += Config.Rarities[monster.rarity].Income
 				end
 			end
+			income = math.floor(income * Economy.multiplier(Config.Rebirth, data.Rebirths))
 			player:SetAttribute("Income", income)
 			Coins.add(player, income)
 		end
