@@ -9,6 +9,8 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Economy = require(ReplicatedStorage.Shared:WaitForChild("Economy"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local Looks = require(script.Parent:WaitForChild("Looks"))
+local Swing = require(script.Parent:WaitForChild("Swing"))
 local player = Players.LocalPlayer
 
 local GREEN = Color3.fromRGB(70, 200, 90)
@@ -447,13 +449,14 @@ local function addMonster(part)
 		Text = "⭐",
 		Visible = false,
 	}, billboard)
+	local model = Looks.add(part)
 	-- Lo que te acaban de robar se ve a través de las paredes.
 	local glow = make("Highlight", {
 		FillColor = Color3.fromRGB(255, 120, 30),
 		FillTransparency = 0.4,
 		DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
 		Enabled = false,
-	}, part)
+	}, model)
 	bars[part] = { frame = frame, fill = fill, star = star, glow = glow }
 
 	for _, name in { "State", "OwnerId", "Favorite", "Zone", "RevengeFor" } do
@@ -467,6 +470,7 @@ end
 CollectionService:GetInstanceAddedSignal("Monstruo"):Connect(addMonster)
 CollectionService:GetInstanceRemovedSignal("Monstruo"):Connect(function(part)
 	bars[part] = nil
+	Looks.remove(part)
 end)
 for _, part in CollectionService:GetTagged("Monstruo") do
 	addMonster(part)
@@ -611,8 +615,11 @@ end)
 ---------------------------------------------------------------- Efectos por fotograma
 
 local shaking = false
-RunService.RenderStepped:Connect(function()
+Swing.start()
+RunService.RenderStepped:Connect(function(dt)
 	refreshBases()
+	Looks.step(os.clock(), dt)
+	Swing.step()
 	local rageAt, max = Config.Fury.RageAt, Config.Fury.Max
 	for part, bar in bars do
 		local fury = part:GetAttribute("Fury") or 0
@@ -620,12 +627,6 @@ RunService.RenderStepped:Connect(function()
 		bar.frame.Visible = part:GetAttribute("State") == "Carried"
 		bar.fill.Size = UDim2.fromScale(fury / max, 1)
 		bar.fill.BackgroundColor3 = color
-
-		-- A partir de RageAt se hincha y se pone rojo.
-		local rage = math.clamp((fury - rageAt) / (max - rageAt), 0, 1)
-		local size = Config.Map.MonsterSize * (1 + 0.4 * rage)
-		part.Size = Vector3.new(size, size, size)
-		part.Color = Color3.fromHex(Config.Rarities[part:GetAttribute("Rarity")].Color):Lerp(RED, rage)
 
 		if part == carried then
 			furyFill.Size = UDim2.fromScale(fury / max, 1)

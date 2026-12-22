@@ -2,6 +2,8 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local PropArt = require(ReplicatedStorage.Shared.PropArt)
+local Shapes = require(ReplicatedStorage.Shared.Shapes)
 
 local World = {}
 
@@ -41,7 +43,8 @@ function World.build()
 	map.Name = "Mapa"
 	map.Parent = workspace
 
-	part("Suelo", Vector3.new(400, 4, 540), Vector3.new(0, -2, -130), Color3.fromRGB(95, 160, 85), map)
+	local grass = part("Suelo", Vector3.new(400, 4, 540), Vector3.new(0, -2, -130), Color3.fromRGB(95, 160, 85), map)
+	grass.Material = Enum.Material.Grass
 
 	local layout = { bases = {}, spots = {} }
 	local half = Config.Map.BaseHalfSize
@@ -50,7 +53,16 @@ function World.build()
 		local color = Color3.fromHex(Config.Map.BaseColors[index])
 		local floor = part("Base" .. index, Vector3.new(half * 2, 0.4, half * 2), Vector3.new(x, 0.2, 0), color, map)
 
+		floor.Transparency = 1 -- encima van los tablones del decorado
 		CollectionService:AddTag(floor, "Base")
+		local decor = Instance.new("Model")
+		decor.Name = "Decorado" .. index
+		for _, piece in PropArt.base(Config.Map.BaseColors[index], half) do
+			local object = Shapes.make(piece)
+			object.CFrame = CFrame.new(x, 0, 0) * Shapes.offset(piece)
+			object.Parent = decor
+		end
+		decor.Parent = map
 		local label = sign(floor)
 
 		local spawnPad = Instance.new("SpawnLocation")
@@ -60,7 +72,7 @@ function World.build()
 		spawnPad.Anchored = true
 		spawnPad.Neutral = true
 		spawnPad.Duration = 0
-		spawnPad.Color = color
+		spawnPad.Transparency = 1
 		spawnPad.Parent = map
 
 		-- El cliente los muestra y los hace sólidos mientras el cerrojo está echado.
@@ -75,8 +87,12 @@ function World.build()
 		local slots, pads = {}, {}
 		for row = 0, 2 do
 			for column = 0, 3 do
-				local slot = Vector3.new(x - 10.5 + column * 7, 0.5, -11 + row * 7)
-				table.insert(pads, part("Hueco", Vector3.new(5, 0.2, 5), slot, Color3.fromRGB(235, 235, 235), map))
+				local slot = Vector3.new(x - 10.5 + column * 7, 0.8, -11 + row * 7)
+				local pad = Shapes.make({ k = "cyl", s = { 5, 0.5, 5 }, p = { slot.X, 0.65, slot.Z }, c = "#EBEBEB", m = "Marble", solid = true })
+				pad.Name = "Hueco"
+				pad.CFrame = Shapes.offset({ k = "cyl", p = { slot.X, 0.65, slot.Z } })
+				pad.Parent = map
+				table.insert(pads, pad)
 				table.insert(slots, slot + Vector3.new(0, Config.Map.MonsterSize / 2 + 0.1, 0))
 			end
 		end

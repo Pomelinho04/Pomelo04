@@ -41,7 +41,7 @@ local Config = {
 	Lock = { Duration = 60, Cooldown = 120 },
 	SellSeconds = 30, -- vender da estos segundos de ingresos
 
-	Bat = { Range = 9, Cooldown = 3, Knockback = 45 },
+	Bat = { Range = 9, Cooldown = 3, Knockback = 45, SwingTime = 0.4 }, -- Cooldown: entre golpes que aciertan
 
 	RarityOrder = { "Comun", "PocoComun", "Raro", "Epico", "Legendario", "Mitico", "Secreto" },
 	Rarities = {

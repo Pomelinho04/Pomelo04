@@ -51,7 +51,7 @@ Los fallos permitidos salen de `prototipo/tests/furia.luau`: 16 s, reacción de 
 
 **Defender:**
 - **Cerrojo:** cierra la base 60 s; luego tarda 120 s en recargar. No detiene a quien ya se lleva un monstruo.
-- **Bate:** gratis para todos. Empuja y suma 30 de Furia. Recarga de 3 s.
+- **Bate:** gratis para todos. Empuja y suma 30 de Furia. Tras acertar, recarga de 3 s; fallar no la gasta.
 - **Trampas:** hasta 2 en tu base; frenan al ladrón 2 s.
 
 **Para que perder no eche a la gente:**

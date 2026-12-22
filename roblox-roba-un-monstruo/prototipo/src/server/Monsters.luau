@@ -34,7 +34,8 @@ function Monsters.create(rarity, position)
 	part.Size = Vector3.new(size, size, size)
 	part.Position = position
 	part.Color = Color3.fromHex(info.Color)
-	part.Material = Enum.Material.SmoothPlastic
+	part.Transparency = 1 -- el aspecto lo dibuja cada cliente (Looks)
+	part.CastShadow = false
 	part.Anchored = true
 	part.CanCollide = false
 	part.Massless = true

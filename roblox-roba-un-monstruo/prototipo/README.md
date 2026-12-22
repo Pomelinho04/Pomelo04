@@ -1,6 +1,6 @@
 # Prototipo de Roba un Monstruo
 
-Captura cubos, llévalos a tu base sin que se escapen, gana monedas y compra redes para cazar más lejos.
+Captura monstruos, llévalos a tu base sin que se escapen, gana monedas y compra redes para cazar más lejos.
 
 ## Probarlo
 
@@ -72,5 +72,6 @@ Ingresos sin conexión, trampas, Luna Roja, tienda y sonido. Es solo para 2 juga
 
 ## Para programar
 
+- `src/shared/MonsterArt.luau` y `PropArt.luau`: el aspecto de monstruos, bases y bate, pieza a pieza. En `vistas/` hay imágenes orientativas; no son capturas de Roblox.
 - `src/`: el código. El `.rbxlx` se genera con `rojo build -o RobaUnMonstruo.rbxlx`; los cambios hechos en Studio no vuelven solos a `src/`.
 - `luau tests/furia.luau` y `luau tests/economia.luau`: comprueban la Furia y la economía.
