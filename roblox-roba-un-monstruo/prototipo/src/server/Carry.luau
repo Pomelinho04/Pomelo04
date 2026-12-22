@@ -1,0 +1,223 @@
+-- Cargar, Furia, entrega y escape. El servidor decide todo.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Fury = require(ReplicatedStorage.Shared.Fury)
+local Bases = require(script.Parent.Bases)
+local Monsters = require(script.Parent.Monsters)
+local Remotes = ReplicatedStorage.Remotes
+
+local Carry = {}
+local active = {} -- [Player] = carga en curso
+local stats = { steal = { tries = 0, wins = 0 }, wild = { tries = 0, wins = 0 } }
+local random = Random.new()
+
+local function randomSide()
+	return if random:NextInteger(0, 1) == 0 then -1 else 1
+end
+
+local function aliveParts(player)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid and root and humanoid.Health > 0 then
+		return humanoid, root
+	end
+	return nil, nil
+end
+
+-- Quita la carga al jugador. No decide adónde va el monstruo.
+-- won = nil: intento cortado, no cuenta para el porcentaje de éxito.
+local function stop(carry, won, reason)
+	active[carry.player] = nil
+	carry.weld:Destroy()
+	carry.humanoid.WalkSpeed = Config.WalkSpeed
+
+	local part = carry.monster.part
+	part.Anchored = true
+	part:SetAttribute("Fury", 0)
+	part:SetAttribute("CarrierId", 0)
+
+	local kind = if carry.victim then "steal" else "wild"
+	local s = stats[kind]
+	if won ~= nil then
+		s.tries += 1
+		s.wins += if won then 1 else 0
+	end
+	print(string.format(
+		"[Prueba] %s | %s | %s | %.1f s | éxito acumulado %d/%d (%d %%)",
+		if carry.victim then "ROBO" else "CAPTURA",
+		carry.monster.rarity,
+		reason,
+		os.clock() - carry.startedAt,
+		s.wins,
+		s.tries,
+		math.round(100 * s.wins / math.max(s.tries, 1))
+	))
+
+	Remotes.CarryChanged:FireClient(carry.player, nil)
+	if carry.victim and carry.victim.owner then
+		Remotes.Alarm:FireClient(carry.victim.owner, nil)
+	end
+end
+
+local function escape(carry, reason)
+	stop(carry, false, reason)
+	Monsters.flee(carry.monster)
+	Remotes.Notice:FireClient(carry.player, "¡Se ha escapado!", "bad")
+	if carry.victim and carry.victim.owner then
+		Remotes.Notice:FireClient(carry.victim.owner, "¡Tu monstruo vuelve a casa!", "good")
+	end
+end
+
+local function deliver(carry)
+	local base = Bases.of(carry.player)
+	local slot = base and Bases.freeSlot(base)
+	if not slot then
+		escape(carry, "sin hueco")
+		return
+	end
+	-- Llegar mucho más rápido de lo posible huele a teletransporte.
+	local distance = (carry.root.Position - carry.startPosition).Magnitude
+	local maxSpeed = Config.WalkSpeed * Config.CarrySpeedFactor * 1.5
+	if os.clock() - carry.startedAt < distance / maxSpeed then
+		escape(carry, "velocidad imposible")
+		return
+	end
+
+	local victimOwner = carry.victim and carry.victim.owner
+	stop(carry, true, "entregado")
+	-- Único momento en que cambia el dueño.
+	Bases.detach(carry.monster)
+	Bases.put(base, slot, carry.monster)
+	Monsters.placeHome(carry.monster)
+
+	local name = Config.Rarities[carry.monster.rarity].Monster
+	Remotes.Notice:FireClient(carry.player, "¡" .. name .. " es tuyo!", "good")
+	if victimOwner then
+		Remotes.Notice:FireClient(victimOwner, "Te han robado: " .. name, "bad")
+	end
+end
+
+function Carry.isCarrying(player)
+	return active[player] ~= nil
+end
+
+-- Un jugador ha completado el botón sobre un monstruo.
+function Carry.interact(player, monster)
+	if active[player] or monster.destroyed or monster.state ~= "Home" then
+		return
+	end
+	local humanoid, root = aliveParts(player)
+	if not humanoid or (root.Position - monster.part.Position).Magnitude > Config.PickupDistance then
+		return
+	end
+	local base = Bases.of(player)
+	if not base then
+		Remotes.Notice:FireClient(player, "No quedan bases: el prototipo es para 2", "bad")
+		return
+	end
+	if monster.base == base then
+		Bases.detach(monster)
+		Monsters.destroy(monster)
+		return
+	end
+	if not Bases.freeSlot(base) then
+		Remotes.Notice:FireClient(player, "Base llena: suelta un monstruo", "bad")
+		return
+	end
+
+	local now = os.clock()
+	local victim = monster.base
+	humanoid:UnequipTools()
+	humanoid.WalkSpeed = Config.WalkSpeed * Config.CarrySpeedFactor
+
+	local part = monster.part
+	part.CFrame = root.CFrame * CFrame.new(0, 5, 0)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = part
+	weld.Parent = part
+	part.Anchored = false
+	part:SetAttribute("CarrierId", player.UserId)
+	Monsters.setState(monster, "Carried")
+
+	active[player] = {
+		player = player,
+		humanoid = humanoid,
+		root = root,
+		monster = monster,
+		victim = victim,
+		weld = weld,
+		fury = Fury.new(Config.Fury, Config.Rarities[monster.rarity].Fury, victim ~= nil, now),
+		startedAt = now,
+		startPosition = root.Position,
+		nextSync = 0,
+	}
+	Remotes.CarryChanged:FireClient(player, part)
+	if victim and victim.owner then
+		Remotes.Alarm:FireClient(victim.owner, player)
+	end
+end
+
+function Carry.answer(player, id, side)
+	local carry = active[player]
+	if not carry or type(id) ~= "number" or (side ~= 1 and side ~= -1) then
+		return
+	end
+	local success = Fury.answer(carry.fury, id, side, os.clock())
+	if success ~= nil then
+		Remotes.FuryResult:FireClient(player, if success then "ok" else "fail")
+	end
+end
+
+function Carry.hit(player)
+	local carry = active[player]
+	if carry then
+		Fury.add(carry.fury, Config.Fury.Hit)
+		Remotes.FuryResult:FireClient(player, "hit")
+	end
+end
+
+-- El jugador muere o se va.
+function Carry.drop(player, reason)
+	local carry = active[player]
+	if carry then
+		escape(carry, reason)
+	end
+end
+
+-- La base del monstruo desaparece: se corta el robo sin premio.
+function Carry.cancelMonster(monster)
+	for _, carry in table.clone(active) do
+		if carry.monster == monster then
+			stop(carry, nil, "el dueño se ha ido")
+			Remotes.Notice:FireClient(carry.player, "El dueño se ha ido con su monstruo", "bad")
+		end
+	end
+end
+
+function Carry.step(dt)
+	local now = os.clock()
+	for player, carry in table.clone(active) do
+		local missed, prompt = Fury.step(carry.fury, dt, now, randomSide)
+		if missed then
+			Remotes.FuryResult:FireClient(player, "fail")
+		end
+		if prompt then
+			Remotes.FuryPrompt:FireClient(player, prompt.id, prompt.side)
+		end
+
+		if carry.humanoid.Health <= 0 or carry.root.Parent == nil then
+			escape(carry, "caído")
+		elseif Fury.escaped(carry.fury) then
+			escape(carry, "Furia al máximo")
+		elseif Bases.contains(Bases.of(player), carry.root.Position) then
+			deliver(carry)
+		elseif now >= carry.nextSync then
+			carry.nextSync = now + 0.1
+			carry.monster.part:SetAttribute("Fury", carry.fury.value)
+		end
+	end
+end
+
+return Carry

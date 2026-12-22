@@ -33,15 +33,15 @@ Mientras cargas un monstruo, una barra sobre su cabeza sube de 0 a 100.
 
 | Rareza | Furia/s salvaje | Furia/s robado | Fallos que puedes permitirte en un robo de 16 s |
 |---|---|---|---|
-| Común | 4 | 6 | Muchos |
-| Poco común | 4,5 | 6,5 | Muchos |
-| Raro | 5 | 7 | 3 |
+| Común | 2 | 4 | 4 |
+| Poco común | 3 | 5 | 3 |
+| Raro | 4,5 | 6,5 | 3 |
 | Épico | 6 | 8 | 2 |
-| Legendario | 7 | 9 | 2 |
-| Mítico | 9 | 11 | 1 |
+| Legendario | 6,5 | 8,5 | 2 |
+| Mítico | 8,5 | 10,5 | 1 |
 | Secreto | 10 | 12 | 0 |
 
-Los fallos permitidos están calculados sin recibir golpes. Las bases vecinas deben quedar a unos 200 studs: a velocidad de carga (12,8 studs/s) son unos 16 s.
+Los fallos permitidos salen de `prototipo/tests/furia.luau`: 16 s, reacción de 0,5 s, sin golpes y en el peor orden posible. Las bases vecinas deben quedar a unos 200 studs: a velocidad de carga (12,8 studs/s) son unos 16 s.
 
 **Que se vea:** a partir de 70 el monstruo se hincha, se pone rojo y tiembla la cámara. Es el momento que la gente grabará.
 
@@ -189,12 +189,12 @@ return {
 	Fury = { Max = 100, PromptEvery = 2.5, PromptWindow = 1, Success = -20,
 		Fail = 10, Hit = 30, StolenExtra = 2, CarrySpeed = 0.8 },
 	Rarities = {
-		Comun      = { Income = 1,    Fury = 4 },
-		PocoComun  = { Income = 4,    Fury = 4.5 },
-		Raro       = { Income = 15,   Fury = 5 },
+		Comun      = { Income = 1,    Fury = 2 },
+		PocoComun  = { Income = 4,    Fury = 3 },
+		Raro       = { Income = 15,   Fury = 4.5 },
 		Epico      = { Income = 60,   Fury = 6 },
-		Legendario = { Income = 250,  Fury = 7 },
-		Mitico     = { Income = 1000, Fury = 9 },
+		Legendario = { Income = 250,  Fury = 6.5 },
+		Mitico     = { Income = 1000, Fury = 8.5 },
 		Secreto    = { Income = 5000, Fury = 10 },
 	},
 	NetCosts = { 0, 150, 1500, 12000, 90000 },

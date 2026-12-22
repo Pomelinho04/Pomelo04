@@ -1,0 +1,1300 @@
+<roblox version="4">
+  <Item class="Players" referent="0">
+    <Properties>
+      <string name="Name">Players</string>
+      <bool name="CharacterAutoLoads">false</bool>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="1">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="2">
+      <Properties>
+        <string name="Name">Remotes</string>
+      </Properties>
+      <Item class="RemoteEvent" referent="3">
+        <Properties>
+          <string name="Name">Alarm</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="4">
+        <Properties>
+          <string name="Name">CarryChanged</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="5">
+        <Properties>
+          <string name="Name">FuryAnswer</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="6">
+        <Properties>
+          <string name="Name">FuryPrompt</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="7">
+        <Properties>
+          <string name="Name">FuryResult</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="8">
+        <Properties>
+          <string name="Name">Knock</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="9">
+        <Properties>
+          <string name="Name">Notice</string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="10">
+      <Properties>
+        <string name="Name">Shared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
+          <string name="Name">Config</string>
+          <string name="Source"><![CDATA[--!strict
+-- Todos los números que se tocan para ajustar el juego están aquí.
+
+local Config = {
+	Fury = {
+		Max = 100,
+		PromptEvery = 2.5, -- segundos entre tirones
+		PromptWindow = 1, -- segundos para reaccionar
+		LatencyGrace = 0.25, -- margen extra en el servidor por la conexión
+		Success = -20,
+		Fail = 10,
+		Hit = 30,
+		StolenExtra = 2, -- Furia/s añadida si es robado
+		RageAt = 70, -- desde aquí se hincha y tiembla la cámara
+	},
+
+	WalkSpeed = 16,
+	CarrySpeedFactor = 0.8,
+	PickupDistance = 14,
+	HoldWild = 1,
+	HoldSteal = 2,
+	FleeSpeed = 45, -- velocidad del monstruo al escapar
+	WildRespawn = 8,
+	BotRefill = 8,
+
+	Bat = { Range = 9, Cooldown = 3, Knockback = 45 },
+
+	RarityOrder = { "Comun", "PocoComun", "Raro", "Epico", "Legendario", "Mitico", "Secreto" },
+	Rarities = {
+		Comun = { Label = "Común", Monster = "Mocolino", Fury = 2, Color = "#78C85A" },
+		PocoComun = { Label = "Poco común", Monster = "Globosapo", Fury = 3, Color = "#46BEBE" },
+		Raro = { Label = "Raro", Monster = "Cactusaurio", Fury = 4.5, Color = "#4678F0" },
+		Epico = { Label = "Épico", Monster = "Relampagato", Fury = 6, Color = "#A050E6" },
+		Legendario = { Label = "Legendario", Monster = "Krakenito", Fury = 6.5, Color = "#F5B428" },
+		Mitico = { Label = "Mítico", Monster = "Fénix Glacial", Fury = 8.5, Color = "#8CE6FF" },
+		Secreto = { Label = "Secreto", Monster = "El Pomelo Ancestral", Fury = 10, Color = "#FF7896" },
+	} :: { [string]: { Label: string, Monster: string, Fury: number, Color: string } },
+
+	Map = {
+		-- 214 entre centros: unos 199 studs de hueco a puerta, 16 s cargando.
+		BaseX = { -107, 107 },
+		BaseColors = { "#5096FF", "#FF8250" },
+		BaseHalfSize = 15,
+		WildZ = -120,
+		WildSpacing = 18,
+		MonsterSize = 3,
+	},
+	-- Lo que guarda la base sin dueño, para poder practicar robos a solas.
+	BotRarities = { "Comun", "Raro", "Epico", "Legendario", "Mitico", "Secreto" },
+}
+
+return Config
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="12">
+        <Properties>
+          <string name="Name">Fury</string>
+          <string name="Source"><![CDATA[--!strict
+-- Reglas de la Furia, sin nada de Roblox dentro: así se pueden probar solas.
+-- Side: -1 = izquierda, 1 = derecha (el lado que hay que pulsar).
+
+export type Rules = {
+	Max: number,
+	PromptEvery: number,
+	PromptWindow: number,
+	LatencyGrace: number,
+	Success: number,
+	Fail: number,
+	Hit: number,
+	StolenExtra: number,
+}
+export type Prompt = { id: number, side: number, deadline: number }
+export type State = {
+	rules: Rules,
+	rate: number,
+	value: number,
+	nextPromptAt: number,
+	lastId: number,
+	prompt: Prompt?,
+}
+
+local Fury = {}
+
+function Fury.new(rules: Rules, baseRate: number, stolen: boolean, now: number): State
+	return {
+		rules = rules,
+		rate = baseRate + (if stolen then rules.StolenExtra else 0),
+		value = 0,
+		nextPromptAt = now + rules.PromptEvery,
+		lastId = 0,
+		prompt = nil,
+	}
+end
+
+function Fury.add(state: State, amount: number)
+	state.value = math.clamp(state.value + amount, 0, state.rules.Max)
+end
+
+function Fury.escaped(state: State): boolean
+	return state.value >= state.rules.Max
+end
+
+-- Avanza el tiempo. Devuelve si ha caducado un tirón y el tirón nuevo, si toca.
+function Fury.step(state: State, dt: number, now: number, randomSide: () -> number): (boolean, Prompt?)
+	Fury.add(state, state.rate * dt)
+
+	local missed = false
+	local current = state.prompt
+	if current and now > current.deadline then
+		state.prompt = nil
+		missed = true
+		Fury.add(state, state.rules.Fail)
+	end
+
+	if now >= state.nextPromptAt and state.prompt == nil then
+		state.nextPromptAt += state.rules.PromptEvery
+		state.lastId += 1
+		local prompt: Prompt = {
+			id = state.lastId,
+			side = randomSide(),
+			deadline = now + state.rules.PromptWindow + state.rules.LatencyGrace,
+		}
+		state.prompt = prompt
+		return missed, prompt
+	end
+	return missed, nil
+end
+
+-- true = acierto, false = fallo, nil = respuesta que no corresponde (se ignora).
+function Fury.answer(state: State, id: number, side: number, now: number): boolean?
+	local current = state.prompt
+	if current == nil or current.id ~= id or now > current.deadline then
+		return nil
+	end
+	state.prompt = nil
+	local success = side == current.side
+	Fury.add(state, if success then state.rules.Success else state.rules.Fail)
+	return success
+end
+
+return Fury
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="13">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="14">
+      <Properties>
+        <string name="Name">Server</string>
+      </Properties>
+      <Item class="ModuleScript" referent="15">
+        <Properties>
+          <string name="Name">Bases</string>
+          <string name="Source"><![CDATA[-- Bases, huecos y dueños. Una base sin jugador se llena de monstruos de práctica.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Monsters = require(script.Parent.Monsters)
+
+local Bases = {}
+Bases.list = {}
+Bases.beforeClear = nil -- lo asigna Main: function(monster), corta un robo en curso
+
+local function ownerId(base)
+	return if base.owner then base.owner.UserId else -1
+end
+
+function Bases.put(base, slot, monster)
+	base.monsters[slot] = monster
+	monster.base = base
+	monster.slot = slot
+	monster.spot = nil
+	monster.home = base.slots[slot]
+	monster.part:SetAttribute("OwnerId", ownerId(base))
+end
+
+local function addPracticeMonster(base, slot)
+	if base.owner == nil and base.monsters[slot] == nil then
+		local monster = Monsters.create(Config.BotRarities[slot], base.slots[slot])
+		Bases.put(base, slot, monster)
+	end
+end
+
+local function fillWithPractice(base)
+	base.label.Text = "Base de práctica (¡róbala!)"
+	for slot in base.slots do
+		addPracticeMonster(base, slot)
+	end
+end
+
+local function clear(base)
+	for slot, monster in table.clone(base.monsters) do
+		Bases.beforeClear(monster)
+		base.monsters[slot] = nil
+		Monsters.destroy(monster)
+	end
+end
+
+function Bases.init(list)
+	Bases.list = list
+	for _, base in list do
+		fillWithPractice(base)
+	end
+end
+
+function Bases.of(player)
+	for _, base in Bases.list do
+		if base.owner == player then
+			return base
+		end
+	end
+	return nil
+end
+
+function Bases.claim(player)
+	for _, base in Bases.list do
+		if base.owner == nil then
+			clear(base)
+			base.owner = player
+			base.label.Text = "Base de " .. player.DisplayName
+			return base
+		end
+	end
+	return nil
+end
+
+function Bases.release(player)
+	local base = Bases.of(player)
+	if base then
+		clear(base)
+		base.owner = nil
+		fillWithPractice(base)
+	end
+end
+
+function Bases.freeSlot(base)
+	for slot in base.slots do
+		if base.monsters[slot] == nil then
+			return slot
+		end
+	end
+	return nil
+end
+
+function Bases.contains(base, position)
+	local half = Config.Map.BaseHalfSize
+	return math.abs(position.X - base.center.X) <= half and math.abs(position.Z - base.center.Z) <= half
+end
+
+-- Saca al monstruo de su hogar actual y programa el sustituto si hace falta.
+function Bases.detach(monster)
+	local base, slot, spot = monster.base, monster.slot, monster.spot
+	if base then
+		base.monsters[slot] = nil
+		monster.base, monster.slot = nil, nil
+		if base.owner == nil then
+			task.delay(Config.BotRefill, addPracticeMonster, base, slot)
+		end
+	elseif spot then
+		monster.spot = nil
+		task.delay(Config.WildRespawn, Monsters.spawnWild, spot)
+	end
+end
+
+return Bases
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="16">
+        <Properties>
+          <string name="Name">Bat</string>
+          <string name="Source"><![CDATA[-- Bate: empuja y sube la Furia de quien esté cargando.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Carry = require(script.Parent.Carry)
+local Remotes = ReplicatedStorage.Remotes
+
+local Bat = {}
+local lastSwing = {} -- [Player] = momento del último golpe
+
+local function rootOf(player)
+	local character = player.Character
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+local function swing(player)
+	local root = rootOf(player)
+	local now = os.clock()
+	if not root or Carry.isCarrying(player) or now - (lastSwing[player] or -math.huge) < Config.Bat.Cooldown then
+		return
+	end
+	lastSwing[player] = now
+
+	local target, targetRoot, best = nil, nil, Config.Bat.Range
+	for _, other in Players:GetPlayers() do
+		local otherRoot = other ~= player and rootOf(other)
+		if otherRoot then
+			local offset = otherRoot.Position - root.Position
+			-- Solo cuenta lo que hay delante.
+			if offset.Magnitude <= best and offset:Dot(root.CFrame.LookVector) > 0 then
+				target, targetRoot, best = other, otherRoot, offset.Magnitude
+			end
+		end
+	end
+	if target then
+		local offset = targetRoot.Position - root.Position
+		local flat = Vector3.new(offset.X, 0, offset.Z)
+		local direction = if flat.Magnitude > 0.1 then flat.Unit else root.CFrame.LookVector
+		Remotes.Knock:FireClient(target, direction * Config.Bat.Knockback + Vector3.new(0, 20, 0))
+		Carry.hit(target)
+	end
+end
+
+function Bat.give(player)
+	local tool = Instance.new("Tool")
+	tool.Name = "Bate"
+	tool.CanBeDropped = false
+	tool.ToolTip = "Golpea a quien te robe"
+
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(0.5, 4, 0.5)
+	handle.Color = Color3.fromRGB(160, 110, 60)
+	handle.Material = Enum.Material.Wood
+	handle.Massless = true
+	handle.Parent = tool
+	tool.Grip = CFrame.new(0, -1.4, 0)
+
+	tool.Activated:Connect(function()
+		swing(player)
+	end)
+	tool.Parent = player:WaitForChild("Backpack")
+end
+
+function Bat.forget(player)
+	lastSwing[player] = nil
+end
+
+return Bat
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="17">
+        <Properties>
+          <string name="Name">Carry</string>
+          <string name="Source"><![CDATA[-- Cargar, Furia, entrega y escape. El servidor decide todo.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Fury = require(ReplicatedStorage.Shared.Fury)
+local Bases = require(script.Parent.Bases)
+local Monsters = require(script.Parent.Monsters)
+local Remotes = ReplicatedStorage.Remotes
+
+local Carry = {}
+local active = {} -- [Player] = carga en curso
+local stats = { steal = { tries = 0, wins = 0 }, wild = { tries = 0, wins = 0 } }
+local random = Random.new()
+
+local function randomSide()
+	return if random:NextInteger(0, 1) == 0 then -1 else 1
+end
+
+local function aliveParts(player)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid and root and humanoid.Health > 0 then
+		return humanoid, root
+	end
+	return nil, nil
+end
+
+-- Quita la carga al jugador. No decide adónde va el monstruo.
+-- won = nil: intento cortado, no cuenta para el porcentaje de éxito.
+local function stop(carry, won, reason)
+	active[carry.player] = nil
+	carry.weld:Destroy()
+	carry.humanoid.WalkSpeed = Config.WalkSpeed
+
+	local part = carry.monster.part
+	part.Anchored = true
+	part:SetAttribute("Fury", 0)
+	part:SetAttribute("CarrierId", 0)
+
+	local kind = if carry.victim then "steal" else "wild"
+	local s = stats[kind]
+	if won ~= nil then
+		s.tries += 1
+		s.wins += if won then 1 else 0
+	end
+	print(string.format(
+		"[Prueba] %s | %s | %s | %.1f s | éxito acumulado %d/%d (%d %%)",
+		if carry.victim then "ROBO" else "CAPTURA",
+		carry.monster.rarity,
+		reason,
+		os.clock() - carry.startedAt,
+		s.wins,
+		s.tries,
+		math.round(100 * s.wins / math.max(s.tries, 1))
+	))
+
+	Remotes.CarryChanged:FireClient(carry.player, nil)
+	if carry.victim and carry.victim.owner then
+		Remotes.Alarm:FireClient(carry.victim.owner, nil)
+	end
+end
+
+local function escape(carry, reason)
+	stop(carry, false, reason)
+	Monsters.flee(carry.monster)
+	Remotes.Notice:FireClient(carry.player, "¡Se ha escapado!", "bad")
+	if carry.victim and carry.victim.owner then
+		Remotes.Notice:FireClient(carry.victim.owner, "¡Tu monstruo vuelve a casa!", "good")
+	end
+end
+
+local function deliver(carry)
+	local base = Bases.of(carry.player)
+	local slot = base and Bases.freeSlot(base)
+	if not slot then
+		escape(carry, "sin hueco")
+		return
+	end
+	-- Llegar mucho más rápido de lo posible huele a teletransporte.
+	local distance = (carry.root.Position - carry.startPosition).Magnitude
+	local maxSpeed = Config.WalkSpeed * Config.CarrySpeedFactor * 1.5
+	if os.clock() - carry.startedAt < distance / maxSpeed then
+		escape(carry, "velocidad imposible")
+		return
+	end
+
+	local victimOwner = carry.victim and carry.victim.owner
+	stop(carry, true, "entregado")
+	-- Único momento en que cambia el dueño.
+	Bases.detach(carry.monster)
+	Bases.put(base, slot, carry.monster)
+	Monsters.placeHome(carry.monster)
+
+	local name = Config.Rarities[carry.monster.rarity].Monster
+	Remotes.Notice:FireClient(carry.player, "¡" .. name .. " es tuyo!", "good")
+	if victimOwner then
+		Remotes.Notice:FireClient(victimOwner, "Te han robado: " .. name, "bad")
+	end
+end
+
+function Carry.isCarrying(player)
+	return active[player] ~= nil
+end
+
+-- Un jugador ha completado el botón sobre un monstruo.
+function Carry.interact(player, monster)
+	if active[player] or monster.destroyed or monster.state ~= "Home" then
+		return
+	end
+	local humanoid, root = aliveParts(player)
+	if not humanoid or (root.Position - monster.part.Position).Magnitude > Config.PickupDistance then
+		return
+	end
+	local base = Bases.of(player)
+	if not base then
+		Remotes.Notice:FireClient(player, "No quedan bases: el prototipo es para 2", "bad")
+		return
+	end
+	if monster.base == base then
+		Bases.detach(monster)
+		Monsters.destroy(monster)
+		return
+	end
+	if not Bases.freeSlot(base) then
+		Remotes.Notice:FireClient(player, "Base llena: suelta un monstruo", "bad")
+		return
+	end
+
+	local now = os.clock()
+	local victim = monster.base
+	humanoid:UnequipTools()
+	humanoid.WalkSpeed = Config.WalkSpeed * Config.CarrySpeedFactor
+
+	local part = monster.part
+	part.CFrame = root.CFrame * CFrame.new(0, 5, 0)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = part
+	weld.Parent = part
+	part.Anchored = false
+	part:SetAttribute("CarrierId", player.UserId)
+	Monsters.setState(monster, "Carried")
+
+	active[player] = {
+		player = player,
+		humanoid = humanoid,
+		root = root,
+		monster = monster,
+		victim = victim,
+		weld = weld,
+		fury = Fury.new(Config.Fury, Config.Rarities[monster.rarity].Fury, victim ~= nil, now),
+		startedAt = now,
+		startPosition = root.Position,
+		nextSync = 0,
+	}
+	Remotes.CarryChanged:FireClient(player, part)
+	if victim and victim.owner then
+		Remotes.Alarm:FireClient(victim.owner, player)
+	end
+end
+
+function Carry.answer(player, id, side)
+	local carry = active[player]
+	if not carry or type(id) ~= "number" or (side ~= 1 and side ~= -1) then
+		return
+	end
+	local success = Fury.answer(carry.fury, id, side, os.clock())
+	if success ~= nil then
+		Remotes.FuryResult:FireClient(player, if success then "ok" else "fail")
+	end
+end
+
+function Carry.hit(player)
+	local carry = active[player]
+	if carry then
+		Fury.add(carry.fury, Config.Fury.Hit)
+		Remotes.FuryResult:FireClient(player, "hit")
+	end
+end
+
+-- El jugador muere o se va.
+function Carry.drop(player, reason)
+	local carry = active[player]
+	if carry then
+		escape(carry, reason)
+	end
+end
+
+-- La base del monstruo desaparece: se corta el robo sin premio.
+function Carry.cancelMonster(monster)
+	for _, carry in table.clone(active) do
+		if carry.monster == monster then
+			stop(carry, nil, "el dueño se ha ido")
+			Remotes.Notice:FireClient(carry.player, "El dueño se ha ido con su monstruo", "bad")
+		end
+	end
+end
+
+function Carry.step(dt)
+	local now = os.clock()
+	for player, carry in table.clone(active) do
+		local missed, prompt = Fury.step(carry.fury, dt, now, randomSide)
+		if missed then
+			Remotes.FuryResult:FireClient(player, "fail")
+		end
+		if prompt then
+			Remotes.FuryPrompt:FireClient(player, prompt.id, prompt.side)
+		end
+
+		if carry.humanoid.Health <= 0 or carry.root.Parent == nil then
+			escape(carry, "caído")
+		elseif Fury.escaped(carry.fury) then
+			escape(carry, "Furia al máximo")
+		elseif Bases.contains(Bases.of(player), carry.root.Position) then
+			deliver(carry)
+		elseif now >= carry.nextSync then
+			carry.nextSync = now + 0.1
+			carry.monster.part:SetAttribute("Fury", carry.fury.value)
+		end
+	end
+end
+
+return Carry
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="18">
+        <Properties>
+          <string name="Name">Main</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[-- Arranque del prototipo: une todos los módulos.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local World = require(script.Parent.World)
+local Monsters = require(script.Parent.Monsters)
+local Bases = require(script.Parent.Bases)
+local Carry = require(script.Parent.Carry)
+local Bat = require(script.Parent.Bat)
+local Remotes = ReplicatedStorage.Remotes
+
+Players.CharacterAutoLoads = false
+
+Monsters.onTriggered = Carry.interact
+Bases.beforeClear = Carry.cancelMonster
+
+local layout = World.build()
+Bases.init(layout.bases)
+for _, spot in layout.spots do
+	Monsters.spawnWild(spot)
+end
+
+local function onCharacter(player, character)
+	local humanoid = character:WaitForChild("Humanoid")
+	humanoid.WalkSpeed = Config.WalkSpeed
+	Bat.give(player)
+	humanoid.Died:Once(function()
+		Carry.drop(player, "caído")
+		task.wait(Players.RespawnTime)
+		if player.Parent then
+			player:LoadCharacter()
+		end
+	end)
+end
+
+local function onPlayer(player)
+	local base = Bases.claim(player)
+	if base then
+		player.RespawnLocation = base.spawnPad
+	end
+	player.CharacterAdded:Connect(function(character)
+		onCharacter(player, character)
+	end)
+	player:LoadCharacter()
+end
+
+Players.PlayerAdded:Connect(onPlayer)
+for _, player in Players:GetPlayers() do
+	task.spawn(onPlayer, player)
+end
+Players.PlayerRemoving:Connect(function(player)
+	Carry.drop(player, "se ha ido")
+	Bases.release(player)
+	Bat.forget(player)
+end)
+
+Remotes.FuryAnswer.OnServerEvent:Connect(Carry.answer)
+RunService.Heartbeat:Connect(Carry.step)
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="19">
+        <Properties>
+          <string name="Name">Monsters</string>
+          <string name="Source"><![CDATA[-- Crea monstruos y los mueve. Cada monstruo es una tabla única con un solo hogar:
+--   base + slot  -> guardado en una base
+--   spot         -> salvaje
+-- state: "Home" (en su sitio), "Carried" (lo llevan), "Fleeing" (vuelve corriendo)
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local Monsters = {}
+Monsters.onTriggered = nil -- lo asigna Main: function(player, monster)
+
+local folder = Instance.new("Folder")
+folder.Name = "Monstruos"
+folder.Parent = workspace
+
+local nextId = 0
+
+function Monsters.setState(monster, state)
+	monster.state = state
+	monster.part:SetAttribute("State", state)
+end
+
+function Monsters.create(rarity, position)
+	nextId += 1
+	local info = Config.Rarities[rarity]
+	local size = Config.Map.MonsterSize
+
+	local part = Instance.new("Part")
+	part.Name = info.Monster
+	part.Size = Vector3.new(size, size, size)
+	part.Position = position
+	part.Color = Color3.fromHex(info.Color)
+	part.Material = Enum.Material.SmoothPlastic
+	part.Anchored = true
+	part.CanCollide = false
+	part.Massless = true
+	part:SetAttribute("Rarity", rarity)
+	part:SetAttribute("Fury", 0)
+	part:SetAttribute("OwnerId", 0) -- 0 = salvaje, -1 = base de práctica
+	part:SetAttribute("CarrierId", 0)
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "Accion"
+	prompt.ObjectText = info.Monster
+	prompt.ActionText = "Capturar"
+	prompt.HoldDuration = Config.HoldWild
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = part
+
+	local monster = {
+		id = nextId,
+		rarity = rarity,
+		part = part,
+		home = position,
+		base = nil,
+		slot = nil,
+		spot = nil,
+		state = "Home",
+		destroyed = false,
+	}
+	Monsters.setState(monster, "Home")
+	prompt.Triggered:Connect(function(player)
+		if Monsters.onTriggered then
+			Monsters.onTriggered(player, monster)
+		end
+	end)
+
+	part.Parent = folder
+	CollectionService:AddTag(part, "Monstruo")
+	return monster
+end
+
+function Monsters.destroy(monster)
+	if monster.destroyed then
+		return
+	end
+	monster.destroyed = true
+	monster.part:Destroy()
+end
+
+function Monsters.spawnWild(spot)
+	local monster = Monsters.create(spot.rarity, spot.position)
+	monster.spot = spot
+	return monster
+end
+
+function Monsters.placeHome(monster)
+	monster.part.Anchored = true
+	monster.part.CFrame = CFrame.new(monster.home)
+	Monsters.setState(monster, "Home")
+end
+
+function Monsters.flee(monster)
+	local part = monster.part
+	part.Anchored = true
+	Monsters.setState(monster, "Fleeing")
+	local start = Vector3.new(part.Position.X, monster.home.Y, part.Position.Z)
+	part.CFrame = CFrame.new(start)
+	local duration = math.max((monster.home - start).Magnitude / Config.FleeSpeed, 0.1)
+	local tween = TweenService:Create(
+		part,
+		TweenInfo.new(duration, Enum.EasingStyle.Linear),
+		{ CFrame = CFrame.new(monster.home) }
+	)
+	tween.Completed:Once(function()
+		if not monster.destroyed and monster.state == "Fleeing" then
+			Monsters.placeHome(monster)
+		end
+	end)
+	tween:Play()
+end
+
+return Monsters
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="20">
+        <Properties>
+          <string name="Name">World</string>
+          <string name="Source"><![CDATA[-- Construye el mapa del prototipo con piezas simples.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local World = {}
+
+local function part(name, size, position, color, parent)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Position = position
+	p.Color = color
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = parent
+	return p
+end
+
+function World.build()
+	local map = Instance.new("Folder")
+	map.Name = "Mapa"
+	map.Parent = workspace
+
+	part("Suelo", Vector3.new(400, 4, 400), Vector3.new(0, -2, 0), Color3.fromRGB(95, 160, 85), map)
+	part("Bosque", Vector3.new(150, 0.2, 40), Vector3.new(0, 0.1, Config.Map.WildZ), Color3.fromRGB(50, 105, 55), map)
+
+	local layout = { bases = {}, spots = {} }
+	local half = Config.Map.BaseHalfSize
+
+	for index, x in Config.Map.BaseX do
+		local color = Color3.fromHex(Config.Map.BaseColors[index])
+		local floor = part("Base" .. index, Vector3.new(half * 2, 0.4, half * 2), Vector3.new(x, 0.2, 0), color, map)
+
+		local gui = Instance.new("BillboardGui")
+		gui.Name = "Cartel"
+		gui.Size = UDim2.fromOffset(240, 50)
+		gui.StudsOffsetWorldSpace = Vector3.new(0, 16, 0)
+		gui.AlwaysOnTop = true
+		gui.Parent = floor
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.TextColor3 = Color3.new(1, 1, 1)
+		label.TextStrokeTransparency = 0
+		label.Font = Enum.Font.GothamBold
+		label.TextScaled = true
+		label.Parent = gui
+
+		local spawnPad = Instance.new("SpawnLocation")
+		spawnPad.Name = "Aparicion" .. index
+		spawnPad.Size = Vector3.new(6, 0.4, 6)
+		spawnPad.Position = Vector3.new(x, 0.5, 10)
+		spawnPad.Anchored = true
+		spawnPad.Neutral = true
+		spawnPad.Duration = 0
+		spawnPad.Color = color
+		spawnPad.Parent = map
+
+		local slots = {}
+		for row = 0, 1 do
+			for column = -1, 1 do
+				local slot = Vector3.new(x + column * 9, 0.5, -10 + row * 10)
+				part("Hueco", Vector3.new(5, 0.2, 5), slot, Color3.fromRGB(235, 235, 235), map)
+				table.insert(slots, slot + Vector3.new(0, Config.Map.MonsterSize / 2 + 0.1, 0))
+			end
+		end
+
+		table.insert(layout.bases, {
+			index = index,
+			center = Vector3.new(x, 0, 0),
+			label = label,
+			spawnPad = spawnPad,
+			slots = slots,
+			monsters = {},
+			owner = nil,
+		})
+	end
+
+	local count = #Config.RarityOrder
+	for i, rarity in Config.RarityOrder do
+		local x = (i - (count + 1) / 2) * Config.Map.WildSpacing
+		local ground = Vector3.new(x, 0.3, Config.Map.WildZ)
+		part("Nido", Vector3.new(6, 0.2, 6), ground, Color3.fromRGB(90, 70, 50), map)
+		table.insert(layout.spots, {
+			rarity = rarity,
+			position = ground + Vector3.new(0, Config.Map.MonsterSize / 2 + 0.1, 0),
+		})
+	end
+
+	return layout
+end
+
+return World
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="21">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="22">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="23">
+        <Properties>
+          <string name="Name">Client</string>
+        </Properties>
+        <Item class="LocalScript" referent="24">
+          <Properties>
+            <string name="Name">Main</string>
+            <string name="Source"><![CDATA[-- Interfaz, controles y efectos. Aquí no se decide nada del juego.
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local player = Players.LocalPlayer
+
+local GREEN = Color3.fromRGB(70, 200, 90)
+local RED = Color3.fromRGB(230, 60, 50)
+local DARK = Color3.fromRGB(30, 30, 40)
+local WHITE = Color3.new(1, 1, 1)
+
+---------------------------------------------------------------- Interfaz
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "Prototipo"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local function make(className, properties, parent)
+	local object = Instance.new(className)
+	for key, value in properties do
+		object[key] = value
+	end
+	object.Parent = parent
+	return object
+end
+
+local function round(parent, radius)
+	make("UICorner", { CornerRadius = UDim.new(0, radius) }, parent)
+end
+
+local message = make("TextLabel", {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 12),
+	Size = UDim2.new(0.8, 0, 0, 34),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	TextScaled = true,
+	TextStrokeTransparency = 0.3,
+	TextColor3 = WHITE,
+	Text = "",
+}, gui)
+
+local furyFrame = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 56),
+	Size = UDim2.new(0.5, 0, 0, 26),
+	BackgroundColor3 = DARK,
+	Visible = false,
+}, gui)
+round(furyFrame, 8)
+local furyFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = GREEN }, furyFrame)
+round(furyFill, 8)
+local furyText = make("TextLabel", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	TextScaled = true,
+	TextColor3 = WHITE,
+	TextStrokeTransparency = 0.4,
+	Text = "Furia",
+}, furyFrame)
+
+local arrow = make("TextLabel", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.35),
+	Size = UDim2.fromOffset(150, 150),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBlack,
+	TextScaled = true,
+	TextColor3 = Color3.fromRGB(255, 225, 60),
+	TextStrokeTransparency = 0,
+	Text = "",
+	Visible = false,
+}, gui)
+
+local buttons = {}
+for _, side in { -1, 1 } do
+	local button = make("TextButton", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, side * 90, 0.62, 0),
+		Size = UDim2.fromOffset(130, 90),
+		BackgroundColor3 = DARK,
+		BackgroundTransparency = 0.2,
+		Font = Enum.Font.GothamBlack,
+		TextScaled = true,
+		TextColor3 = WHITE,
+		Text = if side == -1 then "⬅ Q" else "E ➡",
+		Visible = false,
+	}, gui)
+	round(button, 16)
+	buttons[side] = button
+end
+
+local messageToken = 0
+local function show(text, color)
+	messageToken += 1
+	local token = messageToken
+	message.Text = text
+	message.TextColor3 = color
+	task.delay(3, function()
+		if token == messageToken then
+			message.Text = ""
+		end
+	end)
+end
+
+---------------------------------------------------------------- Furia: tirones
+
+local carried: BasePart? = nil
+local current: { id: number, side: number }? = nil
+
+local function clearPrompt()
+	current = nil
+	arrow.Visible = false
+	for _, button in buttons do
+		button.BackgroundColor3 = DARK
+	end
+end
+
+local function answer(side)
+	local prompt = current
+	if carried and prompt then
+		Remotes.FuryAnswer:FireServer(prompt.id, side)
+		clearPrompt()
+	end
+end
+
+for side, button in buttons do
+	-- InputBegan responde al tocar, sin esperar a soltar.
+	button.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			answer(side)
+		end
+	end)
+end
+
+UserInputService.InputBegan:Connect(function(input)
+	if UserInputService:GetFocusedTextBox() then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonL1 then
+		answer(-1)
+	elseif input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR1 then
+		answer(1)
+	end
+end)
+
+Remotes.FuryPrompt.OnClientEvent:Connect(function(id, side)
+	current = { id = id, side = side }
+	arrow.Text = if side == -1 then "⬅" else "➡"
+	arrow.Visible = true
+	buttons[side].BackgroundColor3 = Color3.fromRGB(220, 170, 30)
+	task.delay(Config.Fury.PromptWindow, function()
+		if current and current.id == id then
+			clearPrompt()
+		end
+	end)
+end)
+
+Remotes.FuryResult.OnClientEvent:Connect(function(result)
+	if result == "ok" then
+		show("¡Bien! Se calma", GREEN)
+	elseif result == "hit" then
+		show("¡Te han golpeado!", RED)
+	else
+		show("¡Fallo! Se enfada más", RED)
+	end
+end)
+
+Remotes.CarryChanged.OnClientEvent:Connect(function(part)
+	carried = part
+	clearPrompt()
+	furyFrame.Visible = part ~= nil
+	for _, button in buttons do
+		button.Visible = part ~= nil
+	end
+	-- E también activa los botones del mundo: se apagan mientras cargas.
+	ProximityPromptService.Enabled = part == nil
+	if part then
+		show("¡Llévalo a tu base! Pulsa hacia la flecha", WHITE)
+	end
+end)
+
+Remotes.Notice.OnClientEvent:Connect(function(text, kind)
+	show(text, if kind == "good" then GREEN else RED)
+end)
+
+Remotes.Knock.OnClientEvent:Connect(function(velocity)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root then
+		root.AssemblyLinearVelocity += velocity
+	end
+end)
+
+---------------------------------------------------------------- Alarma: línea roja hasta el ladrón
+
+local alarmObjects = {}
+local function clearAlarm()
+	for _, object in alarmObjects do
+		object:Destroy()
+	end
+	table.clear(alarmObjects)
+end
+
+Remotes.Alarm.OnClientEvent:Connect(function(thief)
+	clearAlarm()
+	if not thief then
+		return
+	end
+	show("🚨 ¡" .. thief.DisplayName .. " te está robando!", RED)
+	local mine = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local theirs = thief.Character and thief.Character:FindFirstChild("HumanoidRootPart")
+	if mine and theirs then
+		local a = make("Attachment", {}, mine)
+		local b = make("Attachment", {}, theirs)
+		local beam = make("Beam", {
+			Attachment0 = a,
+			Attachment1 = b,
+			Width0 = 0.6,
+			Width1 = 0.6,
+			FaceCamera = true,
+			LightInfluence = 0,
+			Color = ColorSequence.new(RED),
+			Transparency = NumberSequence.new(0.2),
+		}, mine)
+		local glow = make("Highlight", { FillColor = RED, FillTransparency = 0.5 }, thief.Character)
+		alarmObjects = { a, b, beam, glow }
+	end
+end)
+
+---------------------------------------------------------------- Monstruos: texto, botón y aspecto
+
+local bars = {} -- [Part] = { frame, fill }
+
+local function refresh(part)
+	local prompt = part:FindFirstChild("Accion")
+	if not prompt then
+		return
+	end
+	local owner = part:GetAttribute("OwnerId")
+	prompt.Enabled = part:GetAttribute("State") == "Home"
+	if owner == player.UserId then
+		prompt.ActionText = "Soltar"
+		prompt.HoldDuration = Config.HoldWild
+	elseif owner == 0 then
+		prompt.ActionText = "Capturar"
+		prompt.HoldDuration = Config.HoldWild
+	else
+		prompt.ActionText = "Robar"
+		prompt.HoldDuration = Config.HoldSteal
+	end
+end
+
+local function addMonster(part)
+	if bars[part] then
+		return
+	end
+	part:WaitForChild("Accion")
+	if bars[part] or part.Parent == nil then
+		return
+	end
+	local info = Config.Rarities[part:GetAttribute("Rarity")]
+	local billboard = make("BillboardGui", {
+		Size = UDim2.fromOffset(150, 46),
+		StudsOffset = Vector3.new(0, 3.2, 0),
+		MaxDistance = 120,
+	}, part)
+	make("TextLabel", {
+		Size = UDim2.fromScale(1, 0.6),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextScaled = true,
+		TextColor3 = Color3.fromHex(info.Color),
+		TextStrokeTransparency = 0,
+		Text = info.Monster .. " · " .. info.Label,
+	}, billboard)
+	local frame = make("Frame", {
+		Position = UDim2.fromScale(0, 0.68),
+		Size = UDim2.fromScale(1, 0.32),
+		BackgroundColor3 = DARK,
+		Visible = false,
+	}, billboard)
+	local fill = make("Frame", { Size = UDim2.fromScale(0, 1), BorderSizePixel = 0 }, frame)
+	bars[part] = { frame = frame, fill = fill }
+
+	part:GetAttributeChangedSignal("State"):Connect(function()
+		refresh(part)
+	end)
+	part:GetAttributeChangedSignal("OwnerId"):Connect(function()
+		refresh(part)
+	end)
+	refresh(part)
+end
+
+CollectionService:GetInstanceAddedSignal("Monstruo"):Connect(addMonster)
+CollectionService:GetInstanceRemovedSignal("Monstruo"):Connect(function(part)
+	bars[part] = nil
+end)
+for _, part in CollectionService:GetTagged("Monstruo") do
+	addMonster(part)
+end
+
+---------------------------------------------------------------- Efectos por fotograma
+
+local shaking = false
+RunService.RenderStepped:Connect(function()
+	local rageAt, max = Config.Fury.RageAt, Config.Fury.Max
+	for part, bar in bars do
+		local fury = part:GetAttribute("Fury") or 0
+		local color = GREEN:Lerp(RED, fury / max)
+		bar.frame.Visible = part:GetAttribute("State") == "Carried"
+		bar.fill.Size = UDim2.fromScale(fury / max, 1)
+		bar.fill.BackgroundColor3 = color
+
+		-- A partir de RageAt se hincha y se pone rojo.
+		local rage = math.clamp((fury - rageAt) / (max - rageAt), 0, 1)
+		local size = Config.Map.MonsterSize * (1 + 0.4 * rage)
+		part.Size = Vector3.new(size, size, size)
+		part.Color = Color3.fromHex(Config.Rarities[part:GetAttribute("Rarity")].Color):Lerp(RED, rage)
+
+		if part == carried then
+			furyFill.Size = UDim2.fromScale(fury / max, 1)
+			furyFill.BackgroundColor3 = color
+			furyText.Text = (if fury >= rageAt then "💢 ¡FURIA! " else "Furia ") .. math.floor(fury)
+		end
+	end
+
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		local fury = carried and carried:GetAttribute("Fury") or 0
+		if fury >= rageAt then
+			local power = 0.1 + 0.3 * (fury - rageAt) / (max - rageAt)
+			humanoid.CameraOffset = Vector3.new((math.random() - 0.5) * power, (math.random() - 0.5) * power, 0)
+			shaking = true
+		elseif shaking then
+			humanoid.CameraOffset = Vector3.zero
+			shaking = false
+		end
+	end
+end)
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="25">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="NeedsPivotMigration">false</bool>
+      <bool name="StreamingEnabled">false</bool>
+    </Properties>
+  </Item>
+</roblox>

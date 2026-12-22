@@ -1,0 +1,25 @@
+{
+  "name": "Roba un Monstruo - Prototipo",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": { "$properties": { "StreamingEnabled": false } },
+    "Players": { "$properties": { "CharacterAutoLoads": false } },
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" },
+      "Remotes": {
+        "$className": "Folder",
+        "FuryPrompt": { "$className": "RemoteEvent" },
+        "FuryAnswer": { "$className": "RemoteEvent" },
+        "FuryResult": { "$className": "RemoteEvent" },
+        "CarryChanged": { "$className": "RemoteEvent" },
+        "Alarm": { "$className": "RemoteEvent" },
+        "Knock": { "$className": "RemoteEvent" },
+        "Notice": { "$className": "RemoteEvent" }
+      }
+    },
+    "ServerScriptService": { "Server": { "$path": "src/server" } },
+    "StarterPlayer": {
+      "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
+    }
+  }
+}

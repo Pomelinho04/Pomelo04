@@ -1,0 +1,115 @@
+-- Crea monstruos y los mueve. Cada monstruo es una tabla única con un solo hogar:
+--   base + slot  -> guardado en una base
+--   spot         -> salvaje
+-- state: "Home" (en su sitio), "Carried" (lo llevan), "Fleeing" (vuelve corriendo)
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local Monsters = {}
+Monsters.onTriggered = nil -- lo asigna Main: function(player, monster)
+
+local folder = Instance.new("Folder")
+folder.Name = "Monstruos"
+folder.Parent = workspace
+
+local nextId = 0
+
+function Monsters.setState(monster, state)
+	monster.state = state
+	monster.part:SetAttribute("State", state)
+end
+
+function Monsters.create(rarity, position)
+	nextId += 1
+	local info = Config.Rarities[rarity]
+	local size = Config.Map.MonsterSize
+
+	local part = Instance.new("Part")
+	part.Name = info.Monster
+	part.Size = Vector3.new(size, size, size)
+	part.Position = position
+	part.Color = Color3.fromHex(info.Color)
+	part.Material = Enum.Material.SmoothPlastic
+	part.Anchored = true
+	part.CanCollide = false
+	part.Massless = true
+	part:SetAttribute("Rarity", rarity)
+	part:SetAttribute("Fury", 0)
+	part:SetAttribute("OwnerId", 0) -- 0 = salvaje, -1 = base de práctica
+	part:SetAttribute("CarrierId", 0)
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "Accion"
+	prompt.ObjectText = info.Monster
+	prompt.ActionText = "Capturar"
+	prompt.HoldDuration = Config.HoldWild
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = part
+
+	local monster = {
+		id = nextId,
+		rarity = rarity,
+		part = part,
+		home = position,
+		base = nil,
+		slot = nil,
+		spot = nil,
+		state = "Home",
+		destroyed = false,
+	}
+	Monsters.setState(monster, "Home")
+	prompt.Triggered:Connect(function(player)
+		if Monsters.onTriggered then
+			Monsters.onTriggered(player, monster)
+		end
+	end)
+
+	part.Parent = folder
+	CollectionService:AddTag(part, "Monstruo")
+	return monster
+end
+
+function Monsters.destroy(monster)
+	if monster.destroyed then
+		return
+	end
+	monster.destroyed = true
+	monster.part:Destroy()
+end
+
+function Monsters.spawnWild(spot)
+	local monster = Monsters.create(spot.rarity, spot.position)
+	monster.spot = spot
+	return monster
+end
+
+function Monsters.placeHome(monster)
+	monster.part.Anchored = true
+	monster.part.CFrame = CFrame.new(monster.home)
+	Monsters.setState(monster, "Home")
+end
+
+function Monsters.flee(monster)
+	local part = monster.part
+	part.Anchored = true
+	Monsters.setState(monster, "Fleeing")
+	local start = Vector3.new(part.Position.X, monster.home.Y, part.Position.Z)
+	part.CFrame = CFrame.new(start)
+	local duration = math.max((monster.home - start).Magnitude / Config.FleeSpeed, 0.1)
+	local tween = TweenService:Create(
+		part,
+		TweenInfo.new(duration, Enum.EasingStyle.Linear),
+		{ CFrame = CFrame.new(monster.home) }
+	)
+	tween.Completed:Once(function()
+		if not monster.destroyed and monster.state == "Fleeing" then
+			Monsters.placeHome(monster)
+		end
+	end)
+	tween:Play()
+end
+
+return Monsters
