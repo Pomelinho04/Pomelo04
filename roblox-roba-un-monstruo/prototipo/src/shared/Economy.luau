@@ -7,8 +7,7 @@ export type Data = {
 	Net: number,
 	Slots: number,
 	Rebirths: number,
-	Speed: number, -- niveles de mejora
-	Steal: number,
+	Speed: number, -- nivel de mejora
 	Bats: { string }, -- bates conseguidos
 	Bat: string, -- el que lleva
 	Auras: { string },
@@ -26,7 +25,7 @@ export type Limits = {
 	MaxSlots: number,
 	MaxNet: number,
 	Rebirth: RebirthRules,
-	Upgrades: { Speed: UpgradeRule, Steal: UpgradeRule },
+	Upgrades: { Speed: UpgradeRule },
 	Bats: { [string]: any },
 	DefaultBat: string,
 	Auras: { [string]: any },
@@ -116,7 +115,6 @@ function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean):
 		Slots = slots,
 		Rebirths = rebirths,
 		Speed = whole(source.Speed, 0, limits.Upgrades.Speed.Max),
-		Steal = whole(source.Steal, 0, limits.Upgrades.Steal.Max),
 		Bats = bats,
 		Bat = if type(source.Bat) == "string" and table.find(bats, source.Bat) then source.Bat else limits.DefaultBat,
 		Auras = auras,
@@ -127,15 +125,6 @@ function Economy.sanitize(raw: any, limits: Limits, isRarity: (any) -> boolean):
 		Monsters = monsters,
 		Favorites = favorites,
 	}
-end
-
--- Lo que da una mejora en ese nivel: "18" de velocidad o "1,6 s" para robar.
-function Economy.upgradeText(kind: string, config: any, level: number): string
-	if kind == "Speed" then
-		return tostring(config.WalkSpeed + level * config.Upgrades.Speed.Step)
-	end
-	local seconds = config.HoldSteal - level * config.Upgrades.Steal.Step
-	return (string.gsub(string.format("%.1f s", seconds), "%.", ","))
 end
 
 -- El multiplicador de ingresos para enseñarlo: 1.5 -> "×1,5"

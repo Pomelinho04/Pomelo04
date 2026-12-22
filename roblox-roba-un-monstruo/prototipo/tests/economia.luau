@@ -40,8 +40,8 @@ assert(clean({ Slots = 6, Monsters = list }).Slots == 9, "no se pierde un monstr
 
 -- Bates, mejoras y huecos.
 assert(old.Speed == 0 and old.Bat == "Madera" and #old.Bats == 1, "partidas antiguas")
-local bats = clean({ Bats = { "Lava", "Lava", "Falso", 3 }, Bat = "Galaxia", Speed = 99, Steal = -1 })
-assert(#bats.Bats == 2 and bats.Bat == "Madera" and bats.Speed == Config.Upgrades.Speed.Max and bats.Steal == 0)
+local bats = clean({ Bats = { "Lava", "Lava", "Falso", 3 }, Bat = "Galaxia", Speed = 99 })
+assert(#bats.Bats == 2 and bats.Bat == "Madera" and bats.Speed == Config.Upgrades.Speed.Max)
 assert(clean({ Bats = { "Lava" }, Bat = "Lava" }).Bat == "Lava")
 assert(#PropArt.slots(15) == Config.StartSlots + #Config.SlotCosts, "un sitio por hueco")
 for i, slot in PropArt.slots(15) do assert((slot.tile ~= nil) == (i > Config.GroundSlots)) end
@@ -77,7 +77,6 @@ for id in Auras.Items do assert(seen[id], id) end
 local step = Config.Pass.XpStep
 assert(Prizes.level(0, step) == 0 and Prizes.level(step - 1, step) == 0 and Prizes.level(step, step) == 1 and Prizes.level(step * 3, step) == 2 and Prizes.level(1e9, step) == #Prizes.Pass)
 assert(clean({ PassXp = 50, PassFree = 99, Auras = { "Fuego", "Fuego", "x" }, Aura = "Nieve" }).Aura == "")
-assert(Config.HoldSteal - Config.Upgrades.Steal.Max * Config.Upgrades.Steal.Step > 0.3)
 
 local R = Config.Rebirth
 assert(Economy.rebirthCost(R, 0) == R.BaseCost and Economy.rebirthCost(R, 1) == 1500000 and Economy.rebirthCost(R, 9) % 1 == 0)

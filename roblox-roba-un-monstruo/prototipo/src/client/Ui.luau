@@ -53,7 +53,7 @@ end
 function Ui.text(properties, max, parent)
 	local label = make("TextLabel", with({
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.GothamBlack,
 		TextScaled = true,
 		TextColor3 = Ui.WHITE,
 		Text = "",
@@ -66,7 +66,7 @@ function Ui.button(properties, radius, max, parent)
 	local button = make("TextButton", with({
 		BackgroundColor3 = Ui.SOFT,
 		BorderSizePixel = 0,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.GothamBlack,
 		TextScaled = true,
 		TextColor3 = Ui.WHITE,
 		Text = "",
@@ -142,7 +142,7 @@ function Ui.picture(properties, parent)
 	make("UIAspectRatioConstraint", { AspectRatio = 1 }, glow)
 	make("UICorner", { CornerRadius = UDim.new(1, 0) }, glow)
 	local gradient = make("UIGradient", { Rotation = 60 }, glow)
-	local icon = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.6, 0.6), BackgroundTransparency = 1, TextScaled = true, Font = Enum.Font.GothamBold, ZIndex = z, Text = "" }, glow)
+	local icon = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.6, 0.6), BackgroundTransparency = 1, TextScaled = true, Font = Enum.Font.GothamBlack, ZIndex = z, Text = "" }, glow)
 
 	local picture = { holder = holder, shown = nil }
 	function picture.set(kind, id, owned)

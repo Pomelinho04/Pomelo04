@@ -18,6 +18,7 @@ local PassMenu = require(script.Parent:WaitForChild("PassMenu"))
 local Skins = require(script.Parent:WaitForChild("Skins"))
 local Sprint = require(script.Parent:WaitForChild("Sprint"))
 local Swing = require(script.Parent:WaitForChild("Swing"))
+local Weather = require(script.Parent:WaitForChild("Weather"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local make, round = Ui.make, Ui.round
 local player = Players.LocalPlayer
@@ -39,7 +40,7 @@ local message = make("TextLabel", {
 	Position = UDim2.new(0.5, 0, 0, 12),
 	Size = UDim2.new(0.8, 0, 0, 34),
 	BackgroundTransparency = 1,
-	Font = Enum.Font.GothamBold,
+	Font = Enum.Font.GothamBlack,
 	TextScaled = true,
 	TextStrokeTransparency = 0.3,
 	TextColor3 = WHITE,
@@ -59,7 +60,7 @@ round(furyFill, 8)
 local furyText = make("TextLabel", {
 	Size = UDim2.fromScale(1, 1),
 	BackgroundTransparency = 1,
-	Font = Enum.Font.GothamBold,
+	Font = Enum.Font.GothamBlack,
 	TextScaled = true,
 	TextColor3 = WHITE,
 	TextStrokeTransparency = 0.4,
@@ -87,7 +88,7 @@ local shieldText = make("TextLabel", {
 	Position = UDim2.new(1, -12, 0.2, 0),
 	Size = UDim2.fromOffset(130, 40),
 	BackgroundTransparency = 1,
-	Font = Enum.Font.GothamBold,
+	Font = Enum.Font.GothamBlack,
 	TextScaled = true,
 	TextColor3 = WHITE,
 	TextStrokeTransparency = 0.2,
@@ -108,7 +109,7 @@ local confirmText = make("TextLabel", {
 	Position = UDim2.fromOffset(16, 12),
 	Size = UDim2.new(1, -32, 0, 136),
 	BackgroundTransparency = 1,
-	Font = Enum.Font.GothamBold,
+	Font = Enum.Font.GothamBlack,
 	TextScaled = true,
 	TextColor3 = WHITE,
 	ZIndex = 6,
@@ -119,7 +120,7 @@ local function confirmButton(text, color, x)
 		Position = UDim2.new(x, 8, 1, -56),
 		Size = UDim2.new(0.5, -16, 0, 46),
 		BackgroundColor3 = color,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.GothamBlack,
 		TextScaled = true,
 		TextColor3 = WHITE,
 		ZIndex = 6,
@@ -137,7 +138,7 @@ local noSave = make("TextLabel", {
 	Position = UDim2.new(0.5, 0, 1, -6),
 	Size = UDim2.new(0.6, 0, 0, 18),
 	BackgroundTransparency = 1,
-	Font = Enum.Font.Gotham,
+	Font = Enum.Font.GothamBold,
 	TextScaled = true,
 	TextColor3 = WHITE,
 	TextStrokeTransparency = 0.4,
@@ -170,8 +171,7 @@ end
 
 local function answer(key)
 	local prompt = current
-	-- Las otras letras no cuentan como fallo: también sirven para andar.
-	if carried and prompt and prompt.key == key then
+	if carried and prompt then -- una letra equivocada cuenta como fallo
 		Remotes.FuryAnswer:FireServer(prompt.id, key)
 		clearPrompt()
 	end
@@ -184,8 +184,8 @@ calm.InputBegan:Connect(function(input)
 	end
 end)
 
--- En mando, la cruceta: arriba W, izquierda A, abajo S, derecha D.
-local PAD = { "DPadUp", "DPadLeft", "DPadDown", "DPadRight" }
+-- En mando, la cruceta: izquierda Q, derecha E, abajo Z.
+local PAD = { "DPadLeft", "DPadRight", "DPadDown" }
 UserInputService.InputBegan:Connect(function(input)
 	if UserInputService:GetFocusedTextBox() then
 		return
@@ -236,10 +236,18 @@ Remotes.Notice.OnClientEvent:Connect(function(text, kind)
 	show(text, if kind == "good" then GREEN else RED)
 end)
 
-Remotes.Knock.OnClientEvent:Connect(function(velocity)
+-- `stun`: segundos sin poder andar, para que el empujón se note.
+Remotes.Knock.OnClientEvent:Connect(function(velocity, stun)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if root then
 		root.AssemblyLinearVelocity += velocity
+		local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+		if stun and humanoid then
+			humanoid.PlatformStand = true
+			task.delay(stun, function()
+				humanoid.PlatformStand = false
+			end)
+		end
 	end
 end)
 
@@ -341,8 +349,7 @@ local function refresh(part)
 		else
 			prompt.ActionText = "Robar"
 		end
-		prompt.ActionText ..= " (" .. Economy.upgradeText("Steal", Config, player:GetAttribute("Steal") or 0) .. ")"
-		prompt.HoldDuration = Config.HoldSteal - (player:GetAttribute("Steal") or 0) * Config.Upgrades.Steal.Step
+		prompt.HoldDuration = Config.HoldSteal
 	end
 end
 
@@ -364,7 +371,7 @@ local function addMonster(part)
 	make("TextLabel", {
 		Size = UDim2.fromScale(1, 0.6),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.GothamBlack,
 		TextScaled = true,
 		TextColor3 = Color3.fromHex(info.Color),
 		TextStrokeTransparency = 0,
@@ -420,7 +427,7 @@ local function refreshSave()
 end
 player:GetAttributeChangedSignal("NoSave"):Connect(refreshSave)
 refreshSave()
-for _, name in { "Net", "Rebirths", "Steal" } do
+for _, name in { "Net", "Rebirths" } do
 	player:GetAttributeChangedSignal(name):Connect(function()
 		for part in bars do
 			refresh(part)
@@ -454,7 +461,6 @@ local PLATE_COLORS = {}
 for _, info in Config.Map.Plates do
 	PLATE_COLORS[info[1]] = info[2]
 end
-local UPGRADE_PLATES = { Velocidad = { "Speed", "👟 Velocidad" }, Robo = { "Steal", "🖐 Robar en" } }
 
 -- Devuelve el texto de la placa y si se puede usar ahora.
 local function plateInfo(kind, now, lockedUntil)
@@ -472,14 +478,14 @@ local function plateInfo(kind, now, lockedUntil)
 			return "Huecos al máximo", false
 		end
 		return (if slots >= Config.GroundSlots then "Piso: hueco " else "Hueco ") .. slots + 1 .. "\n💰 " .. Economy.format(cost), coins >= cost
-	elseif UPGRADE_PLATES[kind] then
-		local name, label = UPGRADE_PLATES[kind][1], UPGRADE_PLATES[kind][2]
-		local rule, level = Config.Upgrades[name], player:GetAttribute(name) or 0
+	elseif kind == "Velocidad" then
+		local rule, level = Config.Upgrades.Speed, player:GetAttribute("Speed") or 0
+		local speed = Config.WalkSpeed + level * rule.Step
 		if level >= rule.Max then
-			return label .. " " .. Economy.upgradeText(name, Config, level) .. "\n(máximo)", false
+			return "👟 Velocidad " .. speed .. "\n(máximo)", false
 		end
 		local cost = Economy.upgradeCost(rule, level)
-		return label .. "\n" .. Economy.upgradeText(name, Config, level) .. " → " .. Economy.upgradeText(name, Config, level + 1) .. "\n💰 " .. Economy.format(cost), coins >= cost
+		return "👟 Velocidad\n" .. speed .. " → " .. speed + rule.Step .. "\n💰 " .. Economy.format(cost), coins >= cost
 	elseif kind == "Renacer" then
 		local cost = Economy.rebirthCost(Config.Rebirth, player:GetAttribute("Rebirths") or 0)
 		return "Renacer\n💰 " .. Economy.format(cost), coins >= cost
@@ -503,6 +509,10 @@ local function refreshPlate(plate, mine, now, lockedUntil)
 		text, ready = plateInfo(plate:GetAttribute("Kind"), now, lockedUntil)
 	end
 	label.Text = text
+	if mine and plate:GetAttribute("Kind") == "Red" then
+		local nextNet = Config.Nets[myNet() + 1]
+		label.TextColor3 = if nextNet then Color3.fromHex(nextNet.Text) else WHITE
+	end
 	-- Apagada si aún no puedes usarla
 	local color = Color3.fromHex(PLATE_COLORS[plate:GetAttribute("Kind")])
 	plate.Color = if ready then color else color:Lerp(Color3.fromRGB(190, 194, 202), 0.7)
@@ -558,6 +568,7 @@ end
 
 local shaking = false
 Swing.start()
+Weather.start(gui)
 Sprint.start(gui)
 Hud.start(gui, Skins.start(gui), PassMenu.start(gui))
 Remotes.BatHit.OnClientEvent:Connect(Swing.hit)
@@ -566,6 +577,7 @@ RunService.RenderStepped:Connect(function(dt)
 	refreshBases()
 	Looks.step(os.clock(), dt)
 	Swing.step()
+	Weather.step(dt)
 	Hud.step(dt)
 	if current then
 		calmTime(1 - (os.clock() - current.start) / Config.Fury.PromptWindow)

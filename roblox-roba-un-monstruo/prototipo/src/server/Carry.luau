@@ -261,6 +261,12 @@ function Carry.step(dt)
 		if carry.humanoid.Health <= 0 or carry.root.Parent == nil then
 			escape(carry, "caído")
 		elseif Fury.escaped(carry.fury) then
+			-- Le explota en las manos: empujón hacia atrás y a casa.
+			local blast = Config.FuryBlast
+			local look = carry.root.CFrame.LookVector
+			local push = Vector3.new(-look.X, 0, -look.Z) * blast.Push + Vector3.new(0, blast.Up, 0)
+			Remotes.Boom:FireAllClients(carry.monster.part.Position, 9)
+			Remotes.Knock:FireClient(player, push, blast.Stun)
 			escape(carry, "Furia al máximo")
 		elseif Bases.contains(Bases.of(player), carry.root.Position) then
 			deliver(carry)

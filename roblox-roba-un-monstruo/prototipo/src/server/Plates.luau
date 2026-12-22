@@ -26,9 +26,6 @@ local ACTIONS = {
 	Velocidad = function(player)
 		Upgrades.buy(player, "Speed")
 	end,
-	Robo = function(player)
-		Upgrades.buy(player, "Steal")
-	end,
 	Cerrojo = Bases.lock,
 	Renacer = offerRebirth,
 }

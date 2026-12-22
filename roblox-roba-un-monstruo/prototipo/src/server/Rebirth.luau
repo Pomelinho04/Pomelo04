@@ -33,7 +33,7 @@ function Rebirth.request(player)
 	data.Coins = 0
 	data.Net = 1
 	data.Slots = Config.StartSlots
-	data.Speed, data.Steal = 0, 0
+	data.Speed = 0
 	data.Favorites = {}
 	data.Monsters = table.create(#base.slots, "")
 	Bases.refresh(base)

@@ -33,7 +33,6 @@ local Config = {
 	-- Mejoras por niveles. Se pierden al renacer. Coste del nivel n: BaseCost × Growth^(n-1)
 	Upgrades = {
 		Speed = { Max = 10, BaseCost = 250, Growth = 3, Step = 1 }, -- studs/s andando
-		Steal = { Max = 8, BaseCost = 500, Growth = 3, Step = 0.2 }, -- segundos menos al robar
 	},
 	Rebirth = {
 		BaseCost = 1000000,
@@ -55,6 +54,9 @@ local Config = {
 		XpStep = 150, -- el nivel n cuesta n × esto
 		Xp = { Capture = 10, PerRarity = 5, Steal = 40, Rebirth = 150 },
 	},
+	-- Eventos climáticos: uno cada Every segundos, con Warning segundos de aviso.
+	Weather = { Every = 300, Warning = 10 },
+	FuryBlast = { Push = 70, Up = 45, Stun = 0.9 }, -- explosión al llegar la Furia al máximo
 	Lock = { Duration = 60, Cooldown = 120 },
 	SellSeconds = 30, -- vender da estos segundos de ingresos
 
@@ -87,10 +89,10 @@ local Config = {
 			{ Centers = { { 0, 345 }, { -299, -172.5 }, { 299, -172.5 } }, Radius = 38, Nests = 4 },
 			{ Centers = { { 0, 0 } }, Radius = 50, Nests = 7 },
 		},
-		PlateSize = 4.3,
+		PlateSize = 4.8,
 		Plates = {
 			{ "Red", "#4FA8FF" }, { "Hueco", "#5BD66B" }, { "Velocidad", "#3DDBD9" },
-			{ "Robo", "#FF6B6B" }, { "Cerrojo", "#FFB52E" }, { "Renacer", "#C77DFF" },
+			{ "Cerrojo", "#FFB52E" }, { "Renacer", "#C77DFF" },
 		},
 		MonsterSize = 3,
 	},
@@ -100,11 +102,11 @@ local Config = {
 
 	-- La red N abre la zona N. Weights: % de cada rareza, en el orden de RarityOrder.
 	Nets = {
-		{ Zone = "Pradera", Cost = 0, Color = "#7BC96F", Weights = { 70, 25, 5, 0, 0, 0, 0 } },
-		{ Zone = "Pantano", Cost = 400, Color = "#4F7A4A", Weights = { 25, 50, 22, 3, 0, 0, 0 } },
-		{ Zone = "Cuevas", Cost = 5000, Color = "#6B6B78", Weights = { 0, 30, 50, 18, 2, 0, 0 } },
-		{ Zone = "Volcán", Cost = 40000, Color = "#A8432F", Weights = { 0, 0, 40, 45, 14, 1, 0 } },
-		{ Zone = "Abismo", Cost = 300000, Color = "#33245C", Weights = { 0, 0, 0, 50, 42, 7.8, 0.2 } },
+		{ Zone = "Pradera", Text = "#8BEA5C", Cost = 0, Color = "#7BC96F", Weights = { 70, 25, 5, 0, 0, 0, 0 } },
+		{ Zone = "Pantano", Text = "#B5C94A", Cost = 400, Color = "#4F7A4A", Weights = { 25, 50, 22, 3, 0, 0, 0 } },
+		{ Zone = "Cuevas", Text = "#8FD8FF", Cost = 5000, Color = "#6B6B78", Weights = { 0, 30, 50, 18, 2, 0, 0 } },
+		{ Zone = "Volcán", Text = "#FF7A2B", Cost = 40000, Color = "#A8432F", Weights = { 0, 0, 40, 45, 14, 1, 0 } },
+		{ Zone = "Abismo", Text = "#C77DFF", Cost = 300000, Color = "#33245C", Weights = { 0, 0, 0, 50, 42, 7.8, 0.2 } },
 	},
 
 	Save = {

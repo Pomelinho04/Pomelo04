@@ -34,10 +34,13 @@ local function sign(floor)
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
 	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0
-	label.Font = Enum.Font.GothamBold
+	label.Font = Enum.Font.GothamBlack
 	label.TextScaled = true
 	label.Parent = gui
+	local edge = Instance.new("UIStroke")
+	edge.Thickness = 2.5
+	edge.Color = Color3.fromRGB(20, 20, 30)
+	edge.Parent = label
 	return label
 end
 
@@ -114,7 +117,7 @@ function World.build()
 		local plates = {}
 		for i, info in Config.Map.Plates do
 			local size = Config.Map.PlateSize
-			local position = Vector3.new(x - 12.25 + (i - 1) * 4.9, 0.6, z + half - 4)
+			local position = Vector3.new(x - 11.2 + (i - 1) * 5.6, 0.6, z + half - 4)
 			local plate = part("Placa", Vector3.new(size, 0.36, size), position, Color3.fromHex(info[2]), floor)
 			plate:SetAttribute("Kind", info[1])
 			local text = sign(plate)
@@ -211,6 +214,7 @@ function World.build()
 			post.CanCollide = false
 			local label = sign(post)
 			label.Text = net.Zone .. " · Red " .. zone
+			label.TextColor3 = Color3.fromHex(net.Text)
 			label.Parent.StudsOffsetWorldSpace = Vector3.new(0, 20, 0)
 		end
 	end

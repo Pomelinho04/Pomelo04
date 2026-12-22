@@ -25,7 +25,8 @@
 
 Mientras cargas un monstruo, una barra sobre su cabeza sube de 0 a 100.
 
-- Cada 2,5 s sale una letra (W, A, S o D) cerca del centro. Tienes 1 s para pulsarla, o tocarla en móvil. Otra letra no cuenta como fallo; no llegar a tiempo, sí.
+- Cada 2,5 s sale una letra (Q, E o Z) cerca del centro. Tienes 1 s para pulsarla, o tocarla en móvil. Equivocarse o no llegar a tiempo es un fallo.
+- Con la Furia al 100 %, el monstruo explota, te lanza hacia atrás sin matarte y vuelve a su sitio.
 - **Acierto:** −20 de Furia. **Fallo:** +10.
 - **Golpe de otro jugador:** +30.
 - **A 100 se escapa.** Si era salvaje, vuelve al bosque. Si era robado, vuelve corriendo a la base de su dueño.
@@ -47,7 +48,7 @@ Los fallos permitidos salen de `prototipo/tests/furia.luau`: 16 s, reacción de 
 
 ## 3. Robo y defensa
 
-**Robar:** entra en una base abierta, mantén pulsado 2 s (menos con mejoras) sobre un monstruo y llévatelo. El dueño recibe una alarma y ve al ladrón con una línea roja. El robo cuenta al cruzar tu puerta.
+**Robar:** entra en una base abierta, mantén pulsado 2 s sobre un monstruo y llévatelo. El dueño recibe una alarma y ve al ladrón con una línea roja. El robo cuenta al cruzar tu puerta.
 
 **Defender:**
 - **Cerrojo:** cierra la base 60 s; luego tarda 120 s en recargar. Mata a cualquiera que esté dentro y no sea el dueño.
@@ -85,7 +86,7 @@ Seis bases en círculo, a 190 studs de sus vecinas. Cada red abre una zona. Prad
 
 **Correr:** con Shift, un 50 % más rápido, también cargando (cargar sigue restando un 20 %). Un robo entre vecinos baja así de unos 16 s a unos 10 s; si resulta demasiado fácil, sube la `Fury` de las rarezas.
 
-**Bases:** plataforma lisa con el color del jugador. Red, huecos, velocidad, robo rápido, cerrojo y renacer son placas del suelo que se pisan.
+**Bases:** plataforma lisa con el color del jugador. Red, huecos, velocidad, cerrojo y renacer son placas del suelo que se pisan.
 
 | Zona | Red | Precio | Común | Poco común | Raro | Épico | Legendario | Mítico | Secreto |
 |---|---|---|---|---|---|---|---|---|---|
@@ -97,7 +98,9 @@ Seis bases en círculo, a 190 studs de sus vecinas. Cada red abre una zona. Prad
 
 Un viaje completo debería durar entre 40 s (Pradera) y 90 s (Abismo).
 
-**Evento cada 10 minutos, Luna Roja:** durante 90 s aparece un monstruo Legendario o mejor en el centro. Solo hay uno y todo el servidor lo quiere.
+**Clima, cada 5 minutos:** lluvia (inofensiva), tormenta eléctrica, meteoritos o huracán, de uno en uno y con aviso. Los tres últimos matan fuera de las bases.
+
+**Evento cada 10 minutos, Luna Roja (pendiente):** durante 90 s aparece un monstruo Legendario o mejor en el centro. Solo hay uno y todo el servidor lo quiere.
 
 ## 6. Economía y renacer
 
@@ -105,7 +108,7 @@ Empiezas con 6 huecos y puedes llegar a 28. Precios del 7.º al 12.º: 100, 600,
 
 **Pisos:** del 13.º al 20.º se construye el piso 2 trozo a trozo (de 400.000 a 2 M) y del 21.º al 28.º, el piso 3 (de 3 M a 16 M).
 
-**Mejoras:** velocidad (10 niveles desde 250) y robo rápido (8 niveles desde 500). Cada nivel cuesta el triple, suma 1 de velocidad o quita 0,2 s al robo. Se pierden al renacer.
+**Mejoras:** velocidad (10 niveles desde 250). Cada nivel cuesta el triple y suma 1. Se pierde al renacer.
 
 **Cajas de bates:** 1.000, 10.000 y 1.000.000 de monedas, con las probabilidades a la vista. Solo cambian aspecto y efectos, nunca la fuerza.
 
@@ -124,13 +127,13 @@ Un bot jugó 40 partidas sobre el código real: 70 % de viajes sin fallos en la 
 
 | Red 2 | Red 3 | Red 4 | Red 5 | 12 huecos | Primer renacer |
 |---|---|---|---|---|---|
-| min 1 | min 5 | min 9 | min 18 | min 25 | min 29 |
+| min 1 | min 4 | min 8 | min 16 | min 19 | min 26 |
 
 | Renacer | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Minutos desde el anterior | 29 | 47 | 51 | 53 |
+| Minutos desde el anterior | 26 | 43 | 40 | 45 |
 
-Cada vuelta empieza de cero, con ingresos más altos y un precio mayor. El resultado varía mucho con la suerte (el primero fue de 19 a 40 minutos).
+Cada vuelta empieza de cero, con ingresos más altos y un precio mayor. El resultado varía mucho con la suerte (el primero fue de 19 a 50 minutos).
 
 Las redes subieron de precio porque, con los originales (150, 1.500, 12.000 y 90.000), se llegaba a la red 5 en unos 9 minutos.
 

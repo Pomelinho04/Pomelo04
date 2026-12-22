@@ -18,6 +18,7 @@ local Protect = require(script.Parent.Protect)
 local Rebirth = require(script.Parent.Rebirth)
 local Rewards = require(script.Parent.Rewards)
 local Upgrades = require(script.Parent.Upgrades)
+local Weather = require(script.Parent.Weather)
 local Remotes = ReplicatedStorage.Remotes
 
 Players.CharacterAutoLoads = false
@@ -121,6 +122,7 @@ Remotes.Rebirth.OnServerEvent:Connect(function(player)
 end)
 RunService.Heartbeat:Connect(Plates.step)
 RunService.Heartbeat:Connect(Bases.trap)
+RunService.Heartbeat:Connect(Weather.step)
 RunService.Heartbeat:Connect(Carry.step)
 
 task.spawn(function()

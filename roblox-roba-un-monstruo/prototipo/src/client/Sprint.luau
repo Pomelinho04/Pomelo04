@@ -23,7 +23,7 @@ function Sprint.start(gui)
 		button.AnchorPoint = Vector2.new(1, 1)
 		button.Position = UDim2.new(1, -110, 1, -24)
 		button.Size = UDim2.fromOffset(74, 74)
-		button.Font = Enum.Font.GothamBold
+		button.Font = Enum.Font.GothamBlack
 		button.Text = "Correr"
 		button.TextSize = 16
 		button.TextColor3 = Color3.new(1, 1, 1)

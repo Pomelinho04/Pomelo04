@@ -15,7 +15,7 @@ Necesitas un ordenador con Roblox Studio.
 | Acción | Ordenador | Móvil | Mando |
 |---|---|---|---|
 | Capturar, robar o vender | Mantener E | Mantener el botón | Mantener X |
-| Calmar al monstruo | Pulsar la letra que salga: W, A, S o D | Tocar la letra | Cruceta: arriba W, izquierda A, abajo S, derecha D |
+| Calmar al monstruo | Pulsar la letra que salga: Q, E o Z | Tocar la letra | Cruceta: izquierda Q, derecha E, abajo Z |
 | Marcar favorito | Mantener F | Mantener el botón | Mantener Y |
 | Correr, también cargando | Mantener Shift | Botón «Correr» | L3 |
 | Bate | 1 y clic | Tocar el bate y la pantalla | Equipar y R2 |
@@ -28,13 +28,12 @@ Las mejoras son **placas en el suelo de tu base**: písalas para usarlas. Brilla
 - **Red** (azul): abre la siguiente zona del mapa.
 - **Hueco** (verde): sitio para otro monstruo. Con los 12 de abajo completos, cada compra añade un trozo del piso 2 y luego del 3, hasta 28.
 - **Velocidad** (turquesa): 10 niveles. Cada compra suma 1 a tu velocidad, de 16 a 26. También corres y cargas más rápido.
-- **Robar en** (roja): 8 niveles. Cada compra quita 0,2 s al robar, de 2 s a 0,4 s.
 - **Cerrojo** (naranja): cierra la base 60 s y tarda 120 s en recargar. **Quien esté dentro y no sea el dueño muere**; si llevaba un monstruo, este vuelve a su sitio.
 - **Renacer** (morada): +50 % de ingresos para siempre y un premio único. Pide confirmación, porque empiezas de cero: solo conservas el pase, los bates y las auras. Cada renacer cuesta un 50 % más que el anterior.
 
 El **favorito** ⭐ no se puede robar, pero sí se pierde al renacer. Empiezas con uno; ganas otro en los renaceres 3 y 6.
 
-Al cargar, una letra equivocada no cuenta como fallo, porque con esas teclas también andas; dejar pasar el segundo, sí. Si ya tienes pulsada la letra que sale, suéltala y vuelve a pulsarla.
+Al cargar, equivocarse de letra o dejar pasar el segundo sube la Furia. Si llega al 100 %, el monstruo explota, te lanza hacia atrás (no te mata) y vuelve a su sitio.
 
 Cargando un monstruo llevas los brazos en alto y te quedas sin bate hasta soltarlo.
 
@@ -49,6 +48,19 @@ Delante de cada base hay tres cajas que se pagan con monedas del juego:
 | Legendaria | 1.000.000 | — | — | 45 % | 45 % | 10 % |
 
 Salen 13 bates distintos. Si sale uno repetido, vuelve el 25 % del precio. Todos pegan igual: la rareza cambia la estela, las chispas, la luz y la onda del golpe.
+
+## Eventos climáticos
+
+Empieza uno cada 5 minutos, con 10 segundos de aviso. Nunca hay dos a la vez ni se repite el anterior. **Tu base y las demás son refugio.**
+
+| Evento | Dura | Peligro |
+|---|---|---|
+| Lluvia | 60 s | Ninguno |
+| Tormenta eléctrica | 45 s | Los rayos matan dentro del círculo marcado en el suelo |
+| Lluvia de meteoritos | 45 s | Matan dentro del círculo, que es más grande |
+| Huracán | 50 s | Te arrastra hacia él y mata si lo tocas |
+
+El tiempo entre eventos está en `Config > Weather`; todo lo demás, en `Climate`.
 
 ## Premios por renacer
 

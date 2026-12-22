@@ -1,4 +1,4 @@
--- Mejoras por niveles: velocidad y robar más rápido. Se pierden al renacer.
+-- Mejora de velocidad por niveles. Se pierde al renacer.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
@@ -34,13 +34,8 @@ function Upgrades.buy(player, kind)
 	data[kind] += 1
 	Coins.publish(player)
 	Data.saveSoon(player)
-	local value = Economy.upgradeText(kind, Config, data[kind])
-	if kind == "Speed" then
-		Upgrades.apply(player)
-		Remotes.Notice:FireClient(player, "👟 ¡Más rápido! Velocidad " .. value, "good")
-	else
-		Remotes.Notice:FireClient(player, "🖐 Ahora robas en " .. value, "good")
-	end
+	Upgrades.apply(player)
+	Remotes.Notice:FireClient(player, "👟 ¡Más rápido! Velocidad " .. Upgrades.walkSpeed(player), "good")
 end
 
 return Upgrades

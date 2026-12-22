@@ -23,7 +23,7 @@ export type State = {
 }
 
 local Fury = {}
-Fury.KEYS = { "W", "A", "S", "D" }
+Fury.KEYS = { "Q", "E", "Z" }
 
 function Fury.new(rules: Rules, baseRate: number, stolen: boolean, now: number): State
 	return {
