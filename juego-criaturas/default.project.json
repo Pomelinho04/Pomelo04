@@ -1,5 +1,5 @@
 {
-  "name": "CazaCriaturas",
+  "name": "SnipeaBichos",
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
@@ -9,7 +9,7 @@
         "Estado": { "$className": "RemoteEvent" },
         "Carril": { "$className": "RemoteEvent" },
         "Aviso": { "$className": "RemoteEvent" },
-        "Lanzar": { "$className": "RemoteFunction" },
+        "Disparar": { "$className": "RemoteFunction" },
         "Accion": { "$className": "RemoteFunction" },
         "Combate": { "$className": "RemoteFunction" }
       }

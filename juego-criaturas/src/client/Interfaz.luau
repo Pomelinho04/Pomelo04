@@ -51,7 +51,7 @@ function Interfaz.boton(padre, texto, color, props, alPulsar)
 	return b
 end
 
-Interfaz.pantalla = nuevo("ScreenGui", { Name = "CazaCriaturas", ResetOnSpawn = false }, Players.LocalPlayer:WaitForChild("PlayerGui"))
+Interfaz.pantalla = nuevo("ScreenGui", { Name = "SnipeaBichos", ResetOnSpawn = false }, Players.LocalPlayer:WaitForChild("PlayerGui"))
 
 -- Ventana centrada que cabe también en el móvil. Devuelve marco y contenido con scroll.
 function Interfaz.ventana(titulo, alCerrar)

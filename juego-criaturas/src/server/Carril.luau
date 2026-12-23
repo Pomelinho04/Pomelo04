@@ -8,7 +8,7 @@ local remoto = ReplicatedStorage.Remotes.Carril
 local Carril = {}
 Carril.vivas = {} -- [id] = { id, e, n, z, zona, fase, vel, t0 }
 
-local fallos = {} -- [id] = { [Player] = orbes fallados }
+local heridas = {} -- [id] = { [Player] = daño hecho }
 local sigId = 1
 
 local function crear(numZona)
@@ -25,22 +25,21 @@ local function crear(numZona)
 	}
 	sigId += 1
 	Carril.vivas[c.id] = c
-	fallos[c.id] = {}
+	heridas[c.id] = {}
 	remoto:FireAllClients("aparece", c)
 end
 
 function Carril.quitar(id)
 	Carril.vivas[id] = nil
-	fallos[id] = nil
+	heridas[id] = nil
 	remoto:FireAllClients("quita", id)
 end
 
-function Carril.fallos(id, jugador)
-	return fallos[id][jugador] or 0
-end
-
-function Carril.sumarFallo(id, jugador)
-	fallos[id][jugador] = Carril.fallos(id, jugador) + 1
+-- Suma el daño del jugador y devuelve el total que lleva hecho.
+function Carril.herir(id, jugador, dano)
+	local total = (heridas[id][jugador] or 0) + dano
+	heridas[id][jugador] = total
+	return total
 end
 
 function Carril.paso()

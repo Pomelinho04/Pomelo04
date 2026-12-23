@@ -11,14 +11,14 @@ local noGuardar = {} -- jugadores cuya carga falló: no pisamos su partida buena
 local almacen
 pcall(function()
 	-- Falla si el juego aún no está publicado; entonces se juega sin guardar
-	almacen = DataStoreService:GetDataStore("CazaCriaturas_v1")
+	almacen = DataStoreService:GetDataStore("SnipeaBichos_v1")
 end)
 
 local function nuevos()
 	return {
 		dinero = Config.DINERO_INICIAL,
 		alcance = Config.ALCANCE_INICIAL,
-		orbe = 0,
+		rifle = 0,
 		suerte = 0,
 		lider = 0, -- líderes vencidos
 		sigUid = 1,

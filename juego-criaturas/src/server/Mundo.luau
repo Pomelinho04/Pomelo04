@@ -1,5 +1,5 @@
 -- Construye el mapa: carril con zonas, muñecos de entrenamiento y terrenos.
--- La línea de lanzamiento está en Z = 0; el carril va hacia -Z y los terrenos hacia +Z.
+-- La línea de tiro está en Z = 0; el carril va hacia -Z y los terrenos hacia +Z.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -45,10 +45,47 @@ local function cartel(parte, texto, alto)
 	return t
 end
 
+-- El rifle: una Tool que cada jugador recibe al aparecer
+local function crearRifle()
+	local tool = Instance.new("Tool")
+	tool.Name = "Francotirador"
+	tool.CanBeDropped = false
+	tool.GripPos = Vector3.new(0, -0.3, 0.4)
+	local mango
+	for i, d in {
+		{ "Handle", Vector3.new(0.35, 0.6, 1.8), Vector3.new(0, 0, 0), Color3.fromRGB(95, 65, 40) },
+		{ "Culata", Vector3.new(0.35, 0.9, 1.2), Vector3.new(0, -0.15, 1.5), Color3.fromRGB(95, 65, 40) },
+		{ "Canon", Vector3.new(0.22, 0.22, 4), Vector3.new(0, 0.15, -2.8), Color3.fromRGB(40, 42, 50) },
+		{ "Mira", Vector3.new(0.35, 0.35, 1.3), Vector3.new(0, 0.65, 0), Color3.fromRGB(25, 25, 32) },
+		{ "Cargador", Vector3.new(0.25, 0.7, 0.4), Vector3.new(0, -0.6, -0.4), Color3.fromRGB(40, 42, 50) },
+	} do
+		local p = Instance.new("Part")
+		p.Name = d[1]
+		p.Size = d[2]
+		p.Position = d[3]
+		p.Color = d[4]
+		p.CanCollide = false
+		p.Massless = true
+		p.Parent = tool
+		if i == 1 then
+			mango = p
+		else
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = mango
+			w.Part1 = p
+			w.Parent = p
+		end
+	end
+	return tool
+end
+
 function Mundo.construir()
+	crearRifle().Parent = game:GetService("StarterPack")
 	local rgb = Color3.fromRGB
 	bloque("Plaza", Vector3.new(220, 2, 130), Vector3.new(0, -1, 65), rgb(120, 200, 110), Enum.Material.Grass)
-	bloque("Linea", Vector3.new(100, 0.4, 2), Vector3.new(0, 0.1, 1), rgb(255, 255, 255), Enum.Material.Neon)
+	bloque("Linea", Vector3.new(100, 0.4, 1), Vector3.new(0, 0.1, 0.5), rgb(255, 60, 60), Enum.Material.Neon)
+	local zona = bloque("ZonaDeTiro", Vector3.new(100, 0.2, Config.FONDO_LINEA - 1), Vector3.new(0, 0.05, Config.FONDO_LINEA / 2 + 0.5), rgb(70, 75, 90), Enum.Material.Concrete)
+	cartel(zona, "LÍNEA DE TIRO", 14)
 
 	local anterior = 0
 	for i, z in Config.ZONAS do

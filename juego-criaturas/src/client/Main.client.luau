@@ -24,7 +24,7 @@ local function abrir(nombre)
 	for n, v in ventanas do
 		v.Visible = n == nombre
 	end
-	Salvajes.bloqueado = nombre ~= nil
+	Salvajes.bloquear(nombre ~= nil)
 	if nombre and pintar[nombre] then
 		pintar[nombre]()
 	end
@@ -82,7 +82,7 @@ end
 
 ---------------------------------------------------------------- Equipo
 do
-	local v, lista = UI.ventana("Tus criaturas", cerrar)
+	local v, lista = UI.ventana("Tus bichos", cerrar)
 	ventanas.equipo = v
 	function pintar.equipo()
 		UI.vaciar(lista)
@@ -134,7 +134,7 @@ do
 	ventanas.tienda = v
 	function pintar.tienda()
 		UI.vaciar(lista)
-		for i, id in { "orbe", "suerte" } do
+		for i, id in { "rifle", "suerte" } do
 			local m, nivel = Config.MEJORAS[id], estado[id]
 			local coste = Formulas.costeMejora(id, nivel)
 			local f = UI.fila(lista, i)
@@ -260,7 +260,7 @@ Remotes.Estado.OnClientEvent:Connect(function(d, ing)
 		abrir("inicial")
 	elseif abierta == "inicial" then
 		cerrar()
-		UI.aviso("Toca una criatura del carril para lanzarle un orbe")
+		UI.aviso("Ve a la LÍNEA DE TIRO y toca la pantalla para apuntar")
 	elseif abierta and pintar[abierta] then
 		pintar[abierta]()
 	end

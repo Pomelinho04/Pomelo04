@@ -24,10 +24,12 @@ function Formulas.eficacia(ataca, defiende)
 	return 1
 end
 
--- fallos: orbes que ya has fallado con esa misma criatura (se va cansando)
-function Formulas.probCaptura(especie, nivelOrbe, fallos)
-	local p = Criaturas[especie].captura * (1 + 0.25 * nivelOrbe) * (1 + 0.35 * fallos)
-	return math.min(p, 0.95)
+function Formulas.dano(nivelRifle)
+	return 1 + nivelRifle
+end
+
+function Formulas.vidaSalvaje(especie)
+	return Config.VIDA_RAREZA[Criaturas[especie].rareza]
 end
 
 function Formulas.probDorada(nivelSuerte)

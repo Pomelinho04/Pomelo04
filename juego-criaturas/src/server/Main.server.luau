@@ -1,4 +1,4 @@
--- Servidor: aquí se decide todo (capturas, dinero, combates). El cliente solo pide.
+-- Servidor: aquí se decide todo (disparos, dinero, combates). El cliente solo pide.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -77,8 +77,27 @@ local function darXpEquipo(jugador, d, xp)
 	end
 end
 
----------------------------------------------------------------- Lanzar orbes
-Remotes.Lanzar.OnServerInvoke = function(jugador, id)
+---------------------------------------------------------------- Disparos
+local function enLaLinea(jugador)
+	local personaje = jugador.Character
+	return personaje ~= nil and personaje:GetPivot().Position.Z <= Config.FONDO_LINEA + 3 -- margen por el lag
+end
+
+-- Con el inventario lleno se vende solo el que menos dinero da (nunca uno del equipo)
+local function venderPeor(jugador, d)
+	local peor
+	for i, c in d.criaturas do
+		if not table.find(d.equipo, c.uid) and (not peor or Formulas.ingreso(c) < Formulas.ingreso(d.criaturas[peor])) then
+			peor = i
+		end
+	end
+	local c = table.remove(d.criaturas, peor)
+	d.dinero += Formulas.valorVenta(c)
+	Remotes.Aviso:FireClient(jugador, `Inventario lleno: vendes a {Criaturas[c.e].nombre} por ${Formulas.corto(Formulas.valorVenta(c))}`)
+end
+
+-- El cliente dice a qué bicho ha acertado; aquí se comprueba que sea posible.
+Remotes.Disparar.OnServerInvoke = function(jugador, id)
 	local d, s = Datos.de[jugador], sesiones[jugador]
 	if not d or not s or type(id) ~= "number" then
 		return nil
@@ -88,25 +107,27 @@ Remotes.Lanzar.OnServerInvoke = function(jugador, id)
 		return { motivo = "Se ha escapado" }
 	elseif #d.criaturas == 0 then
 		return { motivo = "Elige primero tu compañero" }
+	elseif not enLaLinea(jugador) then
+		return { motivo = "Ponte en la línea de tiro" }
 	elseif c.z > d.alcance then
-		return { motivo = `Está a {c.z}: tu alcance es {math.floor(d.alcance)}. ¡Entrena con los muñecos!` }
-	elseif #d.criaturas >= Config.MAX_CRIATURAS then
-		return { motivo = "No te caben más. Suelta alguna en Equipo" }
-	elseif not espera(s, "lanzar", Config.ESPERA_LANZAR) then
+		return { motivo = `Está a {c.z} y tu bala llega a {math.floor(d.alcance)}. ¡Entrena con los muñecos!` }
+	elseif not espera(s, "disparo", Config.ESPERA_DISPARO * 0.85) then
 		return nil
 	end
 
-	local p = Formulas.probCaptura(c.e, d.orbe, Carril.fallos(id, jugador))
-	if math.random() >= p then
-		Carril.sumarFallo(id, jugador)
-		return { lanzado = true }
+	local resta = Formulas.vidaSalvaje(c.e) - Carril.herir(id, jugador, Formulas.dano(d.rifle))
+	if resta > 0 then
+		return { vida = resta }
 	end
 	Carril.quitar(id)
 	local dorada = math.random() < Formulas.probDorada(d.suerte)
 	Datos.anadir(d, c.e, c.n, dorada)
+	if #d.criaturas > Config.MAX_CRIATURAS then
+		venderPeor(jugador, d)
+	end
 	darXpEquipo(jugador, d, 4 + c.n * 2)
 	actualizar(jugador, true)
-	return { lanzado = true, atrapada = true, dorada = dorada }
+	return { vida = 0, dorada = dorada }
 end
 
 ---------------------------------------------------------------- Equipo y tienda

@@ -1,11 +1,14 @@
-# Caza Criaturas
+# Snipea Bichos
 
-Juego de Roblox: lanza orbes a las criaturas que cruzan el carril, captúralas,
-gana dinero con ellas, evoluciónalas y vence a los 5 líderes.
+Juego de Roblox: ponte en la línea de tiro con tu francotirador, acierta a los bichos
+que cruzan el carril y quédatelos. Dan dinero, evolucionan y luchan contra 5 líderes.
+
+**PC:** clic para apuntar y disparar; clic derecho o Q para salir de la mira.
+**Móvil:** toca para apuntar, arrastra para mover la mira y pulsa DISPARAR.
 
 ## Jugarlo
 
-1. Descarga `CazaCriaturas.rbxlx` y ábrelo con **Roblox Studio** (PC o Mac).
+1. Descarga `SnipeaBichos.rbxlx` y ábrelo con **Roblox Studio** (PC o Mac).
 2. Pulsa **Play** (F5).
 
 ## Publicarlo
@@ -21,9 +24,9 @@ gana dinero con ellas, evoluciónalas y vence a los 5 líderes.
 |---|---|
 | Dificultad, precios, zonas, líderes | `src/shared/Config.luau` |
 | Añadir o cambiar criaturas | `src/shared/Criaturas.luau` |
-| Aspecto de las criaturas | `src/shared/Modelo.luau` |
+| Dibujo de los bichos | `src/shared/Figuras.luau` |
 | Reglas del combate | `src/shared/Combate.luau` |
 
 En Studio están en *ReplicatedStorage > Shared*. Si editas los archivos de `src`,
-vuelve a generar el juego con [Rojo](https://rojo.space): `rojo build -o CazaCriaturas.rbxlx`.
+vuelve a generar el juego con [Rojo](https://rojo.space): `rojo build -o SnipeaBichos.rbxlx`.
 Los cambios hechos dentro de Studio no pasan solos a `src`.
