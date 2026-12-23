@@ -461,14 +461,22 @@ function Bats.roll(crate: { Weights: { number } }, rarityRoll: number, itemRoll:
 	return options[math.floor(itemRoll * #options) + 1]
 end
 
+-- Probabilidad de cada rareza y de cada bate. Roblox obliga a enseñarlas antes de comprar.
 function Bats.odds(crate: { Weights: { number } }): string
 	local parts: { string } = {}
 	for i, weight in crate.Weights do
 		if weight > 0 then
-			table.insert(parts, Bats.Rarities[Bats.RarityOrder[i]].Label .. " " .. weight .. " %")
+			local rarity, count = Bats.RarityOrder[i], 0
+			for _, id in Bats.Order do
+				if Bats.Items[id].Rarity == rarity then
+					count += 1
+				end
+			end
+			local each = string.gsub(string.format("%.2f", weight / count), "%.?0+$", "")
+			table.insert(parts, Bats.Rarities[rarity].Label .. " " .. weight .. " %" .. (if count > 1 then " (" .. count .. " bates, " .. string.gsub(each, "%.", ",") .. " % cada uno)" else ""))
 		end
 	end
-	return table.concat(parts, " · ")
+	return table.concat(parts, "\n")
 end
 
 return Bats
@@ -3312,6 +3320,7 @@ return Boss
           <string name="Name">Carry</string>
           <string name="Source"><![CDATA[-- Cargar, Furia, entrega y escape. El servidor decide todo.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local Fury = require(ReplicatedStorage.Shared.Fury)
@@ -3366,16 +3375,18 @@ local function stop(carry, won, reason)
 		s.tries += 1
 		s.wins += if won then 1 else 0
 	end
-	print(string.format(
-		"[Prueba] %s | %s | %s | %.1f s | éxito acumulado %d/%d (%d %%)",
-		if carry.victim then "ROBO" else "CAPTURA",
-		carry.monster.rarity,
-		reason,
-		os.clock() - carry.startedAt,
-		s.wins,
-		s.tries,
-		math.round(100 * s.wins / math.max(s.tries, 1))
-	))
+	if RunService:IsStudio() then
+		print(string.format(
+			"[Prueba] %s | %s | %s | %.1f s | éxito acumulado %d/%d (%d %%)",
+			if carry.victim then "ROBO" else "CAPTURA",
+			carry.monster.rarity,
+			reason,
+			os.clock() - carry.startedAt,
+			s.wins,
+			s.tries,
+			math.round(100 * s.wins / math.max(s.tries, 1))
+		))
+	end
 
 	if not won and carry.paid > 0 then
 		Coins.add(carry.player, carry.paid) -- solo se paga si llega a tu base
@@ -3753,6 +3764,11 @@ local random = Random.new()
 function Crates.open(player, index)
 	local data, crate = Data.get(player), Bats.Crates[index]
 	if not data or not crate or Carry.isCarrying(player) then
+		return
+	end
+	-- Las monedas se venden por Robux: donde Roblox restringe el azar de pago, no hay cajas.
+	if player:GetAttribute("CoinShop") ~= true then
+		Remotes.Notice:FireClient(player, "Las cajas no están disponibles para tu cuenta o región", "bad")
 		return
 	end
 	if data.Coins < crate.Cost then
@@ -4154,7 +4170,7 @@ return Index
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
-          <string name="Source"><![CDATA[-- Arranque del prototipo: une todos los módulos.
+          <string name="Source"><![CDATA[-- Arranque del juego: une todos los módulos.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -5481,7 +5497,7 @@ return Weather
       <Item class="ModuleScript" referent="62">
         <Properties>
           <string name="Name">World</string>
-          <string name="Source"><![CDATA[-- Construye el mapa del prototipo con piezas simples.
+          <string name="Source"><![CDATA[-- Construye el mapa con piezas simples.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Bats = require(ReplicatedStorage.Shared.Bats)
@@ -5658,8 +5674,8 @@ function World.build()
 			anchor.CanCollide = false
 			local text = sign(anchor)
 			text.Text = crate.Name .. "\n💰 " .. Economy.format(crate.Cost) .. "\n" .. Bats.odds(crate)
-			text.Parent.Size = UDim2.fromScale(6.6, 3)
-			text.Parent.StudsOffsetWorldSpace = Vector3.new(0, 3.4, 0)
+			text.Parent.Size = UDim2.fromScale(6.8, 4)
+			text.Parent.StudsOffsetWorldSpace = Vector3.new(0, 3.9, 0)
 			text.Parent.AlwaysOnTop = false
 			text.Parent.MaxDistance = 60
 			local prompt = Instance.new("ProximityPrompt")
@@ -5988,6 +6004,130 @@ return Clouds
         </Item>
         <Item class="ModuleScript" referent="69">
           <Properties>
+            <string name="Name">Guide</string>
+            <string name="Source"><![CDATA[-- Primeros pasos: un cartel y una línea hasta donde hay que ir. Solo para quien no ha capturado nunca.
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local Ui = require(script.Parent:WaitForChild("Ui"))
+local player = Players.LocalPlayer
+
+local Guide = {}
+local TIPS = {
+	"¡Muy bien! Tus monstruos te dan monedas ellos solos 💰",
+	"Pisa las placas de tu base para comprar redes, huecos y velocidad",
+	"Puedes robar monstruos de otras bases… ¡y ellos los tuyos! 🔒",
+	"Con el bate le quitas el monstruo a quien lo lleve 🏏",
+}
+local TIP_TIME = 7
+
+local stage = "wait" -- wait, learn, tips, done
+local frame, label, marker, beam = nil, nil, nil, nil
+local tipsAt = 0
+local nextLook = 0
+
+function Guide.start(gui)
+	frame = Ui.frame({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -76), Size = UDim2.fromOffset(330, 46), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.1, Visible = false }, 12, gui)
+	Ui.stroke(frame, Ui.GOLD, 2)
+	label = Ui.text({ Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -20, 1, -10) }, 16, frame)
+end
+
+local function finish()
+	stage = "done"
+	frame.Visible = false
+end
+
+local function clearLine()
+	if marker then
+		marker:Destroy()
+		beam:Destroy()
+		marker, beam = nil, nil
+	end
+end
+
+-- Dónde hay que ir: al monstruo libre más cercano del bosque o, si llevas uno, a tu base.
+local function target(root, carrying)
+	if carrying then
+		for _, floor in CollectionService:GetTagged("Base") do
+			if floor:GetAttribute("OwnerId") == player.UserId then
+				return floor.Position
+			end
+		end
+		return nil
+	end
+	local best, distance = nil, math.huge
+	for _, part in CollectionService:GetTagged("Monstruo") do
+		if part:GetAttribute("OwnerId") == 0 and part:GetAttribute("Zone") == 1 and part:GetAttribute("State") == "Home" then
+			local gap = (part.Position - root.Position).Magnitude
+			if gap < distance then
+				best, distance = part.Position, gap
+			end
+		end
+	end
+	return best
+end
+
+local function draw(root, position)
+	if marker and beam.Parent ~= root then
+		clearLine() -- ha reaparecido
+	end
+	if not marker then
+		marker = Ui.make("Part", { Name = "Guia", Size = Vector3.new(1, 1, 1), Transparency = 1, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false }, workspace)
+		local from = Ui.make("Attachment", { Name = "Guia" }, root)
+		local to = Ui.make("Attachment", {}, marker)
+		beam = Ui.make("Beam", { Attachment0 = from, Attachment1 = to, Width0 = 0.8, Width1 = 0.8, FaceCamera = true, LightInfluence = 0, Color = ColorSequence.new(Ui.GOLD), Transparency = NumberSequence.new(0.35) }, root)
+	end
+	marker.Position = position
+end
+
+function Guide.step(carrying)
+	if stage == "done" then
+		return
+	end
+	local now = os.clock()
+	if stage == "tips" then
+		local number = math.floor((now - tipsAt) / TIP_TIME) + 1
+		if number > #TIPS then
+			finish()
+		else
+			label.Text = TIPS[number]
+		end
+		return
+	end
+	if now < nextLook then
+		return
+	end
+	nextLook = now + 0.2
+	local index = player:GetAttribute("Index")
+	if player:GetAttribute("Coins") == nil or index == nil then
+		return -- todavía cargando la partida
+	end
+	if index ~= "" or (player:GetAttribute("Rebirths") or 0) > 0 then
+		clearLine()
+		if stage == "learn" then
+			stage, tipsAt = "tips", now
+		else
+			finish() -- ya sabía jugar
+		end
+		return
+	end
+	stage = "learn"
+	frame.Visible = true
+	label.Text = if carrying then "2 · ¡Corre a tu base! Pulsa la letra que salga para calmarlo" else "1 · Sigue la línea hasta un monstruo y mantén el botón para capturarlo"
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local position = root and target(root, carrying)
+	if position then
+		draw(root, position)
+	else
+		clearLine()
+	end
+end
+
+return Guide
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="70">
+          <Properties>
             <string name="Name">Hands</string>
             <string name="Source"><![CDATA[-- Brazos en alto de quien carga un monstruo. Cada cliente lo dibuja para todos los jugadores.
 -- Hay que llamarlo en PreSimulation: después de las animaciones, para que no lo pisen.
@@ -6038,7 +6178,7 @@ return Hands
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[-- Tarjeta de monedas y botones de la izquierda.
@@ -6172,7 +6312,7 @@ return Hud
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">IndexMenu</string>
             <string name="Source"><![CDATA[-- Ventana del índice: los monstruos que has tenido (normales, dorados y arcoíris) y las auras.
@@ -6291,7 +6431,7 @@ return IndexMenu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">Looks</string>
             <string name="Source"><![CDATA[-- Aspecto y animación de los monstruos. Solo existe en cada cliente:
@@ -6505,7 +6645,7 @@ return Looks
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="73">
+        <Item class="LocalScript" referent="74">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- Interfaz, controles y efectos. Aquí no se decide nada del juego.
@@ -6522,12 +6662,14 @@ local Fury = require(ReplicatedStorage.Shared:WaitForChild("Fury"))
 local Prizes = require(ReplicatedStorage.Shared:WaitForChild("Prizes"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Hands = require(script.Parent:WaitForChild("Hands"))
+local Guide = require(script.Parent:WaitForChild("Guide"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local BoostMenu = require(script.Parent:WaitForChild("BoostMenu"))
 local BossBar = require(script.Parent:WaitForChild("BossBar"))
 local IndexMenu = require(script.Parent:WaitForChild("IndexMenu"))
 local Clouds = require(script.Parent:WaitForChild("Clouds"))
 local Looks = require(script.Parent:WaitForChild("Looks"))
+local Music = require(script.Parent:WaitForChild("Music"))
 local PassMenu = require(script.Parent:WaitForChild("PassMenu"))
 local PvpButton = require(script.Parent:WaitForChild("PvpButton"))
 local ShopMenu = require(script.Parent:WaitForChild("ShopMenu"))
@@ -6547,7 +6689,7 @@ local WHITE = Color3.new(1, 1, 1)
 ---------------------------------------------------------------- Interfaz
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "Prototipo"
+gui.Name = "Juego"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
@@ -7095,6 +7237,8 @@ Swing.start()
 Weather.start(gui)
 Clouds.start()
 BossBar.start(gui)
+Music.start(gui)
+Guide.start(gui)
 PvpButton.start(gui)
 Sprint.start(gui)
 Hud.start(gui, {
@@ -7114,6 +7258,8 @@ RunService.RenderStepped:Connect(function(dt)
 	Clouds.step(workspace:GetServerTimeNow(), Weather.dark)
 	PvpButton.step()
 	BossBar.step()
+	Music.step(dt)
+	Guide.step(carried ~= nil)
 	Hud.step(dt)
 	if current then
 		calmTime(1 - (os.clock() - current.start) / Config.Fury.PromptWindow)
@@ -7151,7 +7297,88 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="75">
+          <Properties>
+            <string name="Name">Music</string>
+            <string name="Source"><![CDATA[-- Música de fondo: canciones seguidas en orden al azar, y otra para el jefe. Baja cuando hay un evento.
+-- Son de APM Music, del catálogo que Roblox tiene licenciado para usar en sus juegos.
+-- Para cambiar una: Studio > Caja de herramientas > Audio, copiar su número y ponerlo aquí.
+local Players = game:GetService("Players")
+local SoundService = game:GetService("SoundService")
+local Ui = require(script.Parent:WaitForChild("Ui"))
+local player = Players.LocalPlayer
+
+local Music = {}
+
+local SONGS = {
+	"rbxassetid://1837879082", -- Paradise Falls
+	"rbxassetid://1837768517", -- Bossa Me (a)
+	"rbxassetid://1848354536", -- Relaxed Scene
+	"rbxassetid://1841647093", -- Life in an Elevator
+	"rbxassetid://9047105533", -- No Smoking
+}
+local BOSS_SONG = "rbxassetid://9048375035" -- All-Dropping 8-Bit Beats
+local VOLUME = 0.3
+local PATIENCE = 15 -- si una canción no carga en estos segundos, pasa a la siguiente
+
+local on = true
+local current = 0
+local startedAt = 0
+local main, boss = nil, nil
+
+local function nextSong()
+	current = current % #SONGS + 1
+	startedAt = os.clock()
+	main.SoundId = SONGS[current]
+	main:Play()
+end
+
+function Music.start(gui)
+	for i = #SONGS, 2, -1 do
+		local j = math.random(1, i)
+		SONGS[i], SONGS[j] = SONGS[j], SONGS[i]
+	end
+	main = Ui.make("Sound", { Name = "Music", Volume = 0 }, SoundService)
+	boss = Ui.make("Sound", { Name = "BossMusic", Volume = 0, Looped = true, SoundId = BOSS_SONG }, SoundService)
+	main.Ended:Connect(nextSong)
+	nextSong()
+
+	local button = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -170, 0.45, 0), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12, Text = "🔊" }, 12, 22, gui)
+	Ui.stroke(button, Ui.SOFT, 2)
+	button.Activated:Connect(function()
+		on = not on
+		button.Text = if on then "🔊" else "🔇"
+		player:SetAttribute("MusicOff", not on)
+	end)
+end
+
+local function fade(sound, goal, dt)
+	sound.Volume += (goal - sound.Volume) * math.min(dt * 1.5, 1)
+end
+
+function Music.step(dt)
+	local fight = workspace:FindFirstChild("Jefe") ~= nil
+	local storm = (workspace:GetAttribute("Weather") or "") ~= ""
+	local volume = if not on then 0 elseif storm then VOLUME * 0.4 else VOLUME
+	-- Si la del jefe no carga, sigue la normal.
+	fight = fight and boss.IsLoaded
+	fade(main, if fight then 0 else volume, dt)
+	fade(boss, if fight then volume else 0, dt)
+	if fight and not boss.IsPlaying then
+		boss:Play()
+	elseif not fight and boss.IsPlaying and boss.Volume < 0.01 then
+		boss:Stop()
+	end
+	if not main.IsLoaded and os.clock() - startedAt > PATIENCE then
+		nextSong()
+	end
+end
+
+return Music
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="76">
           <Properties>
             <string name="Name">PassMenu</string>
             <string name="Source"><![CDATA[-- Ventana del pase de batalla.
@@ -7320,8 +7547,9 @@ function PassMenu.start(gui)
 		for index, badge in badges do
 			badge.BackgroundColor3 = if index <= level then Ui.PURPLE else Ui.SOFT
 		end
-		buy.Text = if premium then "👑 Premium activo" else "👑 Desbloquear premium por " .. price .. " Robux"
-		buy.BackgroundColor3 = if premium then Color3.fromRGB(150, 130, 70) else Ui.GOLD
+		local sale = Ui.forSale(Config.Pass.GamePassId)
+		buy.Text = if premium then "👑 Premium activo" elseif not sale then "👑 Premium: próximamente" else "👑 Desbloquear premium por " .. price .. " Robux"
+		buy.BackgroundColor3 = if premium or not sale then Color3.fromRGB(150, 130, 70) else Ui.GOLD
 	end
 	buy.Activated:Connect(function()
 		Remotes.BuyPass:FireServer()
@@ -7349,7 +7577,7 @@ return PassMenu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="75">
+        <Item class="ModuleScript" referent="77">
           <Properties>
             <string name="Name">PvpButton</string>
             <string name="Source"><![CDATA[-- Botón del modo PvP. Quién puede dañar a quién lo decide el servidor.
@@ -7387,7 +7615,7 @@ return PvpButton
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="76">
+        <Item class="ModuleScript" referent="78">
           <Properties>
             <string name="Name">ShopMenu</string>
             <string name="Source"><![CDATA[-- Ventana de la tienda con Robux. El servidor comprueba y entrega; aquí solo se pide.
@@ -7410,11 +7638,16 @@ function ShopMenu.start(gui)
 		Ui.stroke(frame, color, 2)
 		return frame
 	end
-	local function price(properties, robux, parent, action)
+	local function price(properties, robux, parent, id, action)
 		local button = Ui.button(properties, 10, 17, parent)
 		button.BackgroundColor3 = Ui.GREEN
 		button.Text = robux .. " Robux"
-		button.Activated:Connect(action)
+		if Ui.forSale(id) then
+			button.Activated:Connect(action)
+		else
+			button.Text = "Próximamente"
+			button.BackgroundColor3 = Ui.SOFT
+		end
 		return button
 	end
 	-- El precio que cobra Roblox manda sobre el de Config.
@@ -7438,26 +7671,26 @@ function ShopMenu.start(gui)
 		Ui.text({ Position = UDim2.fromScale(0.05, 0.03), Size = UDim2.fromScale(0.9, 0.38), Text = pack.Icon, ZIndex = 5 }, 72, frame)
 		Ui.text({ Position = UDim2.fromScale(0.05, 0.42), Size = UDim2.fromScale(0.9, 0.18), Text = "+" .. Economy.format(pack.Coins), TextColor3 = Ui.GOLD, ZIndex = 5 }, 28, frame)
 		Ui.text({ Position = UDim2.fromScale(0.05, 0.6), Size = UDim2.fromScale(0.9, 0.11), Text = pack.Name .. " de monedas", TextColor3 = Ui.MUTED, ZIndex = 5 }, 13, frame)
-		local button = price({ Position = UDim2.new(0, 10, 0.75, 0), Size = UDim2.new(1, -20, 0.21, 0), ZIndex = 5 }, pack.Price, frame, function()
+		local button = price({ Position = UDim2.new(0, 10, 0.75, 0), Size = UDim2.new(1, -20, 0.21, 0), ZIndex = 5 }, pack.Price, frame, pack.ProductId, function()
 			Remotes.BuyShop:FireServer(i)
 		end)
 		realPrice(button, pack.ProductId, Enum.InfoType.Product)
 		table.insert(coinCards, frame)
 	end
 
-	local function wide(x, icon, title, text, color, robux, action)
+	local function wide(x, icon, title, text, color, robux, id, action)
 		local frame = card(UDim2.new(x, 12, 0.55, 20), UDim2.new(0.5, -18, 0.45, -32), color)
 		Ui.text({ Position = UDim2.fromScale(0.02, 0.08), Size = UDim2.fromScale(0.24, 0.5), Text = icon, ZIndex = 5 }, 54, frame)
 		Ui.text({ Position = UDim2.fromScale(0.27, 0.08), Size = UDim2.fromScale(0.7, 0.24), Text = title, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5 }, 20, frame)
 		Ui.text({ Position = UDim2.fromScale(0.27, 0.33), Size = UDim2.fromScale(0.7, 0.27), Text = text, TextColor3 = Ui.MUTED, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5 }, 13, frame)
-		return frame, price({ Position = UDim2.new(0, 10, 0.68, 0), Size = UDim2.new(1, -20, 0.26, 0), ZIndex = 5 }, robux, frame, action)
+		return frame, price({ Position = UDim2.new(0, 10, 0.68, 0), Size = UDim2.new(1, -20, 0.26, 0), ZIndex = 5 }, robux, frame, id, action)
 	end
-	local doubleCard, double = wide(0, "⚡", "Ingresos ×2", "Tus monstruos dan el doble. Para siempre, también al renacer.", Color3.fromRGB(92, 200, 255), Config.Shop.Double.Price, function()
+	local doubleCard, double = wide(0, "⚡", "Ingresos ×2", "Tus monstruos dan el doble. Para siempre, también al renacer.", Color3.fromRGB(92, 200, 255), Config.Shop.Double.Price, Config.Shop.Double.GamePassId, function()
 		Remotes.BuyShop:FireServer("Double")
 	end)
 	realPrice(double, Config.Shop.Double.GamePassId, Enum.InfoType.GamePass)
 	table.insert(coinCards, doubleCard)
-	local _, premium = wide(0.5, "👑", "Pase premium", "4 bates y 4 auras, según subes de nivel en el pase.", Ui.GOLD, Config.Pass.Price, function()
+	local _, premium = wide(0.5, "👑", "Pase premium", "4 bates y 4 auras, según subes de nivel en el pase.", Ui.GOLD, Config.Pass.Price, Config.Pass.GamePassId, function()
 		Remotes.BuyPass:FireServer()
 	end)
 	realPrice(premium, Config.Pass.GamePassId, Enum.InfoType.GamePass)
@@ -7489,7 +7722,7 @@ return ShopMenu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="77">
+        <Item class="ModuleScript" referent="79">
           <Properties>
             <string name="Name">Skins</string>
             <string name="Source"><![CDATA[-- Colección de bates y auras, y ventana de premios. Solo muestra: el servidor decide qué tienes.
@@ -7748,7 +7981,7 @@ return Skins
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="78">
+        <Item class="ModuleScript" referent="80">
           <Properties>
             <string name="Name">Sounds</string>
             <string name="Source"><![CDATA[-- Sonidos de los eventos. Para cambiar uno, basta con cambiar aquí su número.
@@ -7842,7 +8075,7 @@ return Sounds
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="79">
+        <Item class="ModuleScript" referent="81">
           <Properties>
             <string name="Name">Sprint</string>
             <string name="Source"><![CDATA[-- Correr: Shift en ordenador, L3 en mando y un botón en móvil. Cargando también se puede, algo más despacio.
@@ -7912,7 +8145,7 @@ return Sprint
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="80">
+        <Item class="ModuleScript" referent="82">
           <Properties>
             <string name="Name">Swing</string>
             <string name="Source"><![CDATA[-- Movimiento del bate. El propio jugador lo ve al instante; los demás, cuando avisa el servidor.
@@ -8064,11 +8297,12 @@ return Swing
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="81">
+        <Item class="ModuleScript" referent="83">
           <Properties>
             <string name="Name">Ui</string>
             <string name="Source"><![CDATA[-- Piezas comunes de la interfaz.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Auras = require(Shared:WaitForChild("Auras"))
 local Bats = require(Shared:WaitForChild("Bats"))
@@ -8146,6 +8380,11 @@ function Ui.button(properties, radius, max, parent)
 	Ui.round(button, radius)
 	make("UITextSizeConstraint", { MaxTextSize = max }, button)
 	return button
+end
+
+-- Un artículo con Robux solo se puede comprar si tiene número. En Studio se prueba gratis.
+function Ui.forSale(id)
+	return id ~= 0 or RunService:IsStudio()
 end
 
 function Ui.bar(properties, color, parent)
@@ -8268,7 +8507,7 @@ return Ui
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="82">
+        <Item class="ModuleScript" referent="84">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- Dibuja los eventos climáticos: cielo, lluvia, rayos, meteoritos y huracán. El daño lo decide el servidor.
@@ -8721,7 +8960,7 @@ return Weather
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="83">
+  <Item class="Workspace" referent="85">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

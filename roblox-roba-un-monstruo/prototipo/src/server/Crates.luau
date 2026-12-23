@@ -16,6 +16,11 @@ function Crates.open(player, index)
 	if not data or not crate or Carry.isCarrying(player) then
 		return
 	end
+	-- Las monedas se venden por Robux: donde Roblox restringe el azar de pago, no hay cajas.
+	if player:GetAttribute("CoinShop") ~= true then
+		Remotes.Notice:FireClient(player, "Las cajas no están disponibles para tu cuenta o región", "bad")
+		return
+	end
 	if data.Coins < crate.Cost then
 		Remotes.Notice:FireClient(player, "Te faltan monedas para la " .. crate.Name, "bad")
 		return

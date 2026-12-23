@@ -164,8 +164,9 @@ function PassMenu.start(gui)
 		for index, badge in badges do
 			badge.BackgroundColor3 = if index <= level then Ui.PURPLE else Ui.SOFT
 		end
-		buy.Text = if premium then "👑 Premium activo" else "👑 Desbloquear premium por " .. price .. " Robux"
-		buy.BackgroundColor3 = if premium then Color3.fromRGB(150, 130, 70) else Ui.GOLD
+		local sale = Ui.forSale(Config.Pass.GamePassId)
+		buy.Text = if premium then "👑 Premium activo" elseif not sale then "👑 Premium: próximamente" else "👑 Desbloquear premium por " .. price .. " Robux"
+		buy.BackgroundColor3 = if premium or not sale then Color3.fromRGB(150, 130, 70) else Ui.GOLD
 	end
 	buy.Activated:Connect(function()
 		Remotes.BuyPass:FireServer()

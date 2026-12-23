@@ -1,4 +1,4 @@
--- Construye el mapa del prototipo con piezas simples.
+-- Construye el mapa con piezas simples.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Bats = require(ReplicatedStorage.Shared.Bats)
@@ -175,8 +175,8 @@ function World.build()
 			anchor.CanCollide = false
 			local text = sign(anchor)
 			text.Text = crate.Name .. "\n💰 " .. Economy.format(crate.Cost) .. "\n" .. Bats.odds(crate)
-			text.Parent.Size = UDim2.fromScale(6.6, 3)
-			text.Parent.StudsOffsetWorldSpace = Vector3.new(0, 3.4, 0)
+			text.Parent.Size = UDim2.fromScale(6.8, 4)
+			text.Parent.StudsOffsetWorldSpace = Vector3.new(0, 3.9, 0)
 			text.Parent.AlwaysOnTop = false
 			text.Parent.MaxDistance = 60
 			local prompt = Instance.new("ProximityPrompt")

@@ -12,12 +12,14 @@ local Fury = require(ReplicatedStorage.Shared:WaitForChild("Fury"))
 local Prizes = require(ReplicatedStorage.Shared:WaitForChild("Prizes"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Hands = require(script.Parent:WaitForChild("Hands"))
+local Guide = require(script.Parent:WaitForChild("Guide"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local BoostMenu = require(script.Parent:WaitForChild("BoostMenu"))
 local BossBar = require(script.Parent:WaitForChild("BossBar"))
 local IndexMenu = require(script.Parent:WaitForChild("IndexMenu"))
 local Clouds = require(script.Parent:WaitForChild("Clouds"))
 local Looks = require(script.Parent:WaitForChild("Looks"))
+local Music = require(script.Parent:WaitForChild("Music"))
 local PassMenu = require(script.Parent:WaitForChild("PassMenu"))
 local PvpButton = require(script.Parent:WaitForChild("PvpButton"))
 local ShopMenu = require(script.Parent:WaitForChild("ShopMenu"))
@@ -37,7 +39,7 @@ local WHITE = Color3.new(1, 1, 1)
 ---------------------------------------------------------------- Interfaz
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "Prototipo"
+gui.Name = "Juego"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
@@ -585,6 +587,8 @@ Swing.start()
 Weather.start(gui)
 Clouds.start()
 BossBar.start(gui)
+Music.start(gui)
+Guide.start(gui)
 PvpButton.start(gui)
 Sprint.start(gui)
 Hud.start(gui, {
@@ -604,6 +608,8 @@ RunService.RenderStepped:Connect(function(dt)
 	Clouds.step(workspace:GetServerTimeNow(), Weather.dark)
 	PvpButton.step()
 	BossBar.step()
+	Music.step(dt)
+	Guide.step(carried ~= nil)
 	Hud.step(dt)
 	if current then
 		calmTime(1 - (os.clock() - current.start) / Config.Fury.PromptWindow)

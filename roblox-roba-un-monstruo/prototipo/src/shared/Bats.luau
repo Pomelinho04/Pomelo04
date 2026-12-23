@@ -280,14 +280,22 @@ function Bats.roll(crate: { Weights: { number } }, rarityRoll: number, itemRoll:
 	return options[math.floor(itemRoll * #options) + 1]
 end
 
+-- Probabilidad de cada rareza y de cada bate. Roblox obliga a enseñarlas antes de comprar.
 function Bats.odds(crate: { Weights: { number } }): string
 	local parts: { string } = {}
 	for i, weight in crate.Weights do
 		if weight > 0 then
-			table.insert(parts, Bats.Rarities[Bats.RarityOrder[i]].Label .. " " .. weight .. " %")
+			local rarity, count = Bats.RarityOrder[i], 0
+			for _, id in Bats.Order do
+				if Bats.Items[id].Rarity == rarity then
+					count += 1
+				end
+			end
+			local each = string.gsub(string.format("%.2f", weight / count), "%.?0+$", "")
+			table.insert(parts, Bats.Rarities[rarity].Label .. " " .. weight .. " %" .. (if count > 1 then " (" .. count .. " bates, " .. string.gsub(each, "%.", ",") .. " % cada uno)" else ""))
 		end
 	end
-	return table.concat(parts, " · ")
+	return table.concat(parts, "\n")
 end
 
 return Bats

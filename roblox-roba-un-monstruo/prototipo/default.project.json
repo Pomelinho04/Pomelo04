@@ -1,5 +1,5 @@
 {
-  "name": "Roba un Monstruo - Prototipo",
+  "name": "Roba un Monstruo",
   "tree": {
     "$className": "DataModel",
     "Workspace": { "$properties": { "StreamingEnabled": false } },

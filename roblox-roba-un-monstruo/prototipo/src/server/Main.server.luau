@@ -1,4 +1,4 @@
--- Arranque del prototipo: une todos los módulos.
+-- Arranque del juego: une todos los módulos.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")

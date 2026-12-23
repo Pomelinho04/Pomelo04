@@ -18,11 +18,16 @@ function ShopMenu.start(gui)
 		Ui.stroke(frame, color, 2)
 		return frame
 	end
-	local function price(properties, robux, parent, action)
+	local function price(properties, robux, parent, id, action)
 		local button = Ui.button(properties, 10, 17, parent)
 		button.BackgroundColor3 = Ui.GREEN
 		button.Text = robux .. " Robux"
-		button.Activated:Connect(action)
+		if Ui.forSale(id) then
+			button.Activated:Connect(action)
+		else
+			button.Text = "Próximamente"
+			button.BackgroundColor3 = Ui.SOFT
+		end
 		return button
 	end
 	-- El precio que cobra Roblox manda sobre el de Config.
@@ -46,26 +51,26 @@ function ShopMenu.start(gui)
 		Ui.text({ Position = UDim2.fromScale(0.05, 0.03), Size = UDim2.fromScale(0.9, 0.38), Text = pack.Icon, ZIndex = 5 }, 72, frame)
 		Ui.text({ Position = UDim2.fromScale(0.05, 0.42), Size = UDim2.fromScale(0.9, 0.18), Text = "+" .. Economy.format(pack.Coins), TextColor3 = Ui.GOLD, ZIndex = 5 }, 28, frame)
 		Ui.text({ Position = UDim2.fromScale(0.05, 0.6), Size = UDim2.fromScale(0.9, 0.11), Text = pack.Name .. " de monedas", TextColor3 = Ui.MUTED, ZIndex = 5 }, 13, frame)
-		local button = price({ Position = UDim2.new(0, 10, 0.75, 0), Size = UDim2.new(1, -20, 0.21, 0), ZIndex = 5 }, pack.Price, frame, function()
+		local button = price({ Position = UDim2.new(0, 10, 0.75, 0), Size = UDim2.new(1, -20, 0.21, 0), ZIndex = 5 }, pack.Price, frame, pack.ProductId, function()
 			Remotes.BuyShop:FireServer(i)
 		end)
 		realPrice(button, pack.ProductId, Enum.InfoType.Product)
 		table.insert(coinCards, frame)
 	end
 
-	local function wide(x, icon, title, text, color, robux, action)
+	local function wide(x, icon, title, text, color, robux, id, action)
 		local frame = card(UDim2.new(x, 12, 0.55, 20), UDim2.new(0.5, -18, 0.45, -32), color)
 		Ui.text({ Position = UDim2.fromScale(0.02, 0.08), Size = UDim2.fromScale(0.24, 0.5), Text = icon, ZIndex = 5 }, 54, frame)
 		Ui.text({ Position = UDim2.fromScale(0.27, 0.08), Size = UDim2.fromScale(0.7, 0.24), Text = title, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5 }, 20, frame)
 		Ui.text({ Position = UDim2.fromScale(0.27, 0.33), Size = UDim2.fromScale(0.7, 0.27), Text = text, TextColor3 = Ui.MUTED, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5 }, 13, frame)
-		return frame, price({ Position = UDim2.new(0, 10, 0.68, 0), Size = UDim2.new(1, -20, 0.26, 0), ZIndex = 5 }, robux, frame, action)
+		return frame, price({ Position = UDim2.new(0, 10, 0.68, 0), Size = UDim2.new(1, -20, 0.26, 0), ZIndex = 5 }, robux, frame, id, action)
 	end
-	local doubleCard, double = wide(0, "⚡", "Ingresos ×2", "Tus monstruos dan el doble. Para siempre, también al renacer.", Color3.fromRGB(92, 200, 255), Config.Shop.Double.Price, function()
+	local doubleCard, double = wide(0, "⚡", "Ingresos ×2", "Tus monstruos dan el doble. Para siempre, también al renacer.", Color3.fromRGB(92, 200, 255), Config.Shop.Double.Price, Config.Shop.Double.GamePassId, function()
 		Remotes.BuyShop:FireServer("Double")
 	end)
 	realPrice(double, Config.Shop.Double.GamePassId, Enum.InfoType.GamePass)
 	table.insert(coinCards, doubleCard)
-	local _, premium = wide(0.5, "👑", "Pase premium", "4 bates y 4 auras, según subes de nivel en el pase.", Ui.GOLD, Config.Pass.Price, function()
+	local _, premium = wide(0.5, "👑", "Pase premium", "4 bates y 4 auras, según subes de nivel en el pase.", Ui.GOLD, Config.Pass.Price, Config.Pass.GamePassId, function()
 		Remotes.BuyPass:FireServer()
 	end)
 	realPrice(premium, Config.Pass.GamePassId, Enum.InfoType.GamePass)

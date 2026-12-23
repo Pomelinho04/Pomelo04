@@ -1,5 +1,6 @@
 -- Cargar, Furia, entrega y escape. El servidor decide todo.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local Fury = require(ReplicatedStorage.Shared.Fury)
@@ -54,16 +55,18 @@ local function stop(carry, won, reason)
 		s.tries += 1
 		s.wins += if won then 1 else 0
 	end
-	print(string.format(
-		"[Prueba] %s | %s | %s | %.1f s | éxito acumulado %d/%d (%d %%)",
-		if carry.victim then "ROBO" else "CAPTURA",
-		carry.monster.rarity,
-		reason,
-		os.clock() - carry.startedAt,
-		s.wins,
-		s.tries,
-		math.round(100 * s.wins / math.max(s.tries, 1))
-	))
+	if RunService:IsStudio() then
+		print(string.format(
+			"[Prueba] %s | %s | %s | %.1f s | éxito acumulado %d/%d (%d %%)",
+			if carry.victim then "ROBO" else "CAPTURA",
+			carry.monster.rarity,
+			reason,
+			os.clock() - carry.startedAt,
+			s.wins,
+			s.tries,
+			math.round(100 * s.wins / math.max(s.tries, 1))
+		))
+	end
 
 	if not won and carry.paid > 0 then
 		Coins.add(carry.player, carry.paid) -- solo se paga si llega a tu base

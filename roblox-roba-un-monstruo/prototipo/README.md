@@ -1,6 +1,8 @@
-# Prototipo de Roba un Monstruo
+# Roba un Monstruo
 
 Captura monstruos, llévalos a tu base sin que se escapen, gana monedas y compra redes para cazar más lejos.
+
+**¿Vas a publicarlo?** Sigue los pasos de [`PUBLICAR.md`](PUBLICAR.md).
 
 ## Probarlo
 
@@ -66,9 +68,9 @@ Otras dos pestañas enseñan los arcoíris y todas las auras, con cómo se consi
 | 500.000 monedas | 299 | Producto para desarrolladores | `Packs[3].ProductId` |
 | Ingresos ×2 para siempre | 20 | Pase | `Double.GamePassId` |
 
-Con el número a 0 no se vende; en Studio se entrega gratis para probar. Las monedas se confirman a Roblox solo cuando la partida está guardada, así que no se pierden ni se dan dos veces.
+Con el número a 0 sale como «Próximamente»; en Studio se entrega gratis para probar. Las monedas se confirman a Roblox solo cuando la partida está guardada, así que no se pierden ni se dan dos veces.
 
-Con monedas se abren cajas al azar. Por eso cada caja enseña sus probabilidades, y las monedas y los ingresos ×2 no se venden a las cuentas donde Roblox restringe los premios al azar de pago.
+Con monedas se abren cajas al azar. Por eso cada caja enseña la probabilidad de cada rareza y de cada bate. En las cuentas donde Roblox restringe los premios al azar de pago no se venden monedas ni ingresos ×2, ni se pueden abrir cajas.
 
 Al cargar, equivocarse de letra o dejar pasar el segundo sube la Furia. Si llega al 100 %, el monstruo explota, te lanza hacia atrás (no te mata) y vuelve a su sitio.
 
@@ -122,6 +124,12 @@ Llega uno cada 15 minutos; el primero, a los 7 minutos y medio, para no coincidi
 
 Todo está en `Config > Boss`.
 
+## Música y primeros pasos
+
+Suenan cinco canciones en orden al azar y otra distinta con el jefe. Bajan solas durante los eventos y se quitan con 🔊. Son de APM Music, que Roblox tiene licenciada para sus juegos. Se cambian en `src/client/Music.luau`.
+
+Quien entra por primera vez ve una línea hasta el monstruo más cercano y luego hasta su base, y después cuatro consejos cortos. Está en `src/client/Guide.luau`.
+
 ## Jugar con amigos
 
 Cada amigo de Roblox que esté en tu mismo servidor te da **+10 % de ingresos**, hasta +50 %. Sale junto a tus ingresos con 👥. En las pruebas locales de Studio los jugadores no son amigos de verdad, así que solo se ve con el juego publicado. Está en `Config > Friends`.
@@ -173,7 +181,7 @@ Si una partida no carga, el juego expulsa al jugador con un aviso en vez de deja
 
 ## Qué mirar
 
-Cada intento sale en la ventana **Output**, con el porcentaje de éxito:
+En Studio, cada intento sale en la ventana **Output**, con el porcentaje de éxito:
 
 `[Prueba] ROBO | Mitico | Furia al máximo | 7.6 s | éxito acumulado 2/3 (67 %)`
 

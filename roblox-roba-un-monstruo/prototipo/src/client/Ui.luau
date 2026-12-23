@@ -1,5 +1,6 @@
 -- Piezas comunes de la interfaz.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Auras = require(Shared:WaitForChild("Auras"))
 local Bats = require(Shared:WaitForChild("Bats"))
@@ -77,6 +78,11 @@ function Ui.button(properties, radius, max, parent)
 	Ui.round(button, radius)
 	make("UITextSizeConstraint", { MaxTextSize = max }, button)
 	return button
+end
+
+-- Un artículo con Robux solo se puede comprar si tiene número. En Studio se prueba gratis.
+function Ui.forSale(id)
+	return id ~= 0 or RunService:IsStudio()
 end
 
 function Ui.bar(properties, color, parent)
