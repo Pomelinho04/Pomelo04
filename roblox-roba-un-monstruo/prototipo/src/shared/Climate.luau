@@ -32,6 +32,18 @@ function Climate.strength(now: number, startAt: number, endAt: number, fade: num
 	return math.clamp(math.min(now - startAt, endAt - now) / fade, 0, 1)
 end
 
+-- Hora del reloj (0 a 24) tras `elapsed` segundos: amanece a las 6:30 y anochece a las 17:30.
+function Climate.hour(elapsed: number, day: number, night: number): number
+	local t = elapsed % (day + night)
+	return if t < day then 6.5 + 11 * t / day else (17.5 + 13 * (t - day) / night) % 24
+end
+
+-- De 0 (día) a 1 (noche cerrada).
+function Climate.darkness(hour: number): number
+	local late = if hour < 12 then hour + 24 else hour
+	return math.clamp(math.min(late - 17.5, 30.5 - late) / 1.5, 0, 1)
+end
+
 -- Las bases, con su entrada y sus cajas, son refugio.
 function Climate.isSafe(x: number, z: number, bases: { { number } }, half: number, margin: number): boolean
 	for _, base in bases do

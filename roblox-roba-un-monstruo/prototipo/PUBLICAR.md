@@ -59,11 +59,13 @@ Antes de abrirlo a todos, juega una partida de verdad con dos o más amigos. Com
 > 🥷 Roba los de otros jugadores y que no te pillen
 > 👹 Jefe gigante cada 15 minutos
 > 🌋 Volcanes, huracanes y meteoritos
+> 🔴 Luna roja: monedas ×1,5
+> 🏆 Clasificación mundial
 > ✨ Encuentra los dorados y los rarísimos arcoíris
 > 👥 Juega con amigos y gana más monedas
 
 ## Después de publicar
 
 - Para actualizar, cambia el juego en Studio y vuelve a **Publish to Roblox**. Las partidas se conservan.
-- No cambies `StoreName` en `Config`: borraría el progreso de todos.
+- No cambies `StoreName` ni `Stores` en `Config`: borraría el progreso o las clasificaciones de todos.
 - No cambies las claves de monstruos y bates; sus nombres visibles, sí.

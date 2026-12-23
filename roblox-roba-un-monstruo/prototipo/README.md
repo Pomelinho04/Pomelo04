@@ -9,7 +9,7 @@ Captura monstruos, llévalos a tu base sin que se escapen, gana monedas y compra
 Necesitas un ordenador con Roblox Studio.
 
 1. Descarga `RobaUnMonstruo.rbxlx` y ábrelo con Roblox Studio.
-2. Pulsa **Play**. A solas ya puedes capturar en el bosque y robar en la base de práctica.
+2. Pulsa **Play**. A solas ya puedes capturar en el bosque. Para robar hace falta otro jugador.
 3. Para probar alarma y bate, inicia desde las opciones de prueba de Studio un servidor local con **2 a 6 jugadores**.
 
 ## Controles
@@ -116,6 +116,14 @@ Cada evento tiene su sonido. Están en `src/client/Sounds.luau`: para cambiar un
 
 El tiempo entre eventos está en `Config > Weather`; todo lo demás, en `Climate`.
 
+## Noche y luna roja
+
+Cada vuelta son 5 minutos de día y 3 de noche, igual para todo el servidor. Una de cada cuatro noches sale la **luna roja**: todos ganan **×1,5 de monedas** hasta que amanece. Se avisa al salir y se ve la cuenta atrás debajo del botón de PvP. Los números están en `Config > Day`; para verla enseguida al probar, pon `RedChance = 1` y `Start = 290` (y luego déjalos como estaban).
+
+## Clasificaciones
+
+A cada lado de la entrada de las bases hay un cartel con los 10 primeros de todo el juego: **más renacimientos** y **más tiempo jugado**. Se renuevan cada 2 minutos y tu nombre sale en dorado. El tiempo se cuenta desde esta versión. Necesitan el guardado activado; sin él solo salen los jugadores presentes.
+
 ## Jefes gigantes
 
 Llega uno cada 15 minutos; el primero, a los 7 minutos y medio, para no coincidir con los eventos. Se avisa 15 segundos antes y su cuenta atrás sale junto a la del evento. Hay cuatro (Magmarex, Triceratón, Espinorrey y Rexote) y no se repite el anterior.
@@ -164,7 +172,7 @@ Los premios se editan en `Prizes`. No pongas monedas ni cajas en el lado premium
 
 ## Protección contra robos
 
-Solo cuenta entre jugadores; la base de práctica siempre se puede robar.
+Las bases sin dueño están vacías: solo se roba a otros jugadores.
 
 - 🛡 **Recién robado:** 90 s de escudo.
 - 🛡 **Límite:** como mucho 3 robos por sesión.
@@ -177,7 +185,7 @@ Al abrir el archivo sin publicar, el juego funciona **sin guardar** y lo avisa a
 
 1. Publica el juego en Roblox desde Studio (puede quedarse privado).
 2. En la configuración del juego, apartado de seguridad, activa el acceso de Studio a los servicios de API.
-3. Limita el servidor a **6 jugadores**: hay 6 bases, y las que no tienen dueño son de práctica. Un séptimo solo puede mirar.
+3. Limita el servidor a **6 jugadores**: hay 6 bases, y las que no tienen dueño están vacías. Un séptimo solo puede mirar.
 
 Se guarda cada minuto, al salir, tras cada robo entre jugadores y al comprar o renacer. Studio usa los mismos datos que el juego publicado: para empezar de cero, cambia `StoreName` en `Config`.
 
@@ -196,7 +204,7 @@ Todos los números están en `ReplicatedStorage > Shared > Config`. Lo primero q
 
 ## Qué no incluye todavía
 
-Ingresos sin conexión, trampas, Luna Roja y temporadas del pase.
+Ingresos sin conexión, trampas y temporadas del pase.
 
 ## Para programar
 

@@ -18,6 +18,7 @@ type Piece = {
 type Zone = { Centers: { { number } }, Radius: number, Nests: number }
 
 local MapArt = {}
+MapArt.Crater = 49 -- altura de la boca de los volcanes
 
 -- Puntos repartidos en espiral dentro de cada zona, para que no formen filas.
 function MapArt.nests(zones: { Zone }): { { zone: number, x: number, z: number } }
@@ -167,6 +168,9 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 	end
 	local function tree(x: number, z: number, leaf: { string }, fruit: string?)
 		local h, s = rnd(5.5, 8), rnd(0.85, 1.25)
+		if h > 7.1 then -- uno de cada tres, mucho más alto
+			h, s = h * 1.8, s * 1.3
+		end
 		-- Tronco que se ensancha abajo, y una rama
 		add("cyl", { 1.25 * s, h, 1.25 * s }, { x, h / 2, z }, "#7A5132", "Wood")
 		add("cyl", { 1.9 * s, 1.3 * s, 1.9 * s }, { x, 0.65 * s, z }, "#6E482C", "Wood", SOFT)
@@ -182,9 +186,9 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 	-- Abedul: alto, de tronco blanco con marcas y copa estrecha
 	local function birch(x: number, z: number, leaf: { string })
 		local s = rnd(0.9, 1.2)
-		local h = 9 * s
+		local h = (if s > 1.1 then 15 else 9) * s
 		add("cyl", { 0.95 * s, h, 0.95 * s }, { x, h / 2, z }, "#EDE8DC")
-		for i = 1, 3 do
+		for i = 1, math.floor(h / 3) do
 			local a = i * 2.3 + x
 			add("block", { 0.5 * s, 0.22, 0.2 }, { x + math.sin(a) * 0.42 * s, i * 1.5 * s, z + math.cos(a) * 0.42 * s }, "#4A4540", nil, { r = { 0, math.deg(a), 0 }, solid = false, shadow = false })
 		end
@@ -195,13 +199,14 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 	-- Pino de faldas caídas que se aclaran hacia la punta
 	local function pine(x: number, z: number, ground: number?)
 		local s, y = rnd(0.9, 1.5), ground or 0
+		local tall = s * (if s > 1.3 then 1.7 else 1) -- los grandes crecen hacia arriba, no a lo ancho
 		local tones = { "#1F6B45", "#2A8052", "#379B63", "#52B87C" }
-		add("cyl", { 1.1 * s, 3 * s, 1.1 * s }, { x, y + 1.5 * s, z }, "#6B4529", "Wood")
+		add("cyl", { 1.1 * s, 3 * tall, 1.1 * s }, { x, y + 1.5 * tall, z }, "#6B4529", "Wood")
 		for i = 0, 3 do
 			local w = (7.2 - i * 1.6) * s
-			add("ball", { w, w * 0.3 + 2.4 * s, w }, { x, y + (3.2 + i * 2) * s, z }, tones[i + 1], nil, { solid = i < 2 })
+			add("ball", { w, w * 0.3 * tall / s + 2.4 * tall, w }, { x, y + (3.2 + i * 2) * tall, z }, tones[i + 1], nil, { solid = i < 2 })
 		end
-		add("ball", { 1 * s, 3 * s, 1 * s }, { x, y + 10.7 * s, z }, tones[4], nil, SOFT)
+		add("ball", { 1 * s, 3 * tall, 1 * s }, { x, y + 10.7 * tall, z }, tones[4], nil, SOFT)
 	end
 	local function rock(x: number, z: number, size: number, color: string, material: string?)
 		add("block", { size, size * 0.8, size * 0.9 }, { x, size * 0.25, z }, color, material or "Slate", { r = { rnd(-20, 20), rnd(0, 90), rnd(-20, 20) }, solid = true })
@@ -439,20 +444,20 @@ function MapArt.build(bases: { { number } }, zones: { Zone }, radius: number): {
 		local yaw = math.deg(math.atan2(ux, uz))
 		for i = 0, 6 do
 			local w = 62 - i * 7.4
-			add("cyl", { w, 5.4, w }, { vx, 2.5 + i * 5, vz }, if i % 2 == 0 then "#4E3B3A" else "#5B4542", "Basalt")
+			add("cyl", { w, 7.4, w }, { vx, 3.5 + i * 7, vz }, if i % 2 == 0 then "#4E3B3A" else "#5B4542", "Basalt")
 			for _, side in { -5, 6 } do
 				do
 					-- Lava que baja escalón a escalón hacia la zona
 					local face = math.sqrt((w / 2) ^ 2 - side * side) + 0.1
 					local x, z = vx - ux * face + uz * side, vz - uz * face - ux * side
-					add("block", { 4, 5.6, 1 }, { x, 2.5 + i * 5, z }, "#FF6A13", "Neon", { r = { 0, yaw, 0 }, shadow = false })
-					add("block", { 4, 0.5, 4.6 }, { x + ux * 2, 5.3 + i * 5, z + uz * 2 }, "#FFA031", "Neon", { r = { 0, yaw, 0 }, shadow = false })
+					add("block", { 4, 7.6, 1 }, { x, 3.5 + i * 7, z }, "#FF6A13", "Neon", { r = { 0, yaw, 0 }, shadow = false })
+					add("block", { 4, 0.5, 4.6 }, { x + ux * 2, 7.3 + i * 7, z + uz * 2 }, "#FFA031", "Neon", { r = { 0, yaw, 0 }, shadow = false })
 				end
 			end
 		end
-		add("cyl", { 14, 1, 14 }, { vx, 35.2, vz }, "#FF7A1A", "Neon", { light = 40, shadow = false })
+		add("cyl", { 14, 1, 14 }, { vx, MapArt.Crater + 0.2, vz }, "#FF7A1A", "Neon", { light = 40, shadow = false })
 		for i, s in { { 0, 9 }, { 5, 6 }, { -6, 7 } } do
-			add("ball", { s[2] * 1.6, s[2], s[2] * 1.6 }, { vx + s[1], 40 + i * 5, vz }, "#6E6468", nil, { t = 0.35, shadow = false, solid = false })
+			add("ball", { s[2] * 1.6, s[2], s[2] * 1.6 }, { vx + s[1], MapArt.Crater + 5 + i * 5, vz }, "#6E6468", nil, { t = 0.35, shadow = false, solid = false })
 		end
 		scatter(4, center, z4.Radius * 0.3, z4.Radius * 0.95, 5, function(x, z)
 			add("cyl", { 9, 0.2, 9 }, { x, 0.12, z }, "#2E2323", "Basalt", { shadow = false, solid = false })

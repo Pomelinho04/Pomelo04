@@ -161,6 +161,22 @@ function World.build()
 			ramps[floorNumber] = ramp
 		end
 
+		-- Clasificaciones, una a cada lado de la entrada y giradas hacia donde se aparece. No chocan.
+		for side, kind in { [-1] = "Rebirths", [1] = "Played" } do
+			local center = Vector3.new(x + side * (half + 8), 10.5, z + half + 1)
+			local face = CFrame.lookAt(center, Vector3.new(x, center.Y, z + half + 16))
+			for _, info in { { "Marco", 13.6, 12.8, 0.6, 0, 0.35, color }, { "Poste", 0.8, 5, 0.8, -8, 0.4, color } } do
+				local frame = part(info[1], Vector3.new(info[2], info[3], info[4]), center, info[7], decor)
+				frame.CFrame = face * CFrame.new(0, info[5], info[6])
+				frame.CanCollide = false
+			end
+			local board = part("Clasificacion", Vector3.new(12.8, 12, 0.6), center, Color3.fromRGB(28, 30, 44), decor)
+			board.CFrame = face
+			board.CanCollide = false
+			board:SetAttribute("Kind", kind)
+			CollectionService:AddTag(board, "Ranking")
+		end
+
 		for number, crate in Bats.Crates do
 			local spot = origin * CFrame.new((number - 2) * 7, 0, half + 15)
 			local model = Instance.new("Model")

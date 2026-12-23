@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Climate = require(Shared:WaitForChild("Climate"))
 local Config = require(Shared:WaitForChild("Config"))
 local MapArt = require(Shared:WaitForChild("MapArt"))
+local Night = require(script.Parent:WaitForChild("Night"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -87,7 +88,7 @@ end
 
 -- Cráter más cercano a un punto.
 local CONES = MapArt.cones(Config.Map.Zones)
-local CRATER = 36
+local CRATER = MapArt.Crater + 1
 local function nearestCrater(position)
 	local best, bestDistance = nil, math.huge
 	for _, cone in CONES do
@@ -350,18 +351,17 @@ end
 
 ---------------------------------------------------------------- Cielo y cartel
 
-local sky = nil
-local shownSky = 0
+local shownSky = -1
+local shownNight = -1
 local warned = nil -- evento del que ya ha sonado el aviso
 
 -- `level` de 0 (despejado) a 1 (todo el evento).
 local function setSky(kind, level)
-	if not sky then
-		sky = { Brightness = Lighting.Brightness, OutdoorAmbient = Lighting.OutdoorAmbient, FogColor = Lighting.FogColor, FogEnd = Lighting.FogEnd }
-	end
-	if level == shownSky then
+	if level == shownSky and Night.version == shownNight then
 		return
 	end
+	shownNight = Night.version
+	local sky = Night.base
 	local info = Climate.Kinds[kind]
 	shownSky = level
 	Weather.dark = if info then info.Dark * level else 0
@@ -373,6 +373,7 @@ local function setSky(kind, level)
 	end
 	local dark = info.Dark * level
 	local tint = if kind == "Meteoritos" or kind == "Volcan" then Color3.fromRGB(150, 80, 60) else Color3.fromRGB(105, 118, 140)
+	tint = tint:Lerp(Color3.fromRGB(16, 18, 34), Night.dark * 0.7)
 	Lighting.Brightness = sky.Brightness * (1 - dark * 0.6)
 	Lighting.OutdoorAmbient = sky.OutdoorAmbient:Lerp(tint, dark * 0.7)
 	Lighting.FogColor = tint
@@ -410,7 +411,7 @@ function Weather.step(dt)
 		local warning = Config.Weather.Warning
 		local dusk = (now - startAt + warning) / (warning + fade)
 		setSky(kind, math.clamp(math.min(dusk, (endAt - now) / fade), 0, 1))
-	elseif shownSky > 0 then
+	else
 		setSky(kind, 0)
 	end
 	banner.Visible = info ~= nil

@@ -20,7 +20,6 @@ for zone, net in Config.Nets do
 		assert(math.abs((counts[r] or 0) - net.Weights[i] * 100) <= 1, net.Zone .. " " .. r)
 	end
 end
-assert(#Config.BotRarities <= Config.StartSlots)
 
 local function isMonster(v) return type(v) == "string" and (Economy.parse(Config, v)) ~= "" end
 local function clean(raw) return Economy.sanitize(raw, { StartSlots = 6, MaxSlots = 12, MaxNet = 5, Rebirth = Config.Rebirth, Upgrades = Config.Upgrades, Bats = Bats.Items, DefaultBat = Bats.Default, Auras = Auras.Items, MaxPass = #Prizes.Pass }, isMonster) end

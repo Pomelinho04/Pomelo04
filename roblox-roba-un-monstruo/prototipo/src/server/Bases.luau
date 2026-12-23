@@ -1,4 +1,4 @@
--- Bases, huecos y dueños. Una base sin jugador se llena de monstruos de práctica.
+-- Bases, huecos y dueños. Una base sin jugador está vacía.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -11,6 +11,8 @@ local Remotes = ReplicatedStorage.Remotes
 local Bases = {}
 Bases.list = {}
 Bases.beforeClear = nil -- lo asigna Main: function(monster), corta un robo en curso
+
+local FREE = "Base libre"
 
 local function ownerId(base)
 	return if base.owner then base.owner.UserId else -1
@@ -39,20 +41,6 @@ function Bases.put(base, slot, monster)
 	monster.part:SetAttribute("Slot", slot)
 	monster.part:SetAttribute("OwnerId", ownerId(base))
 	Bases.sync(base)
-end
-
-local function addPracticeMonster(base, slot)
-	if base.owner == nil and base.monsters[slot] == nil then
-		local monster = Monsters.create(Config.BotRarities[slot], base.slots[slot])
-		Bases.put(base, slot, monster)
-	end
-end
-
-local function fillWithPractice(base)
-	base.label.Text = "Base de práctica (¡róbala!)"
-	for slot in Config.BotRarities do
-		addPracticeMonster(base, slot)
-	end
 end
 
 function Bases.clear(base)
@@ -125,7 +113,7 @@ end
 function Bases.init(list)
 	Bases.list = list
 	for _, base in list do
-		fillWithPractice(base)
+		base.label.Text = FREE
 		Bases.refresh(base)
 	end
 end
@@ -170,7 +158,7 @@ function Bases.release(player)
 		Bases.clear(base)
 		base.owner = nil
 		resetTimers(base)
-		fillWithPractice(base)
+		base.label.Text = FREE
 		Bases.refresh(base)
 	end
 end
@@ -214,9 +202,6 @@ function Bases.detach(monster)
 		base.monsters[slot] = nil
 		monster.base, monster.slot = nil, nil
 		Bases.sync(base)
-		if base.owner == nil then
-			task.delay(Config.BotRefill, addPracticeMonster, base, slot)
-		end
 	elseif spot then
 		monster.spot = nil
 		task.delay(Config.WildRespawn, Monsters.spawnWild, spot)

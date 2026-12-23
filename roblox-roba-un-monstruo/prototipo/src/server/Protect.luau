@@ -1,4 +1,4 @@
--- Protecciones contra robos entre jugadores. La base de práctica no usa nada de esto.
+-- Protecciones contra robos entre jugadores.
 -- Regla común: quien ataca a otro jugador pierde su protección. Vengarse no cuenta como atacar.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)

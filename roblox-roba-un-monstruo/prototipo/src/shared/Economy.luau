@@ -17,6 +17,7 @@ export type Data = {
 	PassPaid: number,
 	Monsters: { string }, -- uno por hueco posible: "Raro", "Raro*" si es dorado, "Raro+2" si está mejorado, "" si está vacío
 	Index: { string }, -- los que ha tenido alguna vez, escritos igual pero sin nivel
+	Played: number, -- segundos jugados
 	Missions: { Day: number, Week: number, Daily: { number }, Weekly: { number } }, -- progreso; Day y Week, de cuándo es
 	Receipts: { string }, -- últimas compras con Robux ya entregadas
 }
@@ -203,13 +204,19 @@ function Economy.sanitize(raw: any, limits: Limits, isMonster: (any) -> boolean)
 			Daily = progress(missions.Daily),
 			Weekly = progress(missions.Weekly),
 		},
+		Played = whole(source.Played, 0, 1e9),
 		Receipts = receipts,
 	}
 end
 
--- El multiplicador de ingresos para enseñarlo: 1.5 -> "×1,5"
+-- 1.5 -> "×1,5"
+function Economy.factor(value: number): string
+	return "×" .. (string.gsub(tostring(value), "%.", ","))
+end
+
+-- El multiplicador de ingresos por renacer, para enseñarlo.
 function Economy.times(rules: RebirthRules, rebirths: number): string
-	return "×" .. (string.gsub(tostring(Economy.multiplier(rules, rebirths)), "%.", ","))
+	return Economy.factor(Economy.multiplier(rules, rebirths))
 end
 
 -- 950 -> "950", 1500 -> "1,5K", 12000000 -> "12M"

@@ -15,7 +15,7 @@ local Remotes = ReplicatedStorage.Remotes
 
 local Carry = {}
 Carry.onChange = nil -- lo asigna Main: function(player, carrying)
-Carry.onDelivered = nil -- igual: function(player, monster, robado a otro jugador, robado de una base, también de práctica)
+Carry.onDelivered = nil -- igual: function(player, monster, robado a otro jugador, robado de una base)
 Carry.onCalm = nil -- igual: function(player), al acertar una letra
 Carry.onSold = nil -- igual: function(player)
 local active = {} -- [Player] = carga en curso

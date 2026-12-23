@@ -5,6 +5,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local Bases = require(script.Parent.Bases)
 local Data = require(script.Parent.Data)
+local Night = require(script.Parent.Night)
 local Remotes = ReplicatedStorage.Remotes
 
 local Coins = {}
@@ -117,7 +118,7 @@ function Coins.step()
 					income += Economy.monsterIncome(Config, monster.rarity, monster.variant, monster.level)
 				end
 			end
-			income = math.floor(income * Economy.multiplier(Config.Rebirth, data.Rebirths) * (if player:GetAttribute("DoubleCoins") then 2 else 1) * Economy.friendBonus(Config.Friends, player:GetAttribute("Friends") or 0))
+			income = math.floor(income * Economy.multiplier(Config.Rebirth, data.Rebirths) * (if player:GetAttribute("DoubleCoins") then 2 else 1) * Economy.friendBonus(Config.Friends, player:GetAttribute("Friends") or 0) * Night.bonus())
 			player:SetAttribute("Income", income)
 			Coins.add(player, income)
 		end

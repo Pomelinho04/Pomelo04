@@ -49,7 +49,7 @@ function Monsters.create(species, position, variant, level)
 	part:SetAttribute("Variant", variant)
 	part:SetAttribute("Level", level)
 	part:SetAttribute("Fury", 0)
-	part:SetAttribute("OwnerId", 0) -- 0 = salvaje, -1 = base de práctica
+	part:SetAttribute("OwnerId", 0) -- 0 = salvaje
 	part:SetAttribute("CarrierId", 0)
 
 	local prompt = Instance.new("ProximityPrompt")

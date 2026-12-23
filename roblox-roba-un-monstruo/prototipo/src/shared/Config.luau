@@ -24,7 +24,6 @@ local Config = {
 	-- Un dorado o arcoíris con un jugador a menos de Near se queda.
 	WildRefresh = { First = 100, Every = 300, Near = 40 },
 	WildRespawn = 8,
-	BotRefill = 30,
 	StartSlots = 6,
 	GroundSlots = 12, -- a partir de aquí se construyen los pisos
 	SlotCosts = {
@@ -81,6 +80,11 @@ local Config = {
 	-- Eventos climáticos: uno cada Every segundos, con Warning segundos de aviso.
 	-- Fade: segundos que tarda en llegar a toda su fuerza, y en irse.
 	Weather = { Every = 300, Warning = 10, Fade = 12 },
+	-- Día y noche, en segundos. Start: por dónde empieza un servidor nuevo.
+	-- RedChance: de 0 a 1, noches con luna roja. RedBonus: por cuánto multiplica los ingresos.
+	Day = { Day = 300, Night = 180, Start = 30, RedChance = 0.25, RedBonus = 1.5 },
+	-- Clasificaciones mundiales. Every: segundos entre lecturas. No cambiar Stores: se empezaría de cero.
+	Ranking = { Every = 120, Size = 10, Stores = { Rebirths = "Top_Renaceres_v1", Played = "Top_Tiempo_v1" } },
 	-- Jefe gigante. First cae a mitad entre dos eventos, para que no coincidan.
 	Boss = {
 		First = 450, Every = 900, Time = 125, Warning = 15,
@@ -169,10 +173,6 @@ local Config = {
 		},
 		MonsterSize = 3,
 	},
-	-- Lo que guarda la base sin dueño, para practicar robos a solas.
-	-- Solo baratos: uno raro aquí se saltaría media partida.
-	BotRarities = { "Comun", "Comun", "Comun", "Comun", "PocoComun", "PocoComun" },
-
 	-- La red N abre la zona N. Weights: % de cada rareza, en el orden de RarityOrder.
 	Nets = {
 		{ Zone = "Pradera", Text = "#8BEA5C", Cost = 0, Color = "#7BC96F", Weights = { 70, 25, 5, 0, 0, 0, 0 } },

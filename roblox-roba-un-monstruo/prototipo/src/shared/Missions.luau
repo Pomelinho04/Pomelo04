@@ -11,7 +11,7 @@ local PER_LIST = 3
 Missions.Daily = {
 	{ Event = "Capture", Goal = 8, Xp = 60, Icon = "🥅", Text = "Captura 8 monstruos" },
 	{ Event = "Calm", Goal = 20, Xp = 60, Icon = "😌", Text = "Acierta 20 letras al calmarlos" },
-	{ Event = "Steal", Goal = 3, Xp = 80, Icon = "🥷", Text = "Roba 3 monstruos" },
+	{ Event = "Steal", Goal = 1, Xp = 80, Icon = "🥷", Text = "Roba 1 monstruo a otro jugador" },
 	{ Event = "Survive", Goal = 2, Xp = 70, Icon = "🌪️", Text = "Supera 2 eventos sin morir" },
 	{ Event = "Boost", Goal = 1, Xp = 60, Icon = "⬆️", Text = "Mejora 1 monstruo" },
 	{ Event = "Boss", Goal = 1, Xp = 90, Icon = "👹", Text = "Ayuda a vencer a 1 jefe" },
@@ -22,7 +22,7 @@ Missions.Weekly = {
 	{ Event = "Capture", Goal = 60, Xp = 300, Icon = "🥅", Text = "Captura 60 monstruos" },
 	{ Event = "Boss", Goal = 5, Xp = 400, Icon = "👹", Text = "Ayuda a vencer a 5 jefes" },
 	{ Event = "Rebirth", Goal = 1, Xp = 350, Icon = "♻️", Text = "Renace 1 vez" },
-	{ Event = "Steal", Goal = 20, Xp = 350, Icon = "🥷", Text = "Roba 20 monstruos" },
+	{ Event = "Steal", Goal = 5, Xp = 350, Icon = "🥷", Text = "Roba 5 monstruos a otros jugadores" },
 	{ Event = "Calm", Goal = 150, Xp = 300, Icon = "😌", Text = "Acierta 150 letras al calmarlos" },
 	{ Event = "Survive", Goal = 12, Xp = 350, Icon = "🌪️", Text = "Supera 12 eventos sin morir" },
 	{ Event = "Boost", Goal = 8, Xp = 300, Icon = "⬆️", Text = "Mejora monstruos 8 veces" },

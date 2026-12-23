@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Género | Simulador de colección con robo entre jugadores |
-| Servidor | 2 a 6 jugadores, 6 bases (las libres son de práctica) |
+| Servidor | 2 a 6 jugadores, 6 bases (las libres están vacías) |
 | Plataforma principal | Móvil (todo se juega con el pulgar y un botón) |
 | Sesión prevista | 15-40 minutos |
 | Lo que lo hace distinto | **La Furia:** el monstruo que llevas lucha por escapar |
@@ -106,7 +106,11 @@ Un viaje completo debería durar entre 40 s (Pradera) y 90 s (Abismo).
 
 **Dorados:** 1 de cada 150 salvajes en todas las redes, con ingresos ×5 y aviso al servidor. El índice premia tener los 17 normales (unas 360 capturas) y 10 dorados distintos (unas 2.200).
 
-**Evento cada 10 minutos, Luna Roja (pendiente):** durante 90 s aparece un monstruo Legendario o mejor en el centro. Solo hay uno y todo el servidor lo quiere.
+**Noche y luna roja (hecho):** 5 minutos de día y 3 de noche. Una de cada cuatro noches es de luna roja: ×1,5 de monedas para todos.
+
+**Clasificaciones (hecho):** los 10 con más renacimientos y los 10 con más tiempo jugado, en carteles junto a cada base.
+
+**Visitante de la Luna Roja, cada 10 minutos (pendiente):** durante 90 s aparece un monstruo Legendario o mejor en el centro. Solo hay uno y todo el servidor lo quiere.
 
 ## 6. Economía y renacer
 
@@ -234,7 +238,7 @@ return {
 1. **Prototipo:** 2 bases, cubos como monstruos, captura, Furia y robo. **No seguir hasta que cargar un cubo sea divertido.**
 2. **Bucle completo:** ingresos, redes, huecos, guardado y renacer.
 3. **Contenido:** mapa, 20 monstruos, sonido y tutorial.
-4. **Retención y tienda:** misiones (hechas), jefes (hechos), Luna Roja y temporadas del pase.
+4. **Retención y tienda:** misiones (hechas), jefes (hechos), visitante de la Luna Roja y temporadas del pase.
 5. **Prueba cerrada** con 20-50 jugadores, ajuste y lanzamiento.
 
 **Fuera de la primera versión:** intercambios, clanes, mascotas y mutaciones.

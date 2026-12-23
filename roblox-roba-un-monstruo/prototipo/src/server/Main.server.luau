@@ -19,10 +19,12 @@ local Boost = require(script.Parent.Boost)
 local Boss = require(script.Parent.Boss)
 local Friends = require(script.Parent.Friends)
 local Missions = require(script.Parent.Missions)
+local Night = require(script.Parent.Night)
 local Pass = require(script.Parent.Pass)
 local Plates = require(script.Parent.Plates)
 local Protect = require(script.Parent.Protect)
 local Pvp = require(script.Parent.Pvp)
+local Ranking = require(script.Parent.Ranking)
 local Rebirth = require(script.Parent.Rebirth)
 local Rewards = require(script.Parent.Rewards)
 local Upgrades = require(script.Parent.Upgrades)
@@ -129,6 +131,7 @@ local function onLeave(player)
 	Missions.forget(player)
 	Friends.forget(player)
 	Plates.forget(player)
+	Ranking.leave(player)
 	Data.release(player) -- espera a que termine de guardar
 end
 Players.PlayerRemoving:Connect(onLeave)
@@ -163,6 +166,13 @@ RunService.Heartbeat:Connect(Boss.step)
 RunService.Heartbeat:Connect(Carry.step)
 
 task.spawn(function()
+	while true do
+		Ranking.update()
+		task.wait(Config.Ranking.Every)
+	end
+end)
+
+task.spawn(function()
 	task.wait(Config.WildRefresh.First)
 	while true do
 		Monsters.refreshWild(layout.spots)
@@ -173,6 +183,8 @@ end)
 task.spawn(function()
 	while true do
 		task.wait(1)
+		Night.step()
+		Ranking.step()
 		Coins.step()
 		Protect.step()
 		Missions.step()
