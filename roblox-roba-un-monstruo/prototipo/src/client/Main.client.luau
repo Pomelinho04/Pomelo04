@@ -587,9 +587,8 @@ Swing.start()
 Weather.start(gui)
 Clouds.start()
 BossBar.start(gui)
-Music.start(gui)
 Guide.start(gui)
-PvpButton.start(gui)
+Music.start(PvpButton.start(gui))
 Sprint.start(gui)
 Hud.start(gui, {
 	Skins = Skins.start(gui),

@@ -46,7 +46,7 @@ local Config = {
 	},
 	-- El precio de verdad se pone en la web de Roblox; aquí solo se muestra si no se puede consultar.
 	Pass = {
-		GamePassId = 0, -- número del pase creado en create.roblox.com; con 0 no se vende
+		GamePassId = 2128963211, -- número del pase creado en create.roblox.com; con 0 no se vende
 		Price = 80,
 		XpStep = 150, -- el nivel n cuesta n × esto
 		Xp = { Capture = 10, PerRarity = 5, Steal = 40, Rebirth = 150 },
@@ -58,7 +58,7 @@ local Config = {
 			{ ProductId = 0, Name = "Cofre", Icon = "🧰", Coins = 75000, Price = 99 },
 			{ ProductId = 0, Name = "Tesoro", Icon = "💎", Coins = 500000, Price = 299 },
 		},
-		Double = { GamePassId = 0, Price = 20 }, -- pase: ingresos ×2 para siempre
+		Double = { GamePassId = 2132803068, Price = 20 }, -- pase: ingresos ×2 para siempre
 	},
 	-- Monstruos especiales: uno de cada Odds salvajes, en todas las redes.
 	-- Income y Cost: por cuánto se multiplica lo que da y lo que cuesta. Mark: cómo se guarda; no cambiarlo.

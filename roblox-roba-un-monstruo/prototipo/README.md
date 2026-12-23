@@ -22,6 +22,8 @@ Necesitas un ordenador con Roblox Studio.
 | Bate | 1 y clic | Tocar el bate y la pantalla | Equipar y R2 |
 | Cambiar de bate o aura | B o botón «Skins» | Botón «Skins» | — |
 
+En móvil, los botones y las ventanas se encogen solos (`Ui.shrink`).
+
 Entra en tu base con el monstruo para quedártelo. Con todos los huecos llenos, vende uno.
 
 Las mejoras son **placas en el suelo de tu base**: písalas para usarlas. Brillan cuando puedes, y hay que salir y volver a pisar para repetir.

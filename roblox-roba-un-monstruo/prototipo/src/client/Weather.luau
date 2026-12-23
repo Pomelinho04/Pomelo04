@@ -389,6 +389,7 @@ function Weather.start(gui)
 		BackgroundTransparency = 0.15,
 		Visible = false,
 	}, 12, gui)
+	Ui.shrink(banner, 0.8)
 	Ui.stroke(banner, Ui.WHITE, 2)
 	bannerText = Ui.text({ Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 0, 22) }, 18, banner)
 	bannerTip = Ui.text({ Position = UDim2.fromOffset(8, 26), Size = UDim2.new(1, -16, 0, 15), TextColor3 = Ui.MUTED }, 12, banner)

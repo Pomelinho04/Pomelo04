@@ -93,6 +93,18 @@ function Ui.bar(properties, color, parent)
 	end, back
 end
 
+-- En pantallas bajas (móviles), encoge `object` a `small`. Se ajusta solo si cambia el tamaño.
+local PHONE_HEIGHT = 500
+function Ui.shrink(object, small)
+	local camera = workspace.CurrentCamera
+	local scale = make("UIScale", {}, object)
+	local function fit()
+		scale.Scale = if camera.ViewportSize.Y < PHONE_HEIGHT then small else 1
+	end
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	fit()
+end
+
 -- Ventana grande con título y botón de cerrar. Solo hay una abierta a la vez.
 local windows = {}
 function Ui.window(gui, title)
@@ -106,6 +118,7 @@ function Ui.window(gui, title)
 		Visible = false,
 	}, 16, gui)
 	make("UISizeConstraint", { MaxSize = Vector2.new(780, 480) }, panel)
+	Ui.shrink(panel, 0.88)
 	Ui.stroke(panel, Ui.SOFT, 3)
 	Ui.text({ Position = UDim2.fromOffset(18, 9), Size = UDim2.new(0.4, 0, 0, 30), TextXAlignment = Enum.TextXAlignment.Left, Text = title, ZIndex = 4 }, 24, panel)
 	local close = Ui.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 8), Size = UDim2.fromOffset(40, 32), BackgroundColor3 = Ui.RED, Text = "X", ZIndex = 4 }, 9, 18, panel)

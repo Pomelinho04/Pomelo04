@@ -23,14 +23,17 @@ end
 
 function Hud.start(gui, open)
 	local left = Enum.TextXAlignment.Left
+	-- Todo va en una columna, para encogerla entera en el móvil
+	local column = Ui.make("Frame", { AnchorPoint = Vector2.new(0, 0.12), Position = UDim2.fromScale(0, 0.16), Size = UDim2.fromOffset(236, 294), BackgroundTransparency = 1 }, gui)
+	Ui.shrink(column, 0.7)
 	-- Cuánto falta para el siguiente evento y para el siguiente jefe
 	local function timer(x)
-		local frame = Ui.frame({ Position = UDim2.new(0, x, 0.16, -34), Size = UDim2.fromOffset(102, 28), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 9, gui)
+		local frame = Ui.frame({ Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(102, 28), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 9, column)
 		return Ui.text({ Position = UDim2.fromOffset(5, 4), Size = UDim2.new(1, -10, 1, -8) }, 14, frame), Ui.stroke(frame, Ui.SOFT, 2)
 	end
 	eventText, eventEdge = timer(12)
 	bossText, bossEdge = timer(122)
-	local card = Ui.frame({ Position = UDim2.new(0, 12, 0.16, 0), Size = UDim2.fromOffset(212, 96), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 14, gui)
+	local card = Ui.frame({ Position = UDim2.fromOffset(12, 34), Size = UDim2.fromOffset(212, 96), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 14, column)
 	Ui.stroke(card, Ui.GOLD, 2)
 	-- Moneda dibujada
 	local coin = Ui.frame({ Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Ui.GOLD }, 20, card)
@@ -42,7 +45,7 @@ function Hud.start(gui, open)
 	local setGoal = Ui.bar({ Position = UDim2.fromOffset(12, 77), Size = UDim2.new(1, -24, 0, 9) }, Ui.GOLD, card)
 
 	local function tile(x, y, icon, name, color, action)
-		local button = Ui.button({ Position = UDim2.new(0, x, 0.16, y), Size = UDim2.fromOffset(102, 52), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 12, 18, gui)
+		local button = Ui.button({ Position = UDim2.fromOffset(x, y + 34), Size = UDim2.fromOffset(102, 52), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 12, 18, column)
 		Ui.stroke(button, color, 2)
 		Ui.text({ Position = UDim2.fromOffset(6, 9), Size = UDim2.fromOffset(32, 34), Text = icon }, 28, button)
 		Ui.text({ Position = UDim2.fromOffset(40, 7), Size = UDim2.new(1, -44, 0, 20), TextXAlignment = left, Text = name }, 15, button)
@@ -55,7 +58,7 @@ function Hud.start(gui, open)
 	local index = tile(122, 164, "📖", "Índice", Color3.fromRGB(255, 140, 80), open.Index)
 
 	-- Ancho y más bajo, para no tapar la zona del pulgar en el móvil
-	local upgrade = Ui.button({ Position = UDim2.new(0, 12, 0.16, 224), Size = UDim2.fromOffset(212, 36), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12, Text = "⬆️ Mejorar monstruos" }, 12, 16, gui)
+	local upgrade = Ui.button({ Position = UDim2.fromOffset(12, 258), Size = UDim2.fromOffset(212, 36), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12, Text = "⬆️ Mejorar monstruos" }, 12, 16, column)
 	Ui.stroke(upgrade, Color3.fromRGB(120, 230, 140), 2)
 	upgrade.Activated:Connect(open.Boost)
 

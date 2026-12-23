@@ -19,6 +19,7 @@ end
 
 function BossBar.start(gui)
 	frame = Ui.frame({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 88), Size = UDim2.fromOffset(330, 62), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.15, Visible = false }, 12, gui)
+	Ui.shrink(frame, 0.8)
 	Ui.stroke(frame, Color3.fromRGB(192, 44, 255), 2)
 	title = Ui.text({ Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 21) }, 18, frame)
 	local back

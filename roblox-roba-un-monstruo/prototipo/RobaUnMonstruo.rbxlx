@@ -585,7 +585,7 @@ local Config = {
 	},
 	-- El precio de verdad se pone en la web de Roblox; aquí solo se muestra si no se puede consultar.
 	Pass = {
-		GamePassId = 0, -- número del pase creado en create.roblox.com; con 0 no se vende
+		GamePassId = 2128963211, -- número del pase creado en create.roblox.com; con 0 no se vende
 		Price = 80,
 		XpStep = 150, -- el nivel n cuesta n × esto
 		Xp = { Capture = 10, PerRarity = 5, Steal = 40, Rebirth = 150 },
@@ -597,7 +597,7 @@ local Config = {
 			{ ProductId = 0, Name = "Cofre", Icon = "🧰", Coins = 75000, Price = 99 },
 			{ ProductId = 0, Name = "Tesoro", Icon = "💎", Coins = 500000, Price = 299 },
 		},
-		Double = { GamePassId = 0, Price = 20 }, -- pase: ingresos ×2 para siempre
+		Double = { GamePassId = 2132803068, Price = 20 }, -- pase: ingresos ×2 para siempre
 	},
 	-- Monstruos especiales: uno de cada Odds salvajes, en todas las redes.
 	-- Income y Cost: por cuánto se multiplica lo que da y lo que cuesta. Mark: cómo se guarda; no cambiarlo.
@@ -5886,6 +5886,7 @@ end
 
 function BossBar.start(gui)
 	frame = Ui.frame({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 88), Size = UDim2.fromOffset(330, 62), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.15, Visible = false }, 12, gui)
+	Ui.shrink(frame, 0.8)
 	Ui.stroke(frame, Color3.fromRGB(192, 44, 255), 2)
 	title = Ui.text({ Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 21) }, 18, frame)
 	local back
@@ -6027,6 +6028,7 @@ local nextLook = 0
 
 function Guide.start(gui)
 	frame = Ui.frame({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -76), Size = UDim2.fromOffset(330, 46), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.1, Visible = false }, 12, gui)
+	Ui.shrink(frame, 0.85)
 	Ui.stroke(frame, Ui.GOLD, 2)
 	label = Ui.text({ Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -20, 1, -10) }, 16, frame)
 end
@@ -6206,14 +6208,17 @@ end
 
 function Hud.start(gui, open)
 	local left = Enum.TextXAlignment.Left
+	-- Todo va en una columna, para encogerla entera en el móvil
+	local column = Ui.make("Frame", { AnchorPoint = Vector2.new(0, 0.12), Position = UDim2.fromScale(0, 0.16), Size = UDim2.fromOffset(236, 294), BackgroundTransparency = 1 }, gui)
+	Ui.shrink(column, 0.7)
 	-- Cuánto falta para el siguiente evento y para el siguiente jefe
 	local function timer(x)
-		local frame = Ui.frame({ Position = UDim2.new(0, x, 0.16, -34), Size = UDim2.fromOffset(102, 28), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 9, gui)
+		local frame = Ui.frame({ Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(102, 28), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 9, column)
 		return Ui.text({ Position = UDim2.fromOffset(5, 4), Size = UDim2.new(1, -10, 1, -8) }, 14, frame), Ui.stroke(frame, Ui.SOFT, 2)
 	end
 	eventText, eventEdge = timer(12)
 	bossText, bossEdge = timer(122)
-	local card = Ui.frame({ Position = UDim2.new(0, 12, 0.16, 0), Size = UDim2.fromOffset(212, 96), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 14, gui)
+	local card = Ui.frame({ Position = UDim2.fromOffset(12, 34), Size = UDim2.fromOffset(212, 96), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 14, column)
 	Ui.stroke(card, Ui.GOLD, 2)
 	-- Moneda dibujada
 	local coin = Ui.frame({ Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Ui.GOLD }, 20, card)
@@ -6225,7 +6230,7 @@ function Hud.start(gui, open)
 	local setGoal = Ui.bar({ Position = UDim2.fromOffset(12, 77), Size = UDim2.new(1, -24, 0, 9) }, Ui.GOLD, card)
 
 	local function tile(x, y, icon, name, color, action)
-		local button = Ui.button({ Position = UDim2.new(0, x, 0.16, y), Size = UDim2.fromOffset(102, 52), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 12, 18, gui)
+		local button = Ui.button({ Position = UDim2.fromOffset(x, y + 34), Size = UDim2.fromOffset(102, 52), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12 }, 12, 18, column)
 		Ui.stroke(button, color, 2)
 		Ui.text({ Position = UDim2.fromOffset(6, 9), Size = UDim2.fromOffset(32, 34), Text = icon }, 28, button)
 		Ui.text({ Position = UDim2.fromOffset(40, 7), Size = UDim2.new(1, -44, 0, 20), TextXAlignment = left, Text = name }, 15, button)
@@ -6238,7 +6243,7 @@ function Hud.start(gui, open)
 	local index = tile(122, 164, "📖", "Índice", Color3.fromRGB(255, 140, 80), open.Index)
 
 	-- Ancho y más bajo, para no tapar la zona del pulgar en el móvil
-	local upgrade = Ui.button({ Position = UDim2.new(0, 12, 0.16, 224), Size = UDim2.fromOffset(212, 36), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12, Text = "⬆️ Mejorar monstruos" }, 12, 16, gui)
+	local upgrade = Ui.button({ Position = UDim2.fromOffset(12, 258), Size = UDim2.fromOffset(212, 36), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12, Text = "⬆️ Mejorar monstruos" }, 12, 16, column)
 	Ui.stroke(upgrade, Color3.fromRGB(120, 230, 140), 2)
 	upgrade.Activated:Connect(open.Boost)
 
@@ -7237,9 +7242,8 @@ Swing.start()
 Weather.start(gui)
 Clouds.start()
 BossBar.start(gui)
-Music.start(gui)
 Guide.start(gui)
-PvpButton.start(gui)
+Music.start(PvpButton.start(gui))
 Sprint.start(gui)
 Hud.start(gui, {
 	Skins = Skins.start(gui),
@@ -7333,7 +7337,8 @@ local function nextSong()
 	main:Play()
 end
 
-function Music.start(gui)
+-- `beside`: botón a cuya izquierda se pone el de la música.
+function Music.start(beside)
 	for i = #SONGS, 2, -1 do
 		local j = math.random(1, i)
 		SONGS[i], SONGS[j] = SONGS[j], SONGS[i]
@@ -7343,7 +7348,7 @@ function Music.start(gui)
 	main.Ended:Connect(nextSong)
 	nextSong()
 
-	local button = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -170, 0.45, 0), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12, Text = "🔊" }, 12, 22, gui)
+	local button = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(0, -8, 0.5, 0), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12, Text = "🔊" }, 12, 22, beside)
 	Ui.stroke(button, Ui.SOFT, 2)
 	button.Activated:Connect(function()
 		on = not on
@@ -7593,12 +7598,14 @@ local button, title, note, edge = nil, nil, nil, nil
 
 function PvpButton.start(gui)
 	button = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.45, 0), Size = UDim2.fromOffset(150, 52), BackgroundTransparency = 0.12 }, 12, 18, gui)
+	Ui.shrink(button, 0.78)
 	edge = Ui.stroke(button, Ui.SOFT, 2)
 	title = Ui.text({ Position = UDim2.fromOffset(8, 6), Size = UDim2.new(1, -16, 0, 22) }, 17, button)
 	note = Ui.text({ Position = UDim2.fromOffset(8, 29), Size = UDim2.new(1, -16, 0, 16), TextColor3 = Ui.MUTED }, 12, button)
 	button.Activated:Connect(function()
 		Remotes.SetPvp:FireServer(player:GetAttribute("Pvp") ~= true)
 	end)
+	return button
 end
 
 function PvpButton.step()
@@ -8084,6 +8091,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
+local Ui = require(script.Parent:WaitForChild("Ui"))
+
 local Sprint = {}
 local toggled = false
 local button = nil
@@ -8112,6 +8121,7 @@ function Sprint.start(gui)
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(1, 0)
 		corner.Parent = button
+		Ui.shrink(button, 0.85)
 		button.Activated:Connect(function()
 			toggled = not toggled
 		end)
@@ -8395,6 +8405,18 @@ function Ui.bar(properties, color, parent)
 	end, back
 end
 
+-- En pantallas bajas (móviles), encoge `object` a `small`. Se ajusta solo si cambia el tamaño.
+local PHONE_HEIGHT = 500
+function Ui.shrink(object, small)
+	local camera = workspace.CurrentCamera
+	local scale = make("UIScale", {}, object)
+	local function fit()
+		scale.Scale = if camera.ViewportSize.Y < PHONE_HEIGHT then small else 1
+	end
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	fit()
+end
+
 -- Ventana grande con título y botón de cerrar. Solo hay una abierta a la vez.
 local windows = {}
 function Ui.window(gui, title)
@@ -8408,6 +8430,7 @@ function Ui.window(gui, title)
 		Visible = false,
 	}, 16, gui)
 	make("UISizeConstraint", { MaxSize = Vector2.new(780, 480) }, panel)
+	Ui.shrink(panel, 0.88)
 	Ui.stroke(panel, Ui.SOFT, 3)
 	Ui.text({ Position = UDim2.fromOffset(18, 9), Size = UDim2.new(0.4, 0, 0, 30), TextXAlignment = Enum.TextXAlignment.Left, Text = title, ZIndex = 4 }, 24, panel)
 	local close = Ui.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 8), Size = UDim2.fromOffset(40, 32), BackgroundColor3 = Ui.RED, Text = "X", ZIndex = 4 }, 9, 18, panel)
@@ -8901,6 +8924,7 @@ function Weather.start(gui)
 		BackgroundTransparency = 0.15,
 		Visible = false,
 	}, 12, gui)
+	Ui.shrink(banner, 0.8)
 	Ui.stroke(banner, Ui.WHITE, 2)
 	bannerText = Ui.text({ Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 0, 22) }, 18, banner)
 	bannerTip = Ui.text({ Position = UDim2.fromOffset(8, 26), Size = UDim2.new(1, -16, 0, 15), TextColor3 = Ui.MUTED }, 12, banner)

@@ -4,6 +4,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
+local Ui = require(script.Parent:WaitForChild("Ui"))
+
 local Sprint = {}
 local toggled = false
 local button = nil
@@ -32,6 +34,7 @@ function Sprint.start(gui)
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(1, 0)
 		corner.Parent = button
+		Ui.shrink(button, 0.85)
 		button.Activated:Connect(function()
 			toggled = not toggled
 		end)

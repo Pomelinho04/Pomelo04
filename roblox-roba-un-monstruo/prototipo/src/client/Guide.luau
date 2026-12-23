@@ -20,6 +20,7 @@ local nextLook = 0
 
 function Guide.start(gui)
 	frame = Ui.frame({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -76), Size = UDim2.fromOffset(330, 46), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.1, Visible = false }, 12, gui)
+	Ui.shrink(frame, 0.85)
 	Ui.stroke(frame, Ui.GOLD, 2)
 	label = Ui.text({ Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -20, 1, -10) }, 16, frame)
 end

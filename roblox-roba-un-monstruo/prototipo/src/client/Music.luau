@@ -31,7 +31,8 @@ local function nextSong()
 	main:Play()
 end
 
-function Music.start(gui)
+-- `beside`: botón a cuya izquierda se pone el de la música.
+function Music.start(beside)
 	for i = #SONGS, 2, -1 do
 		local j = math.random(1, i)
 		SONGS[i], SONGS[j] = SONGS[j], SONGS[i]
@@ -41,7 +42,7 @@ function Music.start(gui)
 	main.Ended:Connect(nextSong)
 	nextSong()
 
-	local button = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -170, 0.45, 0), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12, Text = "🔊" }, 12, 22, gui)
+	local button = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(0, -8, 0.5, 0), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Ui.DARK, BackgroundTransparency = 0.12, Text = "🔊" }, 12, 22, beside)
 	Ui.stroke(button, Ui.SOFT, 2)
 	button.Activated:Connect(function()
 		on = not on
