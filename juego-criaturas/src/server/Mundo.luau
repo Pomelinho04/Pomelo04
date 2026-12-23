@@ -6,6 +6,7 @@ local Config = require(Shared.Config)
 local Criaturas = require(Shared.Criaturas)
 local Formulas = require(Shared.Formulas)
 local Modelo = require(Shared.Modelo)
+local Rifle = require(Shared.Rifle)
 
 local Mundo = {}
 Mundo.munecos = {}
@@ -51,30 +52,12 @@ local function crearRifle()
 	tool.Name = "Francotirador"
 	tool.CanBeDropped = false
 	tool.GripPos = Vector3.new(0, -0.3, 0.4)
-	local mango
-	for i, d in {
-		{ "Handle", Vector3.new(0.35, 0.6, 1.8), Vector3.new(0, 0, 0), Color3.fromRGB(95, 65, 40) },
-		{ "Culata", Vector3.new(0.35, 0.9, 1.2), Vector3.new(0, -0.15, 1.5), Color3.fromRGB(95, 65, 40) },
-		{ "Canon", Vector3.new(0.22, 0.22, 4), Vector3.new(0, 0.15, -2.8), Color3.fromRGB(40, 42, 50) },
-		{ "Mira", Vector3.new(0.35, 0.35, 1.3), Vector3.new(0, 0.65, 0), Color3.fromRGB(25, 25, 32) },
-		{ "Cargador", Vector3.new(0.25, 0.7, 0.4), Vector3.new(0, -0.6, -0.4), Color3.fromRGB(40, 42, 50) },
-	} do
-		local p = Instance.new("Part")
-		p.Name = d[1]
-		p.Size = d[2]
-		p.Position = d[3]
-		p.Color = d[4]
-		p.CanCollide = false
-		p.Massless = true
-		p.Parent = tool
-		if i == 1 then
-			mango = p
-		else
-			local w = Instance.new("WeldConstraint")
-			w.Part0 = mango
-			w.Part1 = p
-			w.Parent = p
-		end
+	local partes = Rifle.crear(tool)
+	for i = 2, #partes do
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = partes[1]
+		w.Part1 = partes[i]
+		w.Parent = partes[i]
 	end
 	return tool
 end
@@ -83,9 +66,10 @@ function Mundo.construir()
 	crearRifle().Parent = game:GetService("StarterPack")
 	local rgb = Color3.fromRGB
 	bloque("Plaza", Vector3.new(220, 2, 130), Vector3.new(0, -1, 65), rgb(120, 200, 110), Enum.Material.Grass)
-	bloque("Linea", Vector3.new(100, 0.4, 1), Vector3.new(0, 0.1, 0.5), rgb(255, 60, 60), Enum.Material.Neon)
-	local zona = bloque("ZonaDeTiro", Vector3.new(100, 0.2, Config.FONDO_LINEA - 1), Vector3.new(0, 0.05, Config.FONDO_LINEA / 2 + 0.5), rgb(70, 75, 90), Enum.Material.Concrete)
-	cartel(zona, "LÍNEA DE TIRO", 14)
+	bloque("Linea", Vector3.new(100, 0.4, 1), Vector3.new(0, 1.1, 0.5), rgb(255, 60, 60), Enum.Material.Neon)
+	local zona = bloque("ZonaDeTiro", Vector3.new(100, 1, Config.FONDO_LINEA), Vector3.new(0, 0.5, Config.FONDO_LINEA / 2), rgb(70, 75, 90), Enum.Material.Concrete)
+	cartel(zona, "PLATAFORMA DE TIRO", 14)
+	bloque("Escalon", Vector3.new(100, 0.5, 2), Vector3.new(0, 0.25, Config.FONDO_LINEA + 1), rgb(100, 105, 120), Enum.Material.Concrete)
 
 	local anterior = 0
 	for i, z in Config.ZONAS do
@@ -174,10 +158,11 @@ function Mundo.mostrar(jugador, criaturas)
 		if t.dueno == jugador then
 			limpiar(t)
 			for i, c in criaturas do
-				local m = Modelo.construir(c.e, c.d)
+				local m = Modelo.construir(c.e, c.v)
+				m:ScaleTo(m:GetScale() * 0.75) -- para que quepan los gigantes
 				local x, z = -15 + ((i - 1) % 4) * 10, if i <= 4 then -7 else 7
 				Modelo.colocar(m, t.centro + Vector3.new(x, 0.4, z), Vector3.new(0, 0, -1))
-				local nombre = `{Criaturas[c.e].nombre} Nv.{c.n}\n+{Formulas.corto(Formulas.ingreso(c))}/s`
+				local nombre = `{Criaturas[c.e].nombre} Nv.{c.n}\n{Config.VARIANTES[c.v].nombre} · +{Formulas.corto(Formulas.ingreso(c))}/s`
 				Modelo.etiqueta(m, nombre, Color3.new(1, 1, 1))
 				m.Parent = workspace
 				table.insert(t.modelos, m)

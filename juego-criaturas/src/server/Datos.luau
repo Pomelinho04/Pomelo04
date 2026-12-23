@@ -11,7 +11,7 @@ local noGuardar = {} -- jugadores cuya carga falló: no pisamos su partida buena
 local almacen
 pcall(function()
 	-- Falla si el juego aún no está publicado; entonces se juega sin guardar
-	almacen = DataStoreService:GetDataStore("SnipeaBichos_v1")
+	almacen = DataStoreService:GetDataStore("SnipeaBichos_v2")
 end)
 
 local function nuevos()
@@ -19,10 +19,12 @@ local function nuevos()
 		dinero = Config.DINERO_INICIAL,
 		alcance = Config.ALCANCE_INICIAL,
 		rifle = 0,
+		mira = 0, -- mejora de alcance
+		indice = {}, -- [especie] = variantes conseguidas (ver Formulas.apuntarIndice)
 		suerte = 0,
 		lider = 0, -- líderes vencidos
 		sigUid = 1,
-		criaturas = {}, -- { uid, e = especie, n = nivel, xp, d = dorada }
+		criaturas = {}, -- { uid, e = especie, n = nivel, xp, v = variante }
 		equipo = {}, -- uids
 	}
 end
@@ -102,8 +104,8 @@ function Datos.buscar(d, uid)
 	return nil
 end
 
-function Datos.anadir(d, especie, nivel, dorada)
-	local c = { uid = d.sigUid, e = especie, n = nivel, xp = 0, d = dorada }
+function Datos.anadir(d, especie, nivel, variante)
+	local c = { uid = d.sigUid, e = especie, n = nivel, xp = 0, v = variante }
 	d.sigUid += 1
 	table.insert(d.criaturas, c)
 	if #d.equipo < Config.TAM_EQUIPO then

@@ -32,13 +32,55 @@ function Formulas.vidaSalvaje(especie)
 	return Config.VIDA_RAREZA[Criaturas[especie].rareza]
 end
 
-function Formulas.probDorada(nivelSuerte)
-	return 0.01 * (1 + nivelSuerte)
+function Formulas.recarga(nivelRifle)
+	return Config.ESPERA_DISPARO * (1 - 0.06 * nivelRifle)
+end
+
+-- Alcance entrenado con los muñecos + mejora de la tienda
+function Formulas.alcance(d)
+	return math.min(Config.ALCANCE_MAX, d.alcance + Config.ALCANCE_POR_MIRA * d.mira)
+end
+
+-- Probabilidades (suman 1) de cada variante. La suerte sube todas menos la Normal.
+function Formulas.probVariantes(nivelSuerte)
+	local p, total = {}, 0
+	for i, v in Config.VARIANTES do
+		p[i] = if i == 1 then v.peso else v.peso * (1 + 0.15 * nivelSuerte)
+		total += p[i]
+	end
+	for i in p do
+		p[i] /= total
+	end
+	return p
+end
+
+function Formulas.elegirVariante(nivelSuerte, azar)
+	local r = azar()
+	for i, p in Formulas.probVariantes(nivelSuerte) do
+		r -= p
+		if r < 0 then
+			return i
+		end
+	end
+	return 1
+end
+
+-- El índice guarda, por especie, un número con un bit por variante conseguida.
+function Formulas.tieneVariante(d, especie, v)
+	return bit32.btest(d.indice[especie] or 0, bit32.lshift(1, v - 1))
+end
+
+-- Apunta la variante en el índice. Devuelve true si es nueva.
+function Formulas.apuntarIndice(d, c)
+	if Formulas.tieneVariante(d, c.e, c.v) then
+		return false
+	end
+	d.indice[c.e] = bit32.bor(d.indice[c.e] or 0, bit32.lshift(1, c.v - 1))
+	return true
 end
 
 function Formulas.ingreso(c)
-	local base = Criaturas[c.e].ingreso * (1 + 0.1 * c.n)
-	return if c.d then base * 3 else base
+	return Criaturas[c.e].ingreso * (1 + 0.1 * c.n) * Config.VARIANTES[c.v].mult
 end
 
 function Formulas.valorVenta(c)
@@ -82,20 +124,18 @@ function Formulas.darXp(c, xp)
 end
 
 function Formulas.elegirEspecie(zona, azar)
-	local ids, total = {}, 0
-	for id, peso in zona.especies do
-		table.insert(ids, id)
-		total += peso
+	local total = 0
+	for _, id in zona.especies do
+		total += Config.PESO_RAREZA[Criaturas[id].rareza]
 	end
-	table.sort(ids)
 	local r = azar() * total
-	for _, id in ids do
-		r -= zona.especies[id]
+	for _, id in zona.especies do
+		r -= Config.PESO_RAREZA[Criaturas[id].rareza]
 		if r < 0 then
 			return id
 		end
 	end
-	return ids[#ids]
+	return zona.especies[1]
 end
 
 -- Las criaturas van y vienen a lo ancho del carril. Servidor y clientes calculan

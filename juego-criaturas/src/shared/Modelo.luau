@@ -2,6 +2,7 @@
 -- Para usar tus propios modelos: mete en ReplicatedStorage una carpeta "Modelos" con
 -- un Model por especie (mismo id, p. ej. "chispacho") que tenga PrimaryPart y mire a -Z.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(script.Parent.Config)
 local Criaturas = require(script.Parent.Criaturas)
 local Figuras = require(script.Parent.Figuras)
 
@@ -9,9 +10,9 @@ local Modelo = {}
 
 local MATERIAL = { neon = Enum.Material.Neon, roca = Enum.Material.Slate }
 
-local function fabricar(especie, dorada)
+local function fabricar(figura)
 	local m = Instance.new("Model")
-	for i, f in Figuras(especie, dorada) do
+	for i, f in figura do
 		local p = Instance.new("Part")
 		p.Name = "Pieza" .. i
 		p.Size = Vector3.new(f.tam[1], f.tam[2], f.tam[3])
@@ -32,12 +33,7 @@ local function fabricar(especie, dorada)
 	return m
 end
 
-function Modelo.construir(especie, dorada)
-	local propios = ReplicatedStorage:FindFirstChild("Modelos")
-	local propio = propios and propios:FindFirstChild(especie)
-	local m = if propio then propio:Clone() else fabricar(especie, dorada)
-	m.Name = especie
-	m:ScaleTo(m:GetScale() * (Criaturas[especie].escala or 1))
+local function congelar(m)
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.Anchored = true
@@ -49,10 +45,28 @@ function Modelo.construir(especie, dorada)
 	return m
 end
 
--- Coloca la criatura con los pies en `pies`, mirando hacia `direccion`.
+-- v: número de variante (Config.VARIANTES); sin ella, Normal
+function Modelo.construir(especie, v)
+	local variante = Config.VARIANTES[v or 1]
+	local propios = ReplicatedStorage:FindFirstChild("Modelos")
+	local propio = propios and propios:FindFirstChild(especie)
+	local m = if propio then propio:Clone() else fabricar(Figuras.bicho(especie, variante.plano))
+	m.Name = especie
+	m:SetAttribute("Alto", if variante.plano and not propio then Figuras.ALTO_PLANO else 2.6)
+	m:ScaleTo(m:GetScale() * Criaturas[especie].escala * variante.escala)
+	return congelar(m)
+end
+
+function Modelo.huevo(especie)
+	local m = fabricar(Figuras.huevo(Criaturas[especie].color))
+	m.Name = "Huevo"
+	m:SetAttribute("Alto", 2.6)
+	return congelar(m)
+end
+
+-- Coloca el modelo con los pies en `pies`, mirando hacia `direccion`.
 function Modelo.colocar(m, pies, direccion)
-	local alto = 2.6 * m:GetScale()
-	local p = pies + Vector3.new(0, alto, 0)
+	local p = pies + Vector3.new(0, m:GetAttribute("Alto") * m:GetScale(), 0)
 	m:PivotTo(CFrame.lookAt(p, p + direccion))
 end
 

@@ -204,7 +204,183 @@ function dibujos.michigalactico(p, par, c)
 	p({ 0.9, 0.9, 0.9 }, { 0, 4.2, 2.4 }, { 255, 220, 110 }, nil, nil, "neon")
 end
 
-return function(especie, dorada)
+-- Ciervo con astas de luz
+function dibujos.ciervolux(p, par, c)
+	local luz = { 255, 235, 120 }
+	p({ 2.2, 2.2, 3.8 }, { 0, 2.6, 0.5 }, c)
+	p({ 1.3, 2.4, 1.3 }, { 0, 3.9, -1.2 }, c, { -0.4, 0, 0 })
+	p({ 1.8, 1.7, 1.9 }, { 0, 5.1, -1.7 }, c)
+	p({ 1.1, 0.9, 1.2 }, { 0, 4.8, -2.6 }, CREMA)
+	p({ 0.45, 0.35, 0.3 }, { 0, 5.05, -3.15 }, MARRON)
+	cara(p, par, 5.4, -2.4, 0.55, 0.75)
+	par({ 1.2, 0.5, 0.3 }, { 1.2, 5.6, -1.4 }, c, { 0, 0, 0.35 })
+	par({ 0.22, 1.9, 0.22 }, { 0.75, 6.6, -1.5 }, luz, { 0, 0, -0.35 }, "caja", "neon")
+	par({ 0.2, 1.1, 0.2 }, { 1.45, 6.9, -1.5 }, luz, { 0, 0, -1 }, "caja", "neon")
+	par({ 0.2, 1, 0.2 }, { 0.7, 7.5, -1.5 }, luz, { 0, 0, 0.5 }, "caja", "neon")
+	for _, z in { -0.7, 1.7 } do
+		par({ 0.6, 2.2, 0.6 }, { 0.7, 1.2, z }, c)
+		par({ 0.65, 0.5, 0.7 }, { 0.7, 0.25, z }, luz, nil, nil, "neon")
+	end
+	for i, x in { -0.5, 0, 0.5 } do
+		p({ 0.4, 0.2, 0.4 }, { x, 3.68, 0.2 + i * 0.5 }, BLANCO)
+	end
+	p({ 0.8, 1, 0.7 }, { 0, 3.3, 2.4 }, BLANCO)
+end
+
+-- Seta con sombrero de lunares y pies
+function dibujos.setin(p, par, c)
+	p({ 2.5, 3.4, 2.3 }, { 0, 2.6, 0 }, c)
+	p({ 4.8, 2.4, 4.8 }, { 0, 4.7, 0.1 }, { 190, 65, 130 })
+	p({ 4, 0.7, 4 }, { 0, 3.95, 0.1 }, CREMA)
+	for i = 1, 6 do
+		local a = i / 6 * 2 * math.pi
+		p({ 0.9, 0.6, 0.9 }, { math.cos(a) * 1.65, 5.3, math.sin(a) * 1.65 }, { 160, 255, 190 }, { math.sin(a) * 0.6, 0, -math.cos(a) * 0.6 }, nil, "neon")
+	end
+	cara(p, par, 2.9, -1.05, 0.5, 0.85)
+	p({ 0.5, 0.35, 0.2 }, { 0, 2.1, -1.1 }, NEGRO)
+	par({ 0.45, 0.3, 0.2 }, { 0.8, 2.35, -0.95 }, ROSA)
+	par({ 0.6, 1.2, 0.6 }, { 1.3, 2.3, -0.2 }, c, { 0, 0, 0.6 })
+	par({ 1, 0.7, 1.4 }, { 0.65, 0.5, -0.2 }, { 150, 100, 70 })
+end
+
+-- Cocodrilo con flotador
+function dibujos.cocodron(p, par, c)
+	p({ 3, 2.4, 5 }, { 0, 2.6, 0.8 }, c)
+	p({ 2.4, 1.6, 4.4 }, { 0, 2, 0.7 }, { 225, 225, 160 })
+	p({ 2.3, 1.6, 2 }, { 0, 3.4, -2 }, c)
+	p({ 1.7, 0.7, 3 }, { 0, 3.3, -3.6 }, c)
+	p({ 1.5, 0.5, 2.6 }, { 0, 2.65, -3.4 }, { 225, 225, 160 }, { 0.15, 0, 0 })
+	for i = 0, 3 do
+		par({ 0.18, 0.4, 0.2 }, { 0.62 - i * 0.03, 2.98, -4.5 + i * 0.6 }, BLANCO, nil, "caja")
+	end
+	par({ 0.25, 0.2, 0.25 }, { 0.3, 3.65, -4.8 }, NEGRO)
+	par({ 0.9, 0.9, 0.9 }, { 0.65, 4.15, -2.1 }, c)
+	cara(p, par, 4.25, -2.5, 0.65, 0.75)
+	for i = 0, 4 do
+		p({ 0.4, 0.8, 0.7 }, { 0, 3.8 - i * 0.25, -0.6 + i * 1.05 }, { 60, 100, 55 }, { 0.78, 0, 0 }, "caja")
+	end
+	p({ 1.2, 1, 3 }, { 0, 2.1, 3.9 }, c, { 0.15, 0, 0 })
+	for i = 1, 12 do
+		local a = i / 12 * 2 * math.pi
+		p({ 1.1, 1.1, 0.9 }, { math.cos(a) * 1.75, 2.55 + math.sin(a) * 1.5, 0.6 }, if i % 2 == 0 then { 250, 110, 120 } else BLANCO)
+	end
+	for _, z in { -0.8, 2.2 } do
+		par({ 1, 1.7, 1.2 }, { 1.4, 0.85, z }, c)
+	end
+end
+
+-- Pulpo de sombra con corona
+function dibujos.pulpombra(p, par, c)
+	local oro = { 255, 210, 70 }
+	p({ 4, 3.4, 3.8 }, { 0, 2.6, 0 }, c)
+	p({ 3.6, 3.4, 3.5 }, { 0, 4.1, 0.3 }, c)
+	par({ 1, 0.7, 0.35 }, { 0.8, 4, -1.4 }, { 120, 255, 230 }, { 0, 0, -0.35 }, nil, "neon")
+	par({ 0.3, 0.6, 0.3 }, { 0.75, 4, -1.55 }, NEGRO)
+	p({ 1.3, 0.3, 0.3 }, { 0, 2.9, -1.85 }, NEGRO)
+	for i = 1, 8 do
+		local a = (i + 0.5) / 8 * 2 * math.pi
+		local x, z = math.cos(a), math.sin(a)
+		p({ 1.1, 1.1, 1.1 }, { x * 1.9, 1.3, z * 1.8 }, c)
+		p({ 0.9, 0.8, 0.9 }, { x * 2.6, 0.7, z * 2.5 }, c)
+		p({ 0.7, 0.9, 0.7 }, { x * 3.2, 0.8, z * 3.1 }, { 170, 120, 220 })
+	end
+	p({ 2, 0.4, 2 }, { 0, 5.9, 0.3 }, oro, nil, "caja")
+	for _, x in { -0.8, 0, 0.8 } do
+		p({ 0.4, 1, 0.3 }, { x, 6.4, -0.55 }, oro, nil, "caja")
+		p({ 0.35, 0.35, 0.35 }, { x, 7, -0.55 }, { 255, 80, 120 }, nil, nil, "neon")
+	end
+end
+
+-- Pájaro de fuego con cola de llamas
+function dibujos.fenixardo(p, par, c)
+	local llama, sol = { 255, 140, 40 }, { 255, 225, 90 }
+	p({ 2.5, 3.2, 2.6 }, { 0, 2.6, 0 }, c)
+	p({ 1.8, 2.3, 1 }, { 0, 2.5, -0.95 }, sol)
+	p({ 2.1, 2, 2 }, { 0, 4.8, -0.4 }, c)
+	p({ 0.8, 0.6, 1.2 }, { 0, 4.6, -1.7 }, { 250, 180, 50 })
+	cara(p, par, 5.1, -1.15, 0.6, 0.8)
+	for i = 0, 2 do
+		p({ 0.35, 1.5 - i * 0.2, 0.6 }, { 0, 6.1 - i * 0.2, -0.3 + i * 0.55 }, if i == 1 then sol else llama, { 0.4 + i * 0.35, 0, 0 }, nil, "neon")
+	end
+	for i = 0, 3 do
+		par({ 0.9, 2.7 - i * 0.3, 0.4 }, { 1.6 + i * 0.7, 3.3 + i * 0.45, 0.3 }, if i % 2 == 0 then c else llama, { 0, 0, -0.7 - i * 0.12 })
+	end
+	for _, x in { -0.9, 0, 0.9 } do
+		p({ 0.7, 0.6, 2.8 }, { x, 1.9, 2.3 }, llama, { -0.35, x * 0.35, 0 }, nil, "neon")
+		p({ 0.4, 0.4, 1.2 }, { x * 1.5, 2.6, 3.7 }, sol, { -0.35, 0, 0 }, nil, "neon")
+	end
+	par({ 0.3, 1.1, 0.3 }, { 0.6, 0.8, 0 }, { 250, 180, 50 }, nil, "caja")
+	par({ 0.8, 0.3, 1.1 }, { 0.6, 0.2, -0.3 }, { 250, 180, 50 })
+end
+
+-- Pingüino con gorro y bufanda
+function dibujos.pinguinieve(p, par, c)
+	local lana = { 235, 80, 90 }
+	p({ 3.2, 4, 2.9 }, { 0, 2.6, 0 }, c)
+	p({ 2.4, 3, 1 }, { 0, 2.3, -1.05 }, BLANCO)
+	par({ 1.3, 1.4, 0.6 }, { 0.5, 3.8, -0.95 }, BLANCO)
+	cara(p, par, 3.9, -1.2, 0.5, 0.75)
+	p({ 0.8, 0.45, 0.9 }, { 0, 3.4, -1.5 }, { 255, 170, 50 })
+	p({ 2.9, 0.7, 2.7 }, { 0, 2.95, 0 }, lana)
+	p({ 0.6, 1.5, 0.3 }, { 0.8, 2.2, -1.45 }, lana, { 0, 0, 0.1 }, "caja")
+	p({ 2.6, 1.5, 2.4 }, { 0, 4.9, 0.1 }, lana)
+	p({ 2.7, 0.6, 2.5 }, { 0, 4.55, 0.05 }, BLANCO)
+	p({ 0.9, 0.9, 0.9 }, { 0, 5.8, 0.1 }, BLANCO)
+	par({ 0.5, 2.1, 1.1 }, { 1.7, 2.4, 0 }, c, { 0, 0, 0.35 })
+	par({ 1.2, 0.4, 1.6 }, { 0.75, 0.25, -0.5 }, { 255, 170, 50 })
+end
+
+-- Lobo con melena de hielo
+function dibujos.lobelido(p, par, c)
+	local hielo = { 140, 235, 255 }
+	p({ 2.2, 2.2, 3.6 }, { 0, 2.6, 0.7 }, c)
+	p({ 2.6, 2.6, 1.8 }, { 0, 3.2, -0.8 }, BLANCO)
+	p({ 2.3, 2, 2 }, { 0, 4.2, -1.7 }, c)
+	p({ 1, 0.8, 1.4 }, { 0, 3.8, -2.8 }, BLANCO)
+	p({ 0.45, 0.35, 0.3 }, { 0, 4.05, -3.45 }, NEGRO)
+	cara(p, par, 4.5, -2.5, 0.6, 0.75)
+	par({ 0.8, 1.3, 0.4 }, { 0.75, 5.3, -1.6 }, c, { 0, 0, -0.2 })
+	par({ 0.4, 0.8, 0.3 }, { 0.75, 5.25, -1.75 }, hielo, { 0, 0, -0.2 })
+	for i = 0, 6 do
+		local a = (i / 6 - 0.5) * 3.6
+		p({ 0.5, 1.6, 0.5 }, { math.sin(a) * 1.5, 3.5 + math.cos(a) * 1.5, -0.6 }, hielo, { 0.3, 0, -a }, "caja", "neon")
+	end
+	for _, z in { -0.4, 1.9 } do
+		par({ 0.8, 2, 0.9 }, { 0.75, 1, z }, c)
+		par({ 0.9, 0.5, 1.1 }, { 0.75, 0.25, z - 0.1 }, BLANCO)
+	end
+	p({ 1.1, 1.1, 2.6 }, { 0, 3.4, 3 }, c, { -0.6, 0, 0 })
+	p({ 0.8, 0.8, 1.2 }, { 0, 4.3, 4 }, hielo, { -0.6, 0, 0 }, nil, "neon")
+end
+
+-- Búho mago
+function dibujos.buhoscuro(p, par, c)
+	local tela = { 45, 40, 90 }
+	p({ 3.2, 3.8, 2.8 }, { 0, 2.6, 0 }, c)
+	p({ 2.2, 2.4, 0.9 }, { 0, 2.1, -1.1 }, { 190, 170, 200 })
+	for i = 0, 2 do
+		par({ 0.5, 0.35, 0.2 }, { 0.4, 1.6 + i * 0.5, -1.5 }, c)
+	end
+	par({ 1.6, 1.6, 0.6 }, { 0.72, 4, -1.05 }, { 230, 215, 190 })
+	par({ 1.1, 1.1, 0.3 }, { 0.68, 4, -1.32 }, { 255, 190, 40 }, nil, nil, "neon")
+	par({ 0.5, 0.6, 0.25 }, { 0.65, 4, -1.45 }, NEGRO)
+	p({ 0.45, 0.8, 0.6 }, { 0, 3.45, -1.5 }, { 240, 160, 50 })
+	par({ 0.8, 2.7, 1.8 }, { 1.65, 2.6, 0.1 }, tela, { 0, 0, 0.2 })
+	p({ 3.8, 0.35, 3.8 }, { 0, 4.95, 0.1 }, tela)
+	for i = 0, 4 do
+		local t = 2 - i * 0.38
+		p({ t, 1, t }, { i * i * 0.05, 5.4 + i * 0.6, 0.1 }, tela)
+	end
+	p({ 2.1, 0.4, 2.1 }, { 0, 5.3, 0.1 }, { 255, 210, 70 })
+	p({ 0.5, 0.5, 0.5 }, { 0.9, 8.1, 0.1 }, { 255, 240, 130 }, nil, nil, "neon")
+	par({ 0.9, 0.4, 1.1 }, { 0.65, 0.4, -0.7 }, { 240, 160, 50 })
+end
+
+local Figuras = {}
+local PLANO = 0.22
+Figuras.ALTO_PLANO = 2.6 * PLANO + 0.8 -- altura del cuerpo sobre la Tierra plana
+
+local function nueva()
 	local lista = {}
 	local function p(tam, pos, color, rot, forma, material)
 		table.insert(lista, { tam = tam, pos = pos, color = color, rot = rot or { 0, 0, 0 }, forma = forma or "bola", material = material })
@@ -214,12 +390,40 @@ return function(especie, dorada)
 		p(tam, pos, color, r, forma, material)
 		p(tam, { -pos[1], pos[2], pos[3] }, color, { r[1], -r[2], -r[3] }, forma, material)
 	end
-	dibujos[especie](p, par, if dorada then { 255, 190, 30 } else Criaturas[especie].color)
-	if dorada then -- destellos
-		for i = 1, 6 do
-			local a = i / 6 * 2 * math.pi
-			p({ 0.35, 0.35, 0.35 }, { math.cos(a) * 3.4, 3 + math.sin(a * 2), math.sin(a) * 3.4 }, { 255, 245, 150 }, nil, nil, "neon")
+	return lista, p, par
+end
+
+-- plano: aplastado como una tortita, encima de una Tierra plana
+function Figuras.bicho(especie, plano)
+	local lista, p, par = nueva()
+	dibujos[especie](p, par, Criaturas[especie].color)
+	if plano then
+		for _, f in lista do
+			f.tam = { f.tam[1] * 1.15, math.max(0.12, f.tam[2] * PLANO), f.tam[3] * 1.15 }
+			f.pos = { f.pos[1] * 1.15, f.pos[2] * PLANO + 0.8, f.pos[3] * 1.15 }
+			f.rot = { 0, f.rot[2], 0 }
+		end
+		p({ 9, 0.7, 9 }, { 0, 0.45, 0 }, { 60, 130, 230 })
+		for _, t in { { 3.4, -2.2, -1.8 }, { 2.6, 2.6, -1.4 }, { 3, 1, 2.5 }, { 1.6, -2.8, 1.8 } } do
+			p({ t[1], 0.5, t[1] * 0.75 }, { t[2], 0.63, t[3] }, { 90, 190, 90 })
+		end
+		for i = 1, 14 do -- muro de hielo
+			local a = i / 14 * 2 * math.pi
+			p({ 1.5, 0.8, 0.8 }, { math.cos(a) * 4.3, 0.6, math.sin(a) * 4.3 }, BLANCO, { 0, -a + math.pi / 2, 0 })
 		end
 	end
 	return lista
 end
+
+function Figuras.huevo(color)
+	local lista, p = nueva()
+	p({ 4, 5.2, 4 }, { 0, 2.6, 0 }, { 255, 245, 225 })
+	for i = 1, 9 do
+		local a, y = i * 2.4, 0.9 + i * 0.38
+		local r = 1.93 * math.sqrt(math.max(0, 1 - ((y - 2.6) / 2.6) ^ 2))
+		p({ 1, 1, 1 }, { math.cos(a) * (r - 0.3), y, math.sin(a) * (r - 0.3) }, color)
+	end
+	return lista
+end
+
+return Figuras

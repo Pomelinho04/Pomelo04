@@ -173,10 +173,12 @@ Config.INICIALES = { "mecherito", "tortugota", "ranacol" }
 Config.ALCANCE_INICIAL = 60
 Config.ALCANCE_MAX = 260
 Config.ESPERA_DISPARO = 1 -- segundos entre disparos
-Config.FONDO_LINEA = 11 -- hasta dónde llega, hacia atrás, la zona de tiro
+Config.FONDO_LINEA = 11 -- fondo de la plataforma de tiro
+Config.MEDIO_ANCHO_LINEA = 50
+Config.TIEMPO_ANIMACION = 0.9 -- segundos en sacar el arma y apuntar
 Config.ZOOM = 18 -- campo de visión de la mira: menos = más aumento
 -- Vida de los bichos en el carril. Cada disparo quita 1 + nivel del rifle.
-Config.VIDA_RAREZA = { ["Común"] = 1, ["Poco común"] = 3, ["Rara"] = 6, ["Épica"] = 10, ["Legendaria"] = 18 }
+Config.VIDA_RAREZA = { ["Común"] = 1, ["Poco común"] = 3, ["Raro"] = 6, ["Épico"] = 10, ["Legendario"] = 18 }
 Config.ESPERA_ENTRENAR = 0.35
 Config.ESPERA_TURNO = 0.4
 
@@ -184,28 +186,46 @@ Config.ANCHO_CARRIL = 80
 Config.MAX_POR_ZONA = 7
 Config.VIDA_CRIATURA = 45 -- segundos antes de marcharse
 
+-- Frecuencia con la que aparece cada rareza en el carril
+Config.PESO_RAREZA = { ["Común"] = 50, ["Poco común"] = 26, ["Raro"] = 14, ["Épico"] = 6, ["Legendario"] = 1.5 }
+Config.RAREZAS = { "Común", "Poco común", "Raro", "Épico", "Legendario" }
+
+-- Lo que puede salir del huevo, de más fácil a más difícil.
+-- peso: probabilidad en %   mult: multiplica el dinero que da
+Config.VARIANTES = {
+	{ nombre = "Normal", peso = 60, escala = 1, mult = 1, color = { 235, 235, 235 } },
+	{ nombre = "Grande", peso = 22, escala = 1.15, mult = 1.5, color = { 130, 230, 130 } },
+	{ nombre = "Muy grande", peso = 10, escala = 1.3, mult = 2.5, color = { 100, 180, 255 } },
+	{ nombre = "Gigante", peso = 5, escala = 1.5, mult = 4, color = { 190, 120, 255 } },
+	{ nombre = "Enorme", peso = 2, escala = 1.7, mult = 7, color = { 255, 120, 200 } },
+	{ nombre = "Gigantesco", peso = 0.8, escala = 2, mult = 15, color = { 255, 130, 60 } },
+	{ nombre = "Terraplano", peso = 0.2, escala = 1.2, mult = 50, color = { 255, 215, 60 }, plano = true },
+}
+
+Config.ALCANCE_POR_MIRA = 15
 Config.MEJORAS = {
-	rifle = { nombre = "Rifle mejor", texto = "+1 de daño por disparo", base = 100, factor = 3, max = 8 },
-	suerte = { nombre = "Suerte", texto = "+1% de doradas (dan x3)", base = 150, factor = 3, max = 8 },
+	rifle = { nombre = "Francotirador", texto = "+1 de daño y recarga más rápida", base = 100, factor = 3, max = 8, orden = 1 },
+	mira = { nombre = "Alcance", texto = "+15 de alcance (se suma al entrenado)", base = 120, factor = 3, max = 8, orden = 2 },
+	suerte = { nombre = "Suerte", texto = "Más variantes grandes en los huevos", base = 150, factor = 3, max = 8, orden = 3 },
 }
 
 -- desde/hasta: distancia a la línea de tiro. Necesitas ese alcance para llegar.
 Config.ZONAS = {
 	{
 		nombre = "Pradera", desde = 12, hasta = 58, nivelMin = 1, nivelMax = 4, color = { 110, 190, 90 },
-		especies = { ranacol = 40, tortugota = 30, mecherito = 30, chispacho = 8 },
+		especies = { "ranacol", "chispacho", "ranaselva", "voltacho", "ciervolux" },
 	},
 	{
 		nombre = "Pantano", desde = 66, hasta = 116, nivelMin = 5, nivelMax = 9, color = { 70, 120, 95 },
-		especies = { tortugota = 35, ranacol = 25, chispacho = 25, pedrolo = 20, tortugon = 3 },
+		especies = { "tortugota", "setin", "tortugon", "cocodron", "pulpombra" },
 	},
 	{
 		nombre = "Volcán", desde = 126, hasta = 176, nivelMin = 10, nivelMax = 16, color = { 120, 60, 50 },
-		especies = { mecherito = 35, pedrolo = 30, dragonazo = 10, chispacho = 15, fantasmon = 4 },
+		especies = { "mecherito", "pedrolo", "pedrolon", "dragonazo", "fenixardo" },
 	},
 	{
 		nombre = "Cumbre Estelar", desde = 188, hasta = 256, nivelMin = 17, nivelMax = 25, color = { 170, 190, 230 },
-		especies = { voltacho = 20, pedrolon = 20, tortugon = 20, ranaselva = 20, fantasmon = 12, michigalactico = 2 },
+		especies = { "pinguinieve", "lobelido", "buhoscuro", "fantasmon", "michigalactico" },
 	},
 }
 
@@ -214,7 +234,7 @@ Config.LIDERES = {
 	{ nombre = "Lola, la Jardinera", premio = 200, equipo = { { "ranacol", 3 } } },
 	{ nombre = "Nico Mareas", premio = 800, equipo = { { "tortugota", 7 }, { "tortugota", 8 } } },
 	{ nombre = "Vera Voltio", premio = 3000, equipo = { { "chispacho", 9 }, { "chispacho", 10 }, { "voltacho", 10 } } },
-	{ nombre = "Bruno Lava", premio = 12000, equipo = { { "pedrolo", 16 }, { "dragonazo", 17 }, { "dragonazo", 18 } } },
+	{ nombre = "Bruno Lava", premio = 12000, equipo = { { "pedrolo", 14 }, { "dragonazo", 15 }, { "dragonazo", 16 } } },
 	{ nombre = "Campeona Nébula", premio = 50000, equipo = { { "pedrolon", 20 }, { "fantasmon", 20 }, { "michigalactico", 21 } } },
 }
 
@@ -225,22 +245,29 @@ return Config
       <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">Criaturas</string>
-          <string name="Source"><![CDATA[-- Todas las especies. Para añadir una: copia un bloque, cambia los datos
--- y ponla en alguna zona de Config.ZONAS.
+          <string name="Source"><![CDATA[-- Todas las especies. Cada una vive en un solo bioma (Config.ZONAS) y tiene una sola rareza.
 --   ingreso: dinero por segundo a nivel 0   (su dibujo está en Figuras.luau)
 return {
-	mecherito = { nombre = "Mecherito", tipo = "fuego", rareza = "Común", ingreso = 2, vida = 45, ataque = 52, defensa = 43, velocidad = 55, color = { 245, 130, 60 }, evoluciona = { a = "dragonazo", nivel = 14 } },
-	dragonazo = { nombre = "Dragonazo", tipo = "fuego", rareza = "Rara", ingreso = 12, vida = 75, ataque = 82, defensa = 70, velocidad = 80, color = { 205, 65, 45 }, escala = 1.5 },
-	tortugota = { nombre = "Tortugota", tipo = "agua", rareza = "Común", ingreso = 2, vida = 50, ataque = 48, defensa = 50, velocidad = 45, color = { 95, 190, 215 }, evoluciona = { a = "tortugon", nivel = 14 } },
-	tortugon = { nombre = "Tortugón", tipo = "agua", rareza = "Rara", ingreso = 12, vida = 85, ataque = 76, defensa = 80, velocidad = 65, color = { 45, 105, 175 }, escala = 1.5 },
-	ranacol = { nombre = "Ranacol", tipo = "planta", rareza = "Común", ingreso = 2, vida = 50, ataque = 47, defensa = 50, velocidad = 48, color = { 120, 200, 110 }, evoluciona = { a = "ranaselva", nivel = 14 } },
-	ranaselva = { nombre = "Ranaselva", tipo = "planta", rareza = "Rara", ingreso = 12, vida = 82, ataque = 78, defensa = 80, velocidad = 68, color = { 55, 145, 85 }, escala = 1.5 },
-	chispacho = { nombre = "Chispacho", tipo = "electrico", rareza = "Poco común", ingreso = 5, vida = 40, ataque = 56, defensa = 40, velocidad = 85, color = { 255, 205, 70 }, evoluciona = { a = "voltacho", nivel = 16 } },
-	voltacho = { nombre = "Voltacho", tipo = "electrico", rareza = "Rara", ingreso = 18, vida = 68, ataque = 88, defensa = 62, velocidad = 105, color = { 240, 150, 40 }, escala = 1.5 },
-	pedrolo = { nombre = "Pedrolo", tipo = "roca", rareza = "Poco común", ingreso = 5, vida = 55, ataque = 55, defensa = 70, velocidad = 25, color = { 155, 140, 120 }, evoluciona = { a = "pedrolon", nivel = 16 } },
-	pedrolon = { nombre = "Pedrolón", tipo = "roca", rareza = "Rara", ingreso = 18, vida = 92, ataque = 85, defensa = 105, velocidad = 35, color = { 115, 100, 92 }, escala = 1.6 },
-	fantasmon = { nombre = "Fantasmón", tipo = "sombra", rareza = "Épica", ingreso = 45, vida = 80, ataque = 98, defensa = 75, velocidad = 95, color = { 105, 65, 160 }, escala = 1.4 },
-	michigalactico = { nombre = "Michigaláctico", tipo = "luz", rareza = "Legendaria", ingreso = 150, vida = 105, ataque = 105, defensa = 95, velocidad = 100, color = { 235, 225, 255 }, escala = 1.9 },
+	ranacol = { nombre = "Ranacol", tipo = "planta", rareza = "Común", ingreso = 2, vida = 48, ataque = 50, defensa = 47, velocidad = 50, color = { 120, 200, 110 }, escala = 1, evoluciona = { a = "ranaselva", nivel = 14 } },
+	chispacho = { nombre = "Chispacho", tipo = "electrico", rareza = "Poco común", ingreso = 4, vida = 40, ataque = 56, defensa = 40, velocidad = 85, color = { 255, 205, 70 }, escala = 1, evoluciona = { a = "voltacho", nivel = 22 } },
+	ranaselva = { nombre = "Ranaselva", tipo = "planta", rareza = "Raro", ingreso = 9, vida = 80, ataque = 78, defensa = 78, velocidad = 68, color = { 55, 145, 85 }, escala = 1.2 },
+	voltacho = { nombre = "Voltacho", tipo = "electrico", rareza = "Épico", ingreso = 22, vida = 68, ataque = 92, defensa = 66, velocidad = 105, color = { 240, 150, 40 }, escala = 1.2 },
+	ciervolux = { nombre = "Ciervolux", tipo = "luz", rareza = "Legendario", ingreso = 70, vida = 105, ataque = 105, defensa = 95, velocidad = 100, color = { 250, 225, 190 }, escala = 1.3 },
+	tortugota = { nombre = "Tortugota", tipo = "agua", rareza = "Común", ingreso = 4, vida = 48, ataque = 50, defensa = 47, velocidad = 50, color = { 95, 190, 215 }, escala = 1, evoluciona = { a = "tortugon", nivel = 16 } },
+	setin = { nombre = "Setín", tipo = "planta", rareza = "Poco común", ingreso = 8, vida = 48, ataque = 56, defensa = 52, velocidad = 62, color = { 235, 215, 190 }, escala = 1 },
+	tortugon = { nombre = "Tortugón", tipo = "agua", rareza = "Raro", ingreso = 18, vida = 80, ataque = 78, defensa = 78, velocidad = 68, color = { 45, 105, 175 }, escala = 1.2 },
+	cocodron = { nombre = "Cocodrón", tipo = "agua", rareza = "Épico", ingreso = 44, vida = 82, ataque = 94, defensa = 78, velocidad = 88, color = { 95, 140, 75 }, escala = 1.2 },
+	pulpombra = { nombre = "Pulpombra", tipo = "sombra", rareza = "Legendario", ingreso = 140, vida = 105, ataque = 105, defensa = 95, velocidad = 100, color = { 90, 60, 140 }, escala = 1.3 },
+	mecherito = { nombre = "Mecherito", tipo = "fuego", rareza = "Común", ingreso = 8, vida = 45, ataque = 52, defensa = 43, velocidad = 55, color = { 245, 130, 60 }, escala = 1, evoluciona = { a = "dragonazo", nivel = 24 } },
+	pedrolo = { nombre = "Pedrolo", tipo = "roca", rareza = "Poco común", ingreso = 16, vida = 55, ataque = 55, defensa = 70, velocidad = 25, color = { 155, 140, 120 }, escala = 1, evoluciona = { a = "pedrolon", nivel = 20 } },
+	pedrolon = { nombre = "Pedrolón", tipo = "roca", rareza = "Raro", ingreso = 36, vida = 88, ataque = 82, defensa = 100, velocidad = 35, color = { 115, 100, 92 }, escala = 1.2 },
+	dragonazo = { nombre = "Dragonazo", tipo = "fuego", rareza = "Épico", ingreso = 88, vida = 82, ataque = 94, defensa = 78, velocidad = 88, color = { 205, 65, 45 }, escala = 1.2 },
+	fenixardo = { nombre = "Fenixardo", tipo = "fuego", rareza = "Legendario", ingreso = 280, vida = 105, ataque = 105, defensa = 95, velocidad = 100, color = { 235, 70, 60 }, escala = 1.3 },
+	pinguinieve = { nombre = "Pingüinieve", tipo = "agua", rareza = "Común", ingreso = 16, vida = 48, ataque = 50, defensa = 47, velocidad = 50, color = { 50, 65, 110 }, escala = 1 },
+	lobelido = { nombre = "Lobélido", tipo = "luz", rareza = "Poco común", ingreso = 32, vida = 48, ataque = 56, defensa = 52, velocidad = 62, color = { 190, 215, 240 }, escala = 1 },
+	buhoscuro = { nombre = "Búhoscuro", tipo = "sombra", rareza = "Raro", ingreso = 72, vida = 80, ataque = 78, defensa = 78, velocidad = 68, color = { 85, 70, 110 }, escala = 1.2 },
+	fantasmon = { nombre = "Fantasmón", tipo = "sombra", rareza = "Épico", ingreso = 176, vida = 82, ataque = 94, defensa = 78, velocidad = 88, color = { 105, 65, 160 }, escala = 1.2 },
+	michigalactico = { nombre = "Michigaláctico", tipo = "luz", rareza = "Legendario", ingreso = 560, vida = 105, ataque = 105, defensa = 95, velocidad = 100, color = { 235, 225, 255 }, escala = 1.3 },
 }
 ]]></string>
         </Properties>
@@ -454,7 +481,183 @@ function dibujos.michigalactico(p, par, c)
 	p({ 0.9, 0.9, 0.9 }, { 0, 4.2, 2.4 }, { 255, 220, 110 }, nil, nil, "neon")
 end
 
-return function(especie, dorada)
+-- Ciervo con astas de luz
+function dibujos.ciervolux(p, par, c)
+	local luz = { 255, 235, 120 }
+	p({ 2.2, 2.2, 3.8 }, { 0, 2.6, 0.5 }, c)
+	p({ 1.3, 2.4, 1.3 }, { 0, 3.9, -1.2 }, c, { -0.4, 0, 0 })
+	p({ 1.8, 1.7, 1.9 }, { 0, 5.1, -1.7 }, c)
+	p({ 1.1, 0.9, 1.2 }, { 0, 4.8, -2.6 }, CREMA)
+	p({ 0.45, 0.35, 0.3 }, { 0, 5.05, -3.15 }, MARRON)
+	cara(p, par, 5.4, -2.4, 0.55, 0.75)
+	par({ 1.2, 0.5, 0.3 }, { 1.2, 5.6, -1.4 }, c, { 0, 0, 0.35 })
+	par({ 0.22, 1.9, 0.22 }, { 0.75, 6.6, -1.5 }, luz, { 0, 0, -0.35 }, "caja", "neon")
+	par({ 0.2, 1.1, 0.2 }, { 1.45, 6.9, -1.5 }, luz, { 0, 0, -1 }, "caja", "neon")
+	par({ 0.2, 1, 0.2 }, { 0.7, 7.5, -1.5 }, luz, { 0, 0, 0.5 }, "caja", "neon")
+	for _, z in { -0.7, 1.7 } do
+		par({ 0.6, 2.2, 0.6 }, { 0.7, 1.2, z }, c)
+		par({ 0.65, 0.5, 0.7 }, { 0.7, 0.25, z }, luz, nil, nil, "neon")
+	end
+	for i, x in { -0.5, 0, 0.5 } do
+		p({ 0.4, 0.2, 0.4 }, { x, 3.68, 0.2 + i * 0.5 }, BLANCO)
+	end
+	p({ 0.8, 1, 0.7 }, { 0, 3.3, 2.4 }, BLANCO)
+end
+
+-- Seta con sombrero de lunares y pies
+function dibujos.setin(p, par, c)
+	p({ 2.5, 3.4, 2.3 }, { 0, 2.6, 0 }, c)
+	p({ 4.8, 2.4, 4.8 }, { 0, 4.7, 0.1 }, { 190, 65, 130 })
+	p({ 4, 0.7, 4 }, { 0, 3.95, 0.1 }, CREMA)
+	for i = 1, 6 do
+		local a = i / 6 * 2 * math.pi
+		p({ 0.9, 0.6, 0.9 }, { math.cos(a) * 1.65, 5.3, math.sin(a) * 1.65 }, { 160, 255, 190 }, { math.sin(a) * 0.6, 0, -math.cos(a) * 0.6 }, nil, "neon")
+	end
+	cara(p, par, 2.9, -1.05, 0.5, 0.85)
+	p({ 0.5, 0.35, 0.2 }, { 0, 2.1, -1.1 }, NEGRO)
+	par({ 0.45, 0.3, 0.2 }, { 0.8, 2.35, -0.95 }, ROSA)
+	par({ 0.6, 1.2, 0.6 }, { 1.3, 2.3, -0.2 }, c, { 0, 0, 0.6 })
+	par({ 1, 0.7, 1.4 }, { 0.65, 0.5, -0.2 }, { 150, 100, 70 })
+end
+
+-- Cocodrilo con flotador
+function dibujos.cocodron(p, par, c)
+	p({ 3, 2.4, 5 }, { 0, 2.6, 0.8 }, c)
+	p({ 2.4, 1.6, 4.4 }, { 0, 2, 0.7 }, { 225, 225, 160 })
+	p({ 2.3, 1.6, 2 }, { 0, 3.4, -2 }, c)
+	p({ 1.7, 0.7, 3 }, { 0, 3.3, -3.6 }, c)
+	p({ 1.5, 0.5, 2.6 }, { 0, 2.65, -3.4 }, { 225, 225, 160 }, { 0.15, 0, 0 })
+	for i = 0, 3 do
+		par({ 0.18, 0.4, 0.2 }, { 0.62 - i * 0.03, 2.98, -4.5 + i * 0.6 }, BLANCO, nil, "caja")
+	end
+	par({ 0.25, 0.2, 0.25 }, { 0.3, 3.65, -4.8 }, NEGRO)
+	par({ 0.9, 0.9, 0.9 }, { 0.65, 4.15, -2.1 }, c)
+	cara(p, par, 4.25, -2.5, 0.65, 0.75)
+	for i = 0, 4 do
+		p({ 0.4, 0.8, 0.7 }, { 0, 3.8 - i * 0.25, -0.6 + i * 1.05 }, { 60, 100, 55 }, { 0.78, 0, 0 }, "caja")
+	end
+	p({ 1.2, 1, 3 }, { 0, 2.1, 3.9 }, c, { 0.15, 0, 0 })
+	for i = 1, 12 do
+		local a = i / 12 * 2 * math.pi
+		p({ 1.1, 1.1, 0.9 }, { math.cos(a) * 1.75, 2.55 + math.sin(a) * 1.5, 0.6 }, if i % 2 == 0 then { 250, 110, 120 } else BLANCO)
+	end
+	for _, z in { -0.8, 2.2 } do
+		par({ 1, 1.7, 1.2 }, { 1.4, 0.85, z }, c)
+	end
+end
+
+-- Pulpo de sombra con corona
+function dibujos.pulpombra(p, par, c)
+	local oro = { 255, 210, 70 }
+	p({ 4, 3.4, 3.8 }, { 0, 2.6, 0 }, c)
+	p({ 3.6, 3.4, 3.5 }, { 0, 4.1, 0.3 }, c)
+	par({ 1, 0.7, 0.35 }, { 0.8, 4, -1.4 }, { 120, 255, 230 }, { 0, 0, -0.35 }, nil, "neon")
+	par({ 0.3, 0.6, 0.3 }, { 0.75, 4, -1.55 }, NEGRO)
+	p({ 1.3, 0.3, 0.3 }, { 0, 2.9, -1.85 }, NEGRO)
+	for i = 1, 8 do
+		local a = (i + 0.5) / 8 * 2 * math.pi
+		local x, z = math.cos(a), math.sin(a)
+		p({ 1.1, 1.1, 1.1 }, { x * 1.9, 1.3, z * 1.8 }, c)
+		p({ 0.9, 0.8, 0.9 }, { x * 2.6, 0.7, z * 2.5 }, c)
+		p({ 0.7, 0.9, 0.7 }, { x * 3.2, 0.8, z * 3.1 }, { 170, 120, 220 })
+	end
+	p({ 2, 0.4, 2 }, { 0, 5.9, 0.3 }, oro, nil, "caja")
+	for _, x in { -0.8, 0, 0.8 } do
+		p({ 0.4, 1, 0.3 }, { x, 6.4, -0.55 }, oro, nil, "caja")
+		p({ 0.35, 0.35, 0.35 }, { x, 7, -0.55 }, { 255, 80, 120 }, nil, nil, "neon")
+	end
+end
+
+-- Pájaro de fuego con cola de llamas
+function dibujos.fenixardo(p, par, c)
+	local llama, sol = { 255, 140, 40 }, { 255, 225, 90 }
+	p({ 2.5, 3.2, 2.6 }, { 0, 2.6, 0 }, c)
+	p({ 1.8, 2.3, 1 }, { 0, 2.5, -0.95 }, sol)
+	p({ 2.1, 2, 2 }, { 0, 4.8, -0.4 }, c)
+	p({ 0.8, 0.6, 1.2 }, { 0, 4.6, -1.7 }, { 250, 180, 50 })
+	cara(p, par, 5.1, -1.15, 0.6, 0.8)
+	for i = 0, 2 do
+		p({ 0.35, 1.5 - i * 0.2, 0.6 }, { 0, 6.1 - i * 0.2, -0.3 + i * 0.55 }, if i == 1 then sol else llama, { 0.4 + i * 0.35, 0, 0 }, nil, "neon")
+	end
+	for i = 0, 3 do
+		par({ 0.9, 2.7 - i * 0.3, 0.4 }, { 1.6 + i * 0.7, 3.3 + i * 0.45, 0.3 }, if i % 2 == 0 then c else llama, { 0, 0, -0.7 - i * 0.12 })
+	end
+	for _, x in { -0.9, 0, 0.9 } do
+		p({ 0.7, 0.6, 2.8 }, { x, 1.9, 2.3 }, llama, { -0.35, x * 0.35, 0 }, nil, "neon")
+		p({ 0.4, 0.4, 1.2 }, { x * 1.5, 2.6, 3.7 }, sol, { -0.35, 0, 0 }, nil, "neon")
+	end
+	par({ 0.3, 1.1, 0.3 }, { 0.6, 0.8, 0 }, { 250, 180, 50 }, nil, "caja")
+	par({ 0.8, 0.3, 1.1 }, { 0.6, 0.2, -0.3 }, { 250, 180, 50 })
+end
+
+-- Pingüino con gorro y bufanda
+function dibujos.pinguinieve(p, par, c)
+	local lana = { 235, 80, 90 }
+	p({ 3.2, 4, 2.9 }, { 0, 2.6, 0 }, c)
+	p({ 2.4, 3, 1 }, { 0, 2.3, -1.05 }, BLANCO)
+	par({ 1.3, 1.4, 0.6 }, { 0.5, 3.8, -0.95 }, BLANCO)
+	cara(p, par, 3.9, -1.2, 0.5, 0.75)
+	p({ 0.8, 0.45, 0.9 }, { 0, 3.4, -1.5 }, { 255, 170, 50 })
+	p({ 2.9, 0.7, 2.7 }, { 0, 2.95, 0 }, lana)
+	p({ 0.6, 1.5, 0.3 }, { 0.8, 2.2, -1.45 }, lana, { 0, 0, 0.1 }, "caja")
+	p({ 2.6, 1.5, 2.4 }, { 0, 4.9, 0.1 }, lana)
+	p({ 2.7, 0.6, 2.5 }, { 0, 4.55, 0.05 }, BLANCO)
+	p({ 0.9, 0.9, 0.9 }, { 0, 5.8, 0.1 }, BLANCO)
+	par({ 0.5, 2.1, 1.1 }, { 1.7, 2.4, 0 }, c, { 0, 0, 0.35 })
+	par({ 1.2, 0.4, 1.6 }, { 0.75, 0.25, -0.5 }, { 255, 170, 50 })
+end
+
+-- Lobo con melena de hielo
+function dibujos.lobelido(p, par, c)
+	local hielo = { 140, 235, 255 }
+	p({ 2.2, 2.2, 3.6 }, { 0, 2.6, 0.7 }, c)
+	p({ 2.6, 2.6, 1.8 }, { 0, 3.2, -0.8 }, BLANCO)
+	p({ 2.3, 2, 2 }, { 0, 4.2, -1.7 }, c)
+	p({ 1, 0.8, 1.4 }, { 0, 3.8, -2.8 }, BLANCO)
+	p({ 0.45, 0.35, 0.3 }, { 0, 4.05, -3.45 }, NEGRO)
+	cara(p, par, 4.5, -2.5, 0.6, 0.75)
+	par({ 0.8, 1.3, 0.4 }, { 0.75, 5.3, -1.6 }, c, { 0, 0, -0.2 })
+	par({ 0.4, 0.8, 0.3 }, { 0.75, 5.25, -1.75 }, hielo, { 0, 0, -0.2 })
+	for i = 0, 6 do
+		local a = (i / 6 - 0.5) * 3.6
+		p({ 0.5, 1.6, 0.5 }, { math.sin(a) * 1.5, 3.5 + math.cos(a) * 1.5, -0.6 }, hielo, { 0.3, 0, -a }, "caja", "neon")
+	end
+	for _, z in { -0.4, 1.9 } do
+		par({ 0.8, 2, 0.9 }, { 0.75, 1, z }, c)
+		par({ 0.9, 0.5, 1.1 }, { 0.75, 0.25, z - 0.1 }, BLANCO)
+	end
+	p({ 1.1, 1.1, 2.6 }, { 0, 3.4, 3 }, c, { -0.6, 0, 0 })
+	p({ 0.8, 0.8, 1.2 }, { 0, 4.3, 4 }, hielo, { -0.6, 0, 0 }, nil, "neon")
+end
+
+-- Búho mago
+function dibujos.buhoscuro(p, par, c)
+	local tela = { 45, 40, 90 }
+	p({ 3.2, 3.8, 2.8 }, { 0, 2.6, 0 }, c)
+	p({ 2.2, 2.4, 0.9 }, { 0, 2.1, -1.1 }, { 190, 170, 200 })
+	for i = 0, 2 do
+		par({ 0.5, 0.35, 0.2 }, { 0.4, 1.6 + i * 0.5, -1.5 }, c)
+	end
+	par({ 1.6, 1.6, 0.6 }, { 0.72, 4, -1.05 }, { 230, 215, 190 })
+	par({ 1.1, 1.1, 0.3 }, { 0.68, 4, -1.32 }, { 255, 190, 40 }, nil, nil, "neon")
+	par({ 0.5, 0.6, 0.25 }, { 0.65, 4, -1.45 }, NEGRO)
+	p({ 0.45, 0.8, 0.6 }, { 0, 3.45, -1.5 }, { 240, 160, 50 })
+	par({ 0.8, 2.7, 1.8 }, { 1.65, 2.6, 0.1 }, tela, { 0, 0, 0.2 })
+	p({ 3.8, 0.35, 3.8 }, { 0, 4.95, 0.1 }, tela)
+	for i = 0, 4 do
+		local t = 2 - i * 0.38
+		p({ t, 1, t }, { i * i * 0.05, 5.4 + i * 0.6, 0.1 }, tela)
+	end
+	p({ 2.1, 0.4, 2.1 }, { 0, 5.3, 0.1 }, { 255, 210, 70 })
+	p({ 0.5, 0.5, 0.5 }, { 0.9, 8.1, 0.1 }, { 255, 240, 130 }, nil, nil, "neon")
+	par({ 0.9, 0.4, 1.1 }, { 0.65, 0.4, -0.7 }, { 240, 160, 50 })
+end
+
+local Figuras = {}
+local PLANO = 0.22
+Figuras.ALTO_PLANO = 2.6 * PLANO + 0.8 -- altura del cuerpo sobre la Tierra plana
+
+local function nueva()
 	local lista = {}
 	local function p(tam, pos, color, rot, forma, material)
 		table.insert(lista, { tam = tam, pos = pos, color = color, rot = rot or { 0, 0, 0 }, forma = forma or "bola", material = material })
@@ -464,15 +667,43 @@ return function(especie, dorada)
 		p(tam, pos, color, r, forma, material)
 		p(tam, { -pos[1], pos[2], pos[3] }, color, { r[1], -r[2], -r[3] }, forma, material)
 	end
-	dibujos[especie](p, par, if dorada then { 255, 190, 30 } else Criaturas[especie].color)
-	if dorada then -- destellos
-		for i = 1, 6 do
-			local a = i / 6 * 2 * math.pi
-			p({ 0.35, 0.35, 0.35 }, { math.cos(a) * 3.4, 3 + math.sin(a * 2), math.sin(a) * 3.4 }, { 255, 245, 150 }, nil, nil, "neon")
+	return lista, p, par
+end
+
+-- plano: aplastado como una tortita, encima de una Tierra plana
+function Figuras.bicho(especie, plano)
+	local lista, p, par = nueva()
+	dibujos[especie](p, par, Criaturas[especie].color)
+	if plano then
+		for _, f in lista do
+			f.tam = { f.tam[1] * 1.15, math.max(0.12, f.tam[2] * PLANO), f.tam[3] * 1.15 }
+			f.pos = { f.pos[1] * 1.15, f.pos[2] * PLANO + 0.8, f.pos[3] * 1.15 }
+			f.rot = { 0, f.rot[2], 0 }
+		end
+		p({ 9, 0.7, 9 }, { 0, 0.45, 0 }, { 60, 130, 230 })
+		for _, t in { { 3.4, -2.2, -1.8 }, { 2.6, 2.6, -1.4 }, { 3, 1, 2.5 }, { 1.6, -2.8, 1.8 } } do
+			p({ t[1], 0.5, t[1] * 0.75 }, { t[2], 0.63, t[3] }, { 90, 190, 90 })
+		end
+		for i = 1, 14 do -- muro de hielo
+			local a = i / 14 * 2 * math.pi
+			p({ 1.5, 0.8, 0.8 }, { math.cos(a) * 4.3, 0.6, math.sin(a) * 4.3 }, BLANCO, { 0, -a + math.pi / 2, 0 })
 		end
 	end
 	return lista
 end
+
+function Figuras.huevo(color)
+	local lista, p = nueva()
+	p({ 4, 5.2, 4 }, { 0, 2.6, 0 }, { 255, 245, 225 })
+	for i = 1, 9 do
+		local a, y = i * 2.4, 0.9 + i * 0.38
+		local r = 1.93 * math.sqrt(math.max(0, 1 - ((y - 2.6) / 2.6) ^ 2))
+		p({ 1, 1, 1 }, { math.cos(a) * (r - 0.3), y, math.sin(a) * (r - 0.3) }, color)
+	end
+	return lista
+end
+
+return Figuras
 ]]></string>
         </Properties>
       </Item>
@@ -513,13 +744,55 @@ function Formulas.vidaSalvaje(especie)
 	return Config.VIDA_RAREZA[Criaturas[especie].rareza]
 end
 
-function Formulas.probDorada(nivelSuerte)
-	return 0.01 * (1 + nivelSuerte)
+function Formulas.recarga(nivelRifle)
+	return Config.ESPERA_DISPARO * (1 - 0.06 * nivelRifle)
+end
+
+-- Alcance entrenado con los muñecos + mejora de la tienda
+function Formulas.alcance(d)
+	return math.min(Config.ALCANCE_MAX, d.alcance + Config.ALCANCE_POR_MIRA * d.mira)
+end
+
+-- Probabilidades (suman 1) de cada variante. La suerte sube todas menos la Normal.
+function Formulas.probVariantes(nivelSuerte)
+	local p, total = {}, 0
+	for i, v in Config.VARIANTES do
+		p[i] = if i == 1 then v.peso else v.peso * (1 + 0.15 * nivelSuerte)
+		total += p[i]
+	end
+	for i in p do
+		p[i] /= total
+	end
+	return p
+end
+
+function Formulas.elegirVariante(nivelSuerte, azar)
+	local r = azar()
+	for i, p in Formulas.probVariantes(nivelSuerte) do
+		r -= p
+		if r < 0 then
+			return i
+		end
+	end
+	return 1
+end
+
+-- El índice guarda, por especie, un número con un bit por variante conseguida.
+function Formulas.tieneVariante(d, especie, v)
+	return bit32.btest(d.indice[especie] or 0, bit32.lshift(1, v - 1))
+end
+
+-- Apunta la variante en el índice. Devuelve true si es nueva.
+function Formulas.apuntarIndice(d, c)
+	if Formulas.tieneVariante(d, c.e, c.v) then
+		return false
+	end
+	d.indice[c.e] = bit32.bor(d.indice[c.e] or 0, bit32.lshift(1, c.v - 1))
+	return true
 end
 
 function Formulas.ingreso(c)
-	local base = Criaturas[c.e].ingreso * (1 + 0.1 * c.n)
-	return if c.d then base * 3 else base
+	return Criaturas[c.e].ingreso * (1 + 0.1 * c.n) * Config.VARIANTES[c.v].mult
 end
 
 function Formulas.valorVenta(c)
@@ -563,20 +836,18 @@ function Formulas.darXp(c, xp)
 end
 
 function Formulas.elegirEspecie(zona, azar)
-	local ids, total = {}, 0
-	for id, peso in zona.especies do
-		table.insert(ids, id)
-		total += peso
+	local total = 0
+	for _, id in zona.especies do
+		total += Config.PESO_RAREZA[Criaturas[id].rareza]
 	end
-	table.sort(ids)
 	local r = azar() * total
-	for _, id in ids do
-		r -= zona.especies[id]
+	for _, id in zona.especies do
+		r -= Config.PESO_RAREZA[Criaturas[id].rareza]
 		if r < 0 then
 			return id
 		end
 	end
-	return ids[#ids]
+	return zona.especies[1]
 end
 
 -- Las criaturas van y vienen a lo ancho del carril. Servidor y clientes calculan
@@ -611,6 +882,7 @@ return Formulas
 -- Para usar tus propios modelos: mete en ReplicatedStorage una carpeta "Modelos" con
 -- un Model por especie (mismo id, p. ej. "chispacho") que tenga PrimaryPart y mire a -Z.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(script.Parent.Config)
 local Criaturas = require(script.Parent.Criaturas)
 local Figuras = require(script.Parent.Figuras)
 
@@ -618,9 +890,9 @@ local Modelo = {}
 
 local MATERIAL = { neon = Enum.Material.Neon, roca = Enum.Material.Slate }
 
-local function fabricar(especie, dorada)
+local function fabricar(figura)
 	local m = Instance.new("Model")
-	for i, f in Figuras(especie, dorada) do
+	for i, f in figura do
 		local p = Instance.new("Part")
 		p.Name = "Pieza" .. i
 		p.Size = Vector3.new(f.tam[1], f.tam[2], f.tam[3])
@@ -641,12 +913,7 @@ local function fabricar(especie, dorada)
 	return m
 end
 
-function Modelo.construir(especie, dorada)
-	local propios = ReplicatedStorage:FindFirstChild("Modelos")
-	local propio = propios and propios:FindFirstChild(especie)
-	local m = if propio then propio:Clone() else fabricar(especie, dorada)
-	m.Name = especie
-	m:ScaleTo(m:GetScale() * (Criaturas[especie].escala or 1))
+local function congelar(m)
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.Anchored = true
@@ -658,10 +925,28 @@ function Modelo.construir(especie, dorada)
 	return m
 end
 
--- Coloca la criatura con los pies en `pies`, mirando hacia `direccion`.
+-- v: número de variante (Config.VARIANTES); sin ella, Normal
+function Modelo.construir(especie, v)
+	local variante = Config.VARIANTES[v or 1]
+	local propios = ReplicatedStorage:FindFirstChild("Modelos")
+	local propio = propios and propios:FindFirstChild(especie)
+	local m = if propio then propio:Clone() else fabricar(Figuras.bicho(especie, variante.plano))
+	m.Name = especie
+	m:SetAttribute("Alto", if variante.plano and not propio then Figuras.ALTO_PLANO else 2.6)
+	m:ScaleTo(m:GetScale() * Criaturas[especie].escala * variante.escala)
+	return congelar(m)
+end
+
+function Modelo.huevo(especie)
+	local m = fabricar(Figuras.huevo(Criaturas[especie].color))
+	m.Name = "Huevo"
+	m:SetAttribute("Alto", 2.6)
+	return congelar(m)
+end
+
+-- Coloca el modelo con los pies en `pies`, mirando hacia `direccion`.
 function Modelo.colocar(m, pies, direccion)
-	local alto = 2.6 * m:GetScale()
-	local p = pies + Vector3.new(0, alto, 0)
+	local p = pies + Vector3.new(0, m:GetAttribute("Alto") * m:GetScale(), 0)
 	m:PivotTo(CFrame.lookAt(p, p + direccion))
 end
 
@@ -689,17 +974,71 @@ return Modelo
 ]]></string>
         </Properties>
       </Item>
+      <Item class="ModuleScript" referent="15">
+        <Properties>
+          <string name="Name">Rifle</string>
+          <string name="Source"><![CDATA[-- Las piezas del francotirador: { nombre, tamaño, posición }. Apunta hacia -Z.
+-- Lo usan el rifle que llevas en la mano y la animación de apuntar.
+local Rifle = {}
+
+Rifle.PIEZAS = {
+	{ "Handle", Vector3.new(0.35, 0.6, 1.8), Vector3.new(0, 0, 0) },
+	{ "Culata", Vector3.new(0.35, 0.9, 1.2), Vector3.new(0, -0.15, 1.5) },
+	{ "Canon", Vector3.new(0.22, 0.22, 4), Vector3.new(0, 0.15, -2.8) },
+	{ "Boca", Vector3.new(0.36, 0.36, 0.6), Vector3.new(0, 0.15, -4.9) },
+	{ "Mira", Vector3.new(0.35, 0.35, 1.3), Vector3.new(0, 0.65, 0) },
+	{ "Soporte", Vector3.new(0.12, 0.3, 0.6), Vector3.new(0, 0.4, 0) },
+	{ "Cargador", Vector3.new(0.25, 0.7, 0.4), Vector3.new(0, -0.6, -0.4) },
+	{ "Cerrojo", Vector3.new(0.5, 0.14, 0.14), Vector3.new(0.35, 0.2, 0.5) },
+}
+
+-- Color del arma según lo mejorada que esté (niveles 0, 2, 4, 6 y 8)
+local COLORES = {
+	Color3.fromRGB(95, 65, 40), Color3.fromRGB(60, 110, 70), Color3.fromRGB(50, 95, 190), Color3.fromRGB(140, 60, 190), Color3.fromRGB(240, 180, 40),
+}
+local METAL = Color3.fromRGB(40, 42, 50)
+
+function Rifle.pintar(partes, nivel)
+	for _, p in partes do
+		if p:IsA("BasePart") then
+			p.Color = if p.Name == "Handle" or p.Name == "Culata" then COLORES[nivel // 2 + 1] else METAL
+		end
+	end
+end
+
+function Rifle.crear(padre)
+	local partes = {}
+	for i, d in Rifle.PIEZAS do
+		local p = Instance.new("Part")
+		p.Name = d[1]
+		p.Size = d[2]
+		p.Position = d[3]
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.Parent = padre
+		partes[i] = p
+	end
+	Rifle.pintar(partes, 0)
+	return partes
+end
+
+return Rifle
+]]></string>
+        </Properties>
+      </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="15">
+  <Item class="ServerScriptService" referent="16">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="16">
+    <Item class="Folder" referent="17">
       <Properties>
         <string name="Name">Servidor</string>
       </Properties>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">Carril</string>
           <string name="Source"><![CDATA[-- Aparición de criaturas salvajes. El servidor solo guarda datos;
@@ -775,7 +1114,7 @@ return Carril
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">Datos</string>
           <string name="Source"><![CDATA[-- Carga y guarda la partida de cada jugador.
@@ -791,7 +1130,7 @@ local noGuardar = {} -- jugadores cuya carga falló: no pisamos su partida buena
 local almacen
 pcall(function()
 	-- Falla si el juego aún no está publicado; entonces se juega sin guardar
-	almacen = DataStoreService:GetDataStore("SnipeaBichos_v1")
+	almacen = DataStoreService:GetDataStore("SnipeaBichos_v2")
 end)
 
 local function nuevos()
@@ -799,10 +1138,12 @@ local function nuevos()
 		dinero = Config.DINERO_INICIAL,
 		alcance = Config.ALCANCE_INICIAL,
 		rifle = 0,
+		mira = 0, -- mejora de alcance
+		indice = {}, -- [especie] = variantes conseguidas (ver Formulas.apuntarIndice)
 		suerte = 0,
 		lider = 0, -- líderes vencidos
 		sigUid = 1,
-		criaturas = {}, -- { uid, e = especie, n = nivel, xp, d = dorada }
+		criaturas = {}, -- { uid, e = especie, n = nivel, xp, v = variante }
 		equipo = {}, -- uids
 	}
 end
@@ -882,8 +1223,8 @@ function Datos.buscar(d, uid)
 	return nil
 end
 
-function Datos.anadir(d, especie, nivel, dorada)
-	local c = { uid = d.sigUid, e = especie, n = nivel, xp = 0, d = dorada }
+function Datos.anadir(d, especie, nivel, variante)
+	local c = { uid = d.sigUid, e = especie, n = nivel, xp = 0, v = variante }
 	d.sigUid += 1
 	table.insert(d.criaturas, c)
 	if #d.equipo < Config.TAM_EQUIPO then
@@ -896,7 +1237,7 @@ return Datos
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="19">
+      <Item class="Script" referent="20">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -909,6 +1250,7 @@ local Config = require(Shared.Config)
 local Criaturas = require(Shared.Criaturas)
 local Formulas = require(Shared.Formulas)
 local Combate = require(Shared.Combate)
+local Rifle = require(Shared.Rifle)
 local Datos = require(script.Parent.Datos)
 local Mundo = require(script.Parent.Mundo)
 local Carril = require(script.Parent.Carril)
@@ -953,6 +1295,12 @@ local function actualizar(jugador, cambianCriaturas)
 		Mundo.mostrar(jugador, lista)
 	end
 	verDinero(jugador, d)
+	for _, sitio in { jugador.Character or false, jugador:FindFirstChild("Backpack") or false } do
+		local rifle = sitio and sitio:FindFirstChild("Francotirador")
+		if rifle then
+			Rifle.pintar(rifle:GetChildren(), d.rifle)
+		end
+	end
 	Remotes.Estado:FireClient(jugador, d, s.ingreso)
 end
 
@@ -971,6 +1319,7 @@ local function darXpEquipo(jugador, d, xp)
 		if c then
 			local subidos, antes = Formulas.darXp(c, xp)
 			if antes then
+				Formulas.apuntarIndice(d, c)
 				Remotes.Aviso:FireClient(jugador, `¡{Criaturas[antes].nombre} evoluciona a {Criaturas[c.e].nombre}!`)
 			elseif subidos > 0 then
 				Remotes.Aviso:FireClient(jugador, `{Criaturas[c.e].nombre} sube al nivel {c.n}`)
@@ -983,6 +1332,7 @@ end
 local function enLaLinea(jugador)
 	local personaje = jugador.Character
 	return personaje ~= nil and personaje:GetPivot().Position.Z <= Config.FONDO_LINEA + 3 -- margen por el lag
+		and math.abs(personaje:GetPivot().Position.X) <= Config.MEDIO_ANCHO_LINEA + 3
 end
 
 -- Con el inventario lleno se vende solo el que menos dinero da (nunca uno del equipo)
@@ -1010,10 +1360,10 @@ Remotes.Disparar.OnServerInvoke = function(jugador, id)
 	elseif #d.criaturas == 0 then
 		return { motivo = "Elige primero tu compañero" }
 	elseif not enLaLinea(jugador) then
-		return { motivo = "Ponte en la línea de tiro" }
-	elseif c.z > d.alcance then
-		return { motivo = `Está a {c.z} y tu bala llega a {math.floor(d.alcance)}. ¡Entrena con los muñecos!` }
-	elseif not espera(s, "disparo", Config.ESPERA_DISPARO * 0.85) then
+		return { motivo = "Sube a la plataforma de tiro" }
+	elseif c.z > Formulas.alcance(d) then
+		return { motivo = `Está a {c.z} y tu bala llega a {math.floor(Formulas.alcance(d))}. Entrena o mejora el alcance` }
+	elseif not espera(s, "disparo", Formulas.recarga(d.rifle) * 0.85) then
 		return nil
 	end
 
@@ -1022,14 +1372,19 @@ Remotes.Disparar.OnServerInvoke = function(jugador, id)
 		return { vida = resta }
 	end
 	Carril.quitar(id)
-	local dorada = math.random() < Formulas.probDorada(d.suerte)
-	Datos.anadir(d, c.e, c.n, dorada)
+	-- Suelta un huevo: aquí se decide la variante; el cliente solo enseña cómo se abre
+	local nuevo = Datos.anadir(d, c.e, c.n, Formulas.elegirVariante(d.suerte, math.random))
+	local primera, premio = Formulas.apuntarIndice(d, nuevo), nil
+	if primera then
+		premio = math.floor(Formulas.ingreso(nuevo) * 20)
+		d.dinero += premio
+	end
 	if #d.criaturas > Config.MAX_CRIATURAS then
 		venderPeor(jugador, d)
 	end
 	darXpEquipo(jugador, d, 4 + c.n * 2)
 	actualizar(jugador, true)
-	return { vida = 0, dorada = dorada }
+	return { vida = 0, huevo = { e = c.e, n = c.n, v = nuevo.v, premio = premio } }
 end
 
 ---------------------------------------------------------------- Equipo y tienda
@@ -1037,7 +1392,7 @@ local acciones = {}
 
 function acciones.inicial(jugador, d, especie)
 	if #d.criaturas == 0 and table.find(Config.INICIALES, especie) then
-		Datos.anadir(d, especie, 5, false)
+		Formulas.apuntarIndice(d, Datos.anadir(d, especie, 5, 1))
 		actualizar(jugador, true)
 	end
 end
@@ -1243,7 +1598,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">Mundo</string>
           <string name="Source"><![CDATA[-- Construye el mapa: carril con zonas, muñecos de entrenamiento y terrenos.
@@ -1254,6 +1609,7 @@ local Config = require(Shared.Config)
 local Criaturas = require(Shared.Criaturas)
 local Formulas = require(Shared.Formulas)
 local Modelo = require(Shared.Modelo)
+local Rifle = require(Shared.Rifle)
 
 local Mundo = {}
 Mundo.munecos = {}
@@ -1299,30 +1655,12 @@ local function crearRifle()
 	tool.Name = "Francotirador"
 	tool.CanBeDropped = false
 	tool.GripPos = Vector3.new(0, -0.3, 0.4)
-	local mango
-	for i, d in {
-		{ "Handle", Vector3.new(0.35, 0.6, 1.8), Vector3.new(0, 0, 0), Color3.fromRGB(95, 65, 40) },
-		{ "Culata", Vector3.new(0.35, 0.9, 1.2), Vector3.new(0, -0.15, 1.5), Color3.fromRGB(95, 65, 40) },
-		{ "Canon", Vector3.new(0.22, 0.22, 4), Vector3.new(0, 0.15, -2.8), Color3.fromRGB(40, 42, 50) },
-		{ "Mira", Vector3.new(0.35, 0.35, 1.3), Vector3.new(0, 0.65, 0), Color3.fromRGB(25, 25, 32) },
-		{ "Cargador", Vector3.new(0.25, 0.7, 0.4), Vector3.new(0, -0.6, -0.4), Color3.fromRGB(40, 42, 50) },
-	} do
-		local p = Instance.new("Part")
-		p.Name = d[1]
-		p.Size = d[2]
-		p.Position = d[3]
-		p.Color = d[4]
-		p.CanCollide = false
-		p.Massless = true
-		p.Parent = tool
-		if i == 1 then
-			mango = p
-		else
-			local w = Instance.new("WeldConstraint")
-			w.Part0 = mango
-			w.Part1 = p
-			w.Parent = p
-		end
+	local partes = Rifle.crear(tool)
+	for i = 2, #partes do
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = partes[1]
+		w.Part1 = partes[i]
+		w.Parent = partes[i]
 	end
 	return tool
 end
@@ -1331,9 +1669,10 @@ function Mundo.construir()
 	crearRifle().Parent = game:GetService("StarterPack")
 	local rgb = Color3.fromRGB
 	bloque("Plaza", Vector3.new(220, 2, 130), Vector3.new(0, -1, 65), rgb(120, 200, 110), Enum.Material.Grass)
-	bloque("Linea", Vector3.new(100, 0.4, 1), Vector3.new(0, 0.1, 0.5), rgb(255, 60, 60), Enum.Material.Neon)
-	local zona = bloque("ZonaDeTiro", Vector3.new(100, 0.2, Config.FONDO_LINEA - 1), Vector3.new(0, 0.05, Config.FONDO_LINEA / 2 + 0.5), rgb(70, 75, 90), Enum.Material.Concrete)
-	cartel(zona, "LÍNEA DE TIRO", 14)
+	bloque("Linea", Vector3.new(100, 0.4, 1), Vector3.new(0, 1.1, 0.5), rgb(255, 60, 60), Enum.Material.Neon)
+	local zona = bloque("ZonaDeTiro", Vector3.new(100, 1, Config.FONDO_LINEA), Vector3.new(0, 0.5, Config.FONDO_LINEA / 2), rgb(70, 75, 90), Enum.Material.Concrete)
+	cartel(zona, "PLATAFORMA DE TIRO", 14)
+	bloque("Escalon", Vector3.new(100, 0.5, 2), Vector3.new(0, 0.25, Config.FONDO_LINEA + 1), rgb(100, 105, 120), Enum.Material.Concrete)
 
 	local anterior = 0
 	for i, z in Config.ZONAS do
@@ -1422,10 +1761,11 @@ function Mundo.mostrar(jugador, criaturas)
 		if t.dueno == jugador then
 			limpiar(t)
 			for i, c in criaturas do
-				local m = Modelo.construir(c.e, c.d)
+				local m = Modelo.construir(c.e, c.v)
+				m:ScaleTo(m:GetScale() * 0.75) -- para que quepan los gigantes
 				local x, z = -15 + ((i - 1) % 4) * 10, if i <= 4 then -7 else 7
 				Modelo.colocar(m, t.centro + Vector3.new(x, 0.4, z), Vector3.new(0, 0, -1))
-				local nombre = `{Criaturas[c.e].nombre} Nv.{c.n}\n+{Formulas.corto(Formulas.ingreso(c))}/s`
+				local nombre = `{Criaturas[c.e].nombre} Nv.{c.n}\n{Config.VARIANTES[c.v].nombre} · +{Formulas.corto(Formulas.ingreso(c))}/s`
 				Modelo.etiqueta(m, nombre, Color3.new(1, 1, 1))
 				m.Parent = workspace
 				table.insert(t.modelos, m)
@@ -1440,19 +1780,102 @@ return Mundo
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="21">
+  <Item class="StarterPlayer" referent="22">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="22">
+    <Item class="StarterPlayerScripts" referent="23">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="23">
+      <Item class="Folder" referent="24">
         <Properties>
           <string name="Name">Cliente</string>
         </Properties>
-        <Item class="ModuleScript" referent="24">
+        <Item class="ModuleScript" referent="25">
+          <Properties>
+            <string name="Name">Huevo</string>
+            <string name="Source"><![CDATA[-- La tarjeta del huevo: tiembla, se abre y enseña qué variante te ha tocado.
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Criaturas = require(Shared.Criaturas)
+local Formulas = require(Shared.Formulas)
+local Modelo = require(Shared.Modelo)
+local Interfaz = require(script.Parent.Interfaz)
+
+local Huevo = {}
+
+-- Mete un modelo en un recuadro 3D de la interfaz. dist: distancia de la cámara.
+function Huevo.vitrina(padre, modelo, dist, props)
+	local v = Interfaz.nuevo("ViewportFrame", {
+		BackgroundTransparency = 1, Ambient = Color3.fromRGB(190, 190, 200), LightColor = Color3.new(1, 1, 1), LightDirection = Vector3.new(0.5, -1, 1),
+	}, padre)
+	for k, val in props do
+		v[k] = val
+	end
+	Modelo.colocar(modelo, Vector3.new(0, 0, 0), Vector3.new(0, 0, -1))
+	modelo.Parent = v
+	local centro = Vector3.new(0, dist * 0.22, 0)
+	local camara = Interfaz.nuevo("Camera", { FieldOfView = 35, CFrame = CFrame.lookAt(centro + Vector3.new(-0.45, 0.35, -0.85) * dist, centro) }, v)
+	v.CurrentCamera = camara
+	return v
+end
+
+local cola = {}
+local abriendo = false
+
+local function abrir(h)
+	local prisa = if #cola > 0 then 0.5 else 1 -- si hay más esperando, va más rápido
+	local variante = Config.VARIANTES[h.v]
+	local color = Color3.fromRGB(variante.color[1], variante.color[2], variante.color[3])
+	local tarjeta = Interfaz.redondo(Interfaz.nuevo("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.fromOffset(210, 190),
+		BackgroundColor3 = Color3.fromRGB(28, 32, 48), BackgroundTransparency = 0.15, ZIndex = 4,
+	}, Interfaz.pantalla))
+	local borde = Interfaz.nuevo("UIStroke", { Thickness = 3, Color = Color3.fromRGB(255, 245, 225) }, tarjeta)
+	local texto = Interfaz.texto(tarjeta, {
+		Size = UDim2.new(1, -8, 0, 62), Position = UDim2.new(0, 4, 1, -64), Text = "¡Un huevo!", Font = Enum.Font.GothamBold, TextSize = 15, ZIndex = 5,
+	})
+	local hueco = { Size = UDim2.new(1, 0, 1, -58), ZIndex = 5 }
+
+	local huevo = Modelo.huevo(h.e)
+	local vista = Huevo.vitrina(tarjeta, huevo, 14, hueco)
+	local t, dur = 0, 1.1 * prisa
+	while t < dur do
+		t += RunService.RenderStepped:Wait()
+		vista.Rotation = math.sin(t * 40) * 14 * (t / dur) -- tiembla cada vez más
+	end
+	vista:Destroy()
+
+	local escala = Criaturas[h.e].escala * variante.escala
+	Huevo.vitrina(tarjeta, Modelo.construir(h.e, h.v), 17 * math.sqrt(escala) * (if variante.plano then 1.3 else 1), hueco)
+	borde.Color = color
+	texto.TextColor3 = color
+	texto.Text = `{Criaturas[h.e].nombre} {string.upper(variante.nombre)}\nDinero x{variante.mult}`
+		.. (if h.premio then `\n¡Nuevo en el índice! +${Formulas.corto(h.premio)}` else "")
+	task.wait((if h.v >= 4 then 3 else 1.8) * prisa)
+	tarjeta:Destroy()
+end
+
+function Huevo.poner(h)
+	table.insert(cola, h)
+	if abriendo then
+		return
+	end
+	abriendo = true
+	while #cola > 0 do
+		abrir(table.remove(cola, 1))
+	end
+	abriendo = false
+end
+
+return Huevo
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="26">
           <Properties>
             <string name="Name">Interfaz</string>
             <string name="Source"><![CDATA[-- Piezas básicas para dibujar la interfaz.
@@ -1580,7 +2003,7 @@ return Interfaz
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="25">
+        <Item class="LocalScript" referent="27">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- Cliente: barra superior, ventanas de equipo, tienda y combate.
@@ -1592,6 +2015,8 @@ local Config = require(Shared:WaitForChild("Config"))
 local Criaturas = require(Shared:WaitForChild("Criaturas"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local UI = require(script.Parent:WaitForChild("Interfaz"))
+local Modelo = require(Shared:WaitForChild("Modelo"))
+local Huevo = require(script.Parent:WaitForChild("Huevo"))
 local Salvajes = require(script.Parent:WaitForChild("Salvajes"))
 
 local jugador = Players.LocalPlayer
@@ -1636,13 +2061,13 @@ local textoAlcance = UI.texto(barra, { Size = UDim2.fromScale(0.5, 1), Position 
 
 local function pintarBarra()
 	textoDinero.Text = `${Formulas.corto(jugador:GetAttribute("Dinero") or 0)}  (+{Formulas.corto(ingreso)}/s)`
-	textoAlcance.Text = `Alcance: {estado and math.floor(estado.alcance) or 0}`
+	textoAlcance.Text = `Alcance: {estado and math.floor(Formulas.alcance(estado)) or 0}`
 end
 jugador:GetAttributeChangedSignal("Dinero"):Connect(pintarBarra)
 
-for i, b in { { "Equipo", "equipo", VERDE }, { "Tienda", "tienda", AZUL }, { "Combates", "lideres", ROJO } } do
+for i, b in { { "Equipo", "equipo", VERDE }, { "Índice", "indice", NARANJA }, { "Tienda", "tienda", AZUL }, { "Combates", "lideres", ROJO } } do
 	UI.boton(UI.pantalla, b[1], b[3], {
-		Position = UDim2.new(0, 8, 0.5, -84 + (i - 1) * 56), Size = UDim2.fromOffset(100, 48),
+		Position = UDim2.new(0, 8, 0.5, -110 + (i - 1) * 56), Size = UDim2.fromOffset(100, 48),
 	}, function()
 		if estado and #estado.criaturas > 0 and abierta ~= "combate" then
 			abrir(if abierta == b[2] then nil else b[2])
@@ -1684,13 +2109,13 @@ do
 			return a.uid < b.uid
 		end)
 		for i, c in orden do
-			local e = Criaturas[c.e]
+			local e, variante = Criaturas[c.e], Config.VARIANTES[c.v]
 			local enEquipo = table.find(estado.equipo, c.uid) ~= nil
 			local f = UI.fila(lista, i)
 			UI.texto(f, {
-				Text = `{e.nombre}{if c.d then " (dorada)" else ""} Nv.{c.n} · {TIPO[e.tipo]}\n+{Formulas.corto(Formulas.ingreso(c))}/s · Exp {c.xp}/{Formulas.xpNecesaria(c.n)}`,
+				Text = `{e.nombre} {variante.nombre} Nv.{c.n} · {TIPO[e.tipo]}\n+{Formulas.corto(Formulas.ingreso(c))}/s · Exp {c.xp}/{Formulas.xpNecesaria(c.n)}`,
 				Size = UDim2.new(1, -190, 1, 0), Position = UDim2.fromOffset(10, 0), TextXAlignment = IZQ, TextSize = 14, ZIndex = 5,
-				TextColor3 = if c.d then rgb(255, 215, 80) else Color3.new(1, 1, 1),
+				TextColor3 = rgb(variante.color[1], variante.color[2], variante.color[3]),
 			})
 			UI.boton(f, if enEquipo then "En equipo" else "Al equipo", if enEquipo then VERDE else GRIS, {
 				Size = UDim2.fromOffset(84, 40), Position = UDim2.new(1, -178, 0, 7), TextSize = 13, ZIndex = 6,
@@ -1713,13 +2138,70 @@ do
 	end
 end
 
+---------------------------------------------------------------- Índice
+do
+	local v, lista = UI.ventana("Índice", cerrar)
+	ventanas.indice = v
+	function pintar.indice()
+		UI.vaciar(lista)
+		local orden, tengo, total = 1, 0, 0
+		local resumen = UI.texto(lista, { LayoutOrder = 0, Size = UDim2.new(1, -10, 0, 40), TextSize = 14, ZIndex = 5 })
+		for _, zona in Config.ZONAS do
+			UI.texto(lista, { Text = zona.nombre, LayoutOrder = orden, Size = UDim2.new(1, -10, 0, 28), Font = Enum.Font.GothamBold, TextSize = 19, ZIndex = 5 })
+			orden += 1
+			for _, id in zona.especies do
+				local e = Criaturas[id]
+				local visto = (estado.indice[id] or 0) > 0
+				local f = UI.fila(lista, orden)
+				f.Size = UDim2.new(1, -10, 0, 104)
+				orden += 1
+
+				local m = Modelo.construir(id)
+				if not visto then -- solo la silueta
+					for _, p in m:GetDescendants() do
+						if p:IsA("BasePart") then
+							p.Color = Color3.new(0, 0, 0)
+							p.Material = Enum.Material.SmoothPlastic
+						end
+					end
+				end
+				Huevo.vitrina(f, m, 17 * e.escala, { Size = UDim2.fromOffset(96, 96), Position = UDim2.fromOffset(4, 4), ZIndex = 6 })
+				UI.texto(f, {
+					Text = `{if visto then e.nombre else "???"} · {e.rareza}`, TextColor3 = Salvajes.COLOR_RAREZA[e.rareza], Font = Enum.Font.GothamBold,
+					Size = UDim2.new(1, -112, 0, 26), Position = UDim2.fromOffset(106, 4), TextXAlignment = IZQ, ZIndex = 5,
+				})
+				local partes = {}
+				for i, variante in Config.VARIANTES do
+					total += 1
+					local c = { 105, 110, 125 }
+					if Formulas.tieneVariante(estado, id, i) then
+						tengo += 1
+						c = variante.color
+					end
+					table.insert(partes, `<font color="rgb({c[1]},{c[2]},{c[3]})">{variante.nombre}</font>`)
+				end
+				UI.texto(f, {
+					RichText = true, Text = table.concat(partes, "  ·  "), TextSize = 13, TextYAlignment = Enum.TextYAlignment.Top,
+					Size = UDim2.new(1, -112, 0, 68), Position = UDim2.fromOffset(106, 32), TextXAlignment = IZQ, ZIndex = 5,
+				})
+			end
+		end
+		local probs = {}
+		for i, p in Formulas.probVariantes(estado.suerte) do
+			table.insert(probs, string.format("%s %.1f%%", Config.VARIANTES[i].nombre, p * 100))
+		end
+		resumen.Text = `Conseguidos {tengo}/{total}\n{table.concat(probs, " · ")}`
+		resumen.Size = UDim2.new(1, -10, 0, 64)
+	end
+end
+
 ---------------------------------------------------------------- Tienda
 do
 	local v, lista = UI.ventana("Tienda", cerrar)
 	ventanas.tienda = v
 	function pintar.tienda()
 		UI.vaciar(lista)
-		for i, id in { "rifle", "suerte" } do
+		for i, id in { "rifle", "mira", "suerte" } do
 			local m, nivel = Config.MEJORAS[id], estado[id]
 			local coste = Formulas.costeMejora(id, nivel)
 			local f = UI.fila(lista, i)
@@ -1840,12 +2322,13 @@ end
 Remotes.Aviso.OnClientEvent:Connect(UI.aviso)
 Remotes.Estado.OnClientEvent:Connect(function(d, ing)
 	estado, ingreso = d, ing
+	Salvajes.nivelRifle = d.rifle
 	pintarBarra()
 	if #d.criaturas == 0 then
 		abrir("inicial")
 	elseif abierta == "inicial" then
 		cerrar()
-		UI.aviso("Ve a la LÍNEA DE TIRO y toca la pantalla para apuntar")
+		UI.aviso("Sube a la PLATAFORMA DE TIRO para sacar el arma")
 	elseif abierta and pintar[abierta] then
 		pintar[abierta]()
 	end
@@ -1853,7 +2336,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="26">
+        <Item class="ModuleScript" referent="28">
           <Properties>
             <string name="Name">Salvajes</string>
             <string name="Source"><![CDATA[-- Dibuja las criaturas del carril y maneja la mira del francotirador.
@@ -1866,20 +2349,23 @@ local Config = require(Shared.Config)
 local Criaturas = require(Shared.Criaturas)
 local Formulas = require(Shared.Formulas)
 local Modelo = require(Shared.Modelo)
+local Rifle = require(Shared.Rifle)
 local Interfaz = require(script.Parent.Interfaz)
+local Huevo = require(script.Parent.Huevo)
 local Remotes = ReplicatedStorage.Remotes
 
 local Salvajes = {}
+Salvajes.nivelRifle = 0
 local jugador = Players.LocalPlayer
 local bloqueado = false -- hay una ventana abierta
 local apuntando = false
 
-local COLOR_RAREZA = {
+Salvajes.COLOR_RAREZA = {
 	["Común"] = Color3.fromRGB(235, 235, 235),
 	["Poco común"] = Color3.fromRGB(120, 230, 120),
-	["Rara"] = Color3.fromRGB(100, 170, 255),
-	["Épica"] = Color3.fromRGB(200, 110, 255),
-	["Legendaria"] = Color3.fromRGB(255, 200, 60),
+	["Raro"] = Color3.fromRGB(100, 170, 255),
+	["Épico"] = Color3.fromRGB(200, 110, 255),
+	["Legendario"] = Color3.fromRGB(255, 200, 60),
 }
 
 local vistas = {} -- [id] = { datos, modelo }
@@ -1903,8 +2389,8 @@ end
 local function poner(c)
 	quitar(c.id)
 	local e = Criaturas[c.e]
-	local m = Modelo.construir(c.e, false)
-	local etiqueta = Modelo.etiqueta(m, "", COLOR_RAREZA[e.rareza])
+	local m = Modelo.construir(c.e)
+	local etiqueta = Modelo.etiqueta(m, "", Salvajes.COLOR_RAREZA[e.rareza])
 	m.Parent = carpeta
 	vistas[c.id] = { datos = c, modelo = m, etiqueta = etiqueta }
 	ponerVida(vistas[c.id], Formulas.vidaSalvaje(c.e))
@@ -1951,52 +2437,135 @@ end
 local function enLaLinea()
 	local personaje = jugador.Character
 	return personaje ~= nil and personaje:GetPivot().Position.Z <= Config.FONDO_LINEA
+		and math.abs(personaje:GetPivot().Position.X) <= Config.MEDIO_ANCHO_LINEA
 end
 
-local botonApuntar, botonDisparar
-local function apuntar(si)
-	apuntando = si
-	mira.Enabled = si
-	jugador.CameraMode = if si then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
-	workspace.CurrentCamera.FieldOfView = if si then Config.ZOOM else 70
-	UserInputService.MouseDeltaSensitivity = if si then 0.3 else 1
-	UserInputService.MouseIconEnabled = not si
+-- El arma que ves en primera persona mientras la levantas
+local animacion = nil -- { partes, t }
 
+local function quitarArma()
+	if animacion then
+		for _, p in animacion.partes do
+			p:Destroy()
+		end
+		animacion = nil
+	end
+end
+
+local function rifleEnMano()
 	local personaje = jugador.Character
 	local mochila = jugador:FindFirstChild("Backpack")
-	local rifle = (personaje and personaje:FindFirstChild("Francotirador")) or (mochila and mochila:FindFirstChild("Francotirador"))
-	local humanoide = personaje and personaje:FindFirstChildOfClass("Humanoid")
-	if rifle and humanoide then
-		if si then
-			humanoide:EquipTool(rifle)
-		end
+	return (personaje and personaje:FindFirstChild("Francotirador")) or (mochila and mochila:FindFirstChild("Francotirador"))
+end
+
+local function ocultarRifle(si) -- que el de la mano no tape la vista
+	local rifle = rifleEnMano()
+	if rifle then
 		for _, p in rifle:GetDescendants() do
 			if p:IsA("BasePart") then
-				p.LocalTransparencyModifier = if si then 1 else 0 -- que no tape la mira
+				p.LocalTransparencyModifier = if si then 1 else 0
 			end
 		end
 	end
 end
 
+local function bajarArma()
+	quitarArma()
+	apuntando = false
+	mira.Enabled = false
+	jugador.CameraMode = Enum.CameraMode.Classic
+	workspace.CurrentCamera.FieldOfView = 70
+	UserInputService.MouseDeltaSensitivity = 1
+	UserInputService.MouseIconEnabled = true
+	ocultarRifle(false)
+end
+
+-- Saca el arma: primera persona mirando al carril, animación y, al acabar, la mira
+local function sacarArma()
+	if animacion or apuntando then
+		return
+	end
+	local personaje = jugador.Character
+	local humanoide = personaje and personaje:FindFirstChildOfClass("Humanoid")
+	local rifle = rifleEnMano()
+	if humanoide and rifle then
+		humanoide:EquipTool(rifle)
+	end
+	ocultarRifle(true)
+	jugador.CameraMode = Enum.CameraMode.LockFirstPerson
+	UserInputService.MouseIconEnabled = false
+	local camara = workspace.CurrentCamera
+	local ojo = camara.CFrame.Position
+	camara.CFrame = CFrame.lookAt(ojo, ojo + Vector3.new(0, -0.05, -1))
+	local partes = Rifle.crear(camara)
+	Rifle.pintar(partes, Salvajes.nivelRifle)
+	for _, p in partes do
+		p.Anchored = true
+	end
+	animacion = { partes = partes, t = 0 }
+end
+
+local function suave(a)
+	a = math.clamp(a, 0, 1)
+	return a * a * (3 - 2 * a)
+end
+
+local function animarArma(dt)
+	animacion.t += dt
+	local a = animacion.t / Config.TIEMPO_ANIMACION
+	local camara = workspace.CurrentCamera
+	if a >= 1 then
+		quitarArma()
+		apuntando = true
+		mira.Enabled = true
+		camara.FieldOfView = Config.ZOOM
+		UserInputService.MouseDeltaSensitivity = 0.3
+		return
+	end
+	-- 0 a 0,45: sube desde abajo · 0,45 a 0,7: carga el cerrojo · 0,7 a 1: se lo lleva al ojo
+	local sube, ojo = suave(a / 0.45), suave((a - 0.7) / 0.3)
+	local cerrojo = math.sin(math.clamp((a - 0.45) / 0.25, 0, 1) * math.pi)
+	local base = camara.CFrame
+		* CFrame.new(0.9 * (1 - ojo), -2.6 + 1.9 * sube + 0.05 * ojo, -2.2 + 0.5 * ojo)
+		* CFrame.Angles(-0.9 * (1 - sube) + cerrojo * 0.08, 0.5 * (1 - sube), -0.5 * (1 - sube) + cerrojo * 0.15)
+	for i, p in animacion.partes do
+		local pos = Rifle.PIEZAS[i][3]
+		if p.Name == "Cerrojo" then
+			pos += Vector3.new(0, 0, cerrojo * 0.6)
+		end
+		p.CFrame = base * CFrame.new(pos.X, pos.Y, pos.Z)
+	end
+	camara.FieldOfView = 70 - 30 * ojo
+end
+
 function Salvajes.bloquear(si)
 	bloqueado = si
-	if si and apuntando then
-		apuntar(false)
+	if si and (apuntando or animacion) then
+		bajarArma()
 	end
 end
 
-RunService.RenderStepped:Connect(function()
+local botonApuntar, botonDisparar
+local estabaDentro = false
+RunService.RenderStepped:Connect(function(dt)
 	local ahora = workspace:GetServerTimeNow()
 	for id, v in vistas do
 		local x, sentido = Formulas.posicion(v.datos, ahora)
 		local salto = math.abs(math.sin(ahora * 5 + id)) * 0.6
 		Modelo.colocar(v.modelo, Vector3.new(x, salto, -v.datos.z), Vector3.new(sentido, 0, 0.6))
 	end
-	local puede = enLaLinea() and not bloqueado
-	if apuntando and not puede then
-		apuntar(false)
+
+	local dentro = enLaLinea()
+	if dentro and not estabaDentro and not bloqueado then
+		sacarArma() -- al subir a la plataforma
+	elseif (not dentro or bloqueado) and (apuntando or animacion) then
+		bajarArma()
 	end
-	botonApuntar.Visible = puede
+	estabaDentro = dentro
+	if animacion then
+		animarArma(dt)
+	end
+	botonApuntar.Visible = dentro and not bloqueado and not animacion
 	botonApuntar.Text = if apuntando then "Salir de\nla mira" else "Apuntar"
 	botonDisparar.Visible = apuntando
 end)
@@ -2039,9 +2608,23 @@ local function retroceso()
 	end)
 end
 
+-- El huevo cae donde estaba el bicho
+local function soltarHuevo(c)
+	local huevo = Modelo.huevo(c.e)
+	huevo.Parent = carpeta
+	local x = Formulas.posicion(c, workspace:GetServerTimeNow())
+	local t = 0
+	while t < 1.4 do
+		t += RunService.RenderStepped:Wait()
+		local alto = math.abs(math.cos(t * 5)) * 5 * math.max(0, 1 - t)
+		Modelo.colocar(huevo, Vector3.new(x, alto, -c.z), Vector3.new(math.sin(t * 6), 0, 1))
+	end
+	huevo:Destroy()
+end
+
 local ultimo = -math.huge
 local function disparar()
-	if not apuntando or os.clock() - ultimo < Config.ESPERA_DISPARO then
+	if not apuntando or os.clock() - ultimo < Formulas.recarga(Salvajes.nivelRifle) then
 		return
 	end
 	ultimo = os.clock()
@@ -2067,7 +2650,8 @@ local function disparar()
 			ponerVida(v, r.vida)
 		end
 	else
-		Interfaz.aviso(`¡{Criaturas[v.datos.e].nombre} ya es tuyo!` .. (if r.dorada then " ¡Y es DORADO!" else ""))
+		task.spawn(soltarHuevo, v.datos)
+		Huevo.poner(r.huevo)
 	end
 end
 
@@ -2075,13 +2659,17 @@ local ROJO, AZUL = Color3.fromRGB(210, 60, 60), Color3.fromRGB(65, 120, 220)
 botonApuntar = Interfaz.boton(Interfaz.pantalla, "Apuntar", AZUL, {
 	AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, -70), Size = UDim2.fromOffset(100, 56), Visible = false,
 }, function()
-	apuntar(not apuntando)
+	if apuntando then
+		bajarArma()
+	else
+		sacarArma()
+	end
 end)
 botonDisparar = Interfaz.boton(Interfaz.pantalla, "DISPARAR", ROJO, {
 	AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 10), Size = UDim2.fromOffset(100, 90), Visible = false,
 }, disparar)
 
--- Ratón: clic para apuntar y para disparar; clic derecho o Q para salir de la mira
+-- Ratón: clic para sacar el arma y para disparar; clic derecho o Q para salir de la mira
 UserInputService.InputBegan:Connect(function(input, enInterfaz)
 	if enInterfaz or bloqueado then
 		return
@@ -2090,16 +2678,16 @@ UserInputService.InputBegan:Connect(function(input, enInterfaz)
 		if apuntando then
 			disparar()
 		elseif enLaLinea() then
-			apuntar(true)
+			sacarArma()
 		end
 	elseif apuntando and (input.UserInputType == Enum.UserInputType.MouseButton2 or input.KeyCode == Enum.KeyCode.Q) then
-		apuntar(false)
+		bajarArma()
 	end
 end)
 -- Móvil: toca para apuntar, arrastra para mover la mira y usa el botón DISPARAR
 UserInputService.TouchTapInWorld:Connect(function(_, enInterfaz)
 	if not enInterfaz and not bloqueado and not apuntando and enLaLinea() then
-		apuntar(true)
+		sacarArma()
 	end
 end)
 

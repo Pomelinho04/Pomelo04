@@ -7,6 +7,7 @@ local Config = require(Shared.Config)
 local Criaturas = require(Shared.Criaturas)
 local Formulas = require(Shared.Formulas)
 local Combate = require(Shared.Combate)
+local Rifle = require(Shared.Rifle)
 local Datos = require(script.Parent.Datos)
 local Mundo = require(script.Parent.Mundo)
 local Carril = require(script.Parent.Carril)
@@ -51,6 +52,12 @@ local function actualizar(jugador, cambianCriaturas)
 		Mundo.mostrar(jugador, lista)
 	end
 	verDinero(jugador, d)
+	for _, sitio in { jugador.Character or false, jugador:FindFirstChild("Backpack") or false } do
+		local rifle = sitio and sitio:FindFirstChild("Francotirador")
+		if rifle then
+			Rifle.pintar(rifle:GetChildren(), d.rifle)
+		end
+	end
 	Remotes.Estado:FireClient(jugador, d, s.ingreso)
 end
 
@@ -69,6 +76,7 @@ local function darXpEquipo(jugador, d, xp)
 		if c then
 			local subidos, antes = Formulas.darXp(c, xp)
 			if antes then
+				Formulas.apuntarIndice(d, c)
 				Remotes.Aviso:FireClient(jugador, `¡{Criaturas[antes].nombre} evoluciona a {Criaturas[c.e].nombre}!`)
 			elseif subidos > 0 then
 				Remotes.Aviso:FireClient(jugador, `{Criaturas[c.e].nombre} sube al nivel {c.n}`)
@@ -81,6 +89,7 @@ end
 local function enLaLinea(jugador)
 	local personaje = jugador.Character
 	return personaje ~= nil and personaje:GetPivot().Position.Z <= Config.FONDO_LINEA + 3 -- margen por el lag
+		and math.abs(personaje:GetPivot().Position.X) <= Config.MEDIO_ANCHO_LINEA + 3
 end
 
 -- Con el inventario lleno se vende solo el que menos dinero da (nunca uno del equipo)
@@ -108,10 +117,10 @@ Remotes.Disparar.OnServerInvoke = function(jugador, id)
 	elseif #d.criaturas == 0 then
 		return { motivo = "Elige primero tu compañero" }
 	elseif not enLaLinea(jugador) then
-		return { motivo = "Ponte en la línea de tiro" }
-	elseif c.z > d.alcance then
-		return { motivo = `Está a {c.z} y tu bala llega a {math.floor(d.alcance)}. ¡Entrena con los muñecos!` }
-	elseif not espera(s, "disparo", Config.ESPERA_DISPARO * 0.85) then
+		return { motivo = "Sube a la plataforma de tiro" }
+	elseif c.z > Formulas.alcance(d) then
+		return { motivo = `Está a {c.z} y tu bala llega a {math.floor(Formulas.alcance(d))}. Entrena o mejora el alcance` }
+	elseif not espera(s, "disparo", Formulas.recarga(d.rifle) * 0.85) then
 		return nil
 	end
 
@@ -120,14 +129,19 @@ Remotes.Disparar.OnServerInvoke = function(jugador, id)
 		return { vida = resta }
 	end
 	Carril.quitar(id)
-	local dorada = math.random() < Formulas.probDorada(d.suerte)
-	Datos.anadir(d, c.e, c.n, dorada)
+	-- Suelta un huevo: aquí se decide la variante; el cliente solo enseña cómo se abre
+	local nuevo = Datos.anadir(d, c.e, c.n, Formulas.elegirVariante(d.suerte, math.random))
+	local primera, premio = Formulas.apuntarIndice(d, nuevo), nil
+	if primera then
+		premio = math.floor(Formulas.ingreso(nuevo) * 20)
+		d.dinero += premio
+	end
 	if #d.criaturas > Config.MAX_CRIATURAS then
 		venderPeor(jugador, d)
 	end
 	darXpEquipo(jugador, d, 4 + c.n * 2)
 	actualizar(jugador, true)
-	return { vida = 0, dorada = dorada }
+	return { vida = 0, huevo = { e = c.e, n = c.n, v = nuevo.v, premio = premio } }
 end
 
 ---------------------------------------------------------------- Equipo y tienda
@@ -135,7 +149,7 @@ local acciones = {}
 
 function acciones.inicial(jugador, d, especie)
 	if #d.criaturas == 0 and table.find(Config.INICIALES, especie) then
-		Datos.anadir(d, especie, 5, false)
+		Formulas.apuntarIndice(d, Datos.anadir(d, especie, 5, 1))
 		actualizar(jugador, true)
 	end
 end

@@ -7,6 +7,8 @@ local Config = require(Shared:WaitForChild("Config"))
 local Criaturas = require(Shared:WaitForChild("Criaturas"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local UI = require(script.Parent:WaitForChild("Interfaz"))
+local Modelo = require(Shared:WaitForChild("Modelo"))
+local Huevo = require(script.Parent:WaitForChild("Huevo"))
 local Salvajes = require(script.Parent:WaitForChild("Salvajes"))
 
 local jugador = Players.LocalPlayer
@@ -51,13 +53,13 @@ local textoAlcance = UI.texto(barra, { Size = UDim2.fromScale(0.5, 1), Position 
 
 local function pintarBarra()
 	textoDinero.Text = `${Formulas.corto(jugador:GetAttribute("Dinero") or 0)}  (+{Formulas.corto(ingreso)}/s)`
-	textoAlcance.Text = `Alcance: {estado and math.floor(estado.alcance) or 0}`
+	textoAlcance.Text = `Alcance: {estado and math.floor(Formulas.alcance(estado)) or 0}`
 end
 jugador:GetAttributeChangedSignal("Dinero"):Connect(pintarBarra)
 
-for i, b in { { "Equipo", "equipo", VERDE }, { "Tienda", "tienda", AZUL }, { "Combates", "lideres", ROJO } } do
+for i, b in { { "Equipo", "equipo", VERDE }, { "Índice", "indice", NARANJA }, { "Tienda", "tienda", AZUL }, { "Combates", "lideres", ROJO } } do
 	UI.boton(UI.pantalla, b[1], b[3], {
-		Position = UDim2.new(0, 8, 0.5, -84 + (i - 1) * 56), Size = UDim2.fromOffset(100, 48),
+		Position = UDim2.new(0, 8, 0.5, -110 + (i - 1) * 56), Size = UDim2.fromOffset(100, 48),
 	}, function()
 		if estado and #estado.criaturas > 0 and abierta ~= "combate" then
 			abrir(if abierta == b[2] then nil else b[2])
@@ -99,13 +101,13 @@ do
 			return a.uid < b.uid
 		end)
 		for i, c in orden do
-			local e = Criaturas[c.e]
+			local e, variante = Criaturas[c.e], Config.VARIANTES[c.v]
 			local enEquipo = table.find(estado.equipo, c.uid) ~= nil
 			local f = UI.fila(lista, i)
 			UI.texto(f, {
-				Text = `{e.nombre}{if c.d then " (dorada)" else ""} Nv.{c.n} · {TIPO[e.tipo]}\n+{Formulas.corto(Formulas.ingreso(c))}/s · Exp {c.xp}/{Formulas.xpNecesaria(c.n)}`,
+				Text = `{e.nombre} {variante.nombre} Nv.{c.n} · {TIPO[e.tipo]}\n+{Formulas.corto(Formulas.ingreso(c))}/s · Exp {c.xp}/{Formulas.xpNecesaria(c.n)}`,
 				Size = UDim2.new(1, -190, 1, 0), Position = UDim2.fromOffset(10, 0), TextXAlignment = IZQ, TextSize = 14, ZIndex = 5,
-				TextColor3 = if c.d then rgb(255, 215, 80) else Color3.new(1, 1, 1),
+				TextColor3 = rgb(variante.color[1], variante.color[2], variante.color[3]),
 			})
 			UI.boton(f, if enEquipo then "En equipo" else "Al equipo", if enEquipo then VERDE else GRIS, {
 				Size = UDim2.fromOffset(84, 40), Position = UDim2.new(1, -178, 0, 7), TextSize = 13, ZIndex = 6,
@@ -128,13 +130,70 @@ do
 	end
 end
 
+---------------------------------------------------------------- Índice
+do
+	local v, lista = UI.ventana("Índice", cerrar)
+	ventanas.indice = v
+	function pintar.indice()
+		UI.vaciar(lista)
+		local orden, tengo, total = 1, 0, 0
+		local resumen = UI.texto(lista, { LayoutOrder = 0, Size = UDim2.new(1, -10, 0, 40), TextSize = 14, ZIndex = 5 })
+		for _, zona in Config.ZONAS do
+			UI.texto(lista, { Text = zona.nombre, LayoutOrder = orden, Size = UDim2.new(1, -10, 0, 28), Font = Enum.Font.GothamBold, TextSize = 19, ZIndex = 5 })
+			orden += 1
+			for _, id in zona.especies do
+				local e = Criaturas[id]
+				local visto = (estado.indice[id] or 0) > 0
+				local f = UI.fila(lista, orden)
+				f.Size = UDim2.new(1, -10, 0, 104)
+				orden += 1
+
+				local m = Modelo.construir(id)
+				if not visto then -- solo la silueta
+					for _, p in m:GetDescendants() do
+						if p:IsA("BasePart") then
+							p.Color = Color3.new(0, 0, 0)
+							p.Material = Enum.Material.SmoothPlastic
+						end
+					end
+				end
+				Huevo.vitrina(f, m, 17 * e.escala, { Size = UDim2.fromOffset(96, 96), Position = UDim2.fromOffset(4, 4), ZIndex = 6 })
+				UI.texto(f, {
+					Text = `{if visto then e.nombre else "???"} · {e.rareza}`, TextColor3 = Salvajes.COLOR_RAREZA[e.rareza], Font = Enum.Font.GothamBold,
+					Size = UDim2.new(1, -112, 0, 26), Position = UDim2.fromOffset(106, 4), TextXAlignment = IZQ, ZIndex = 5,
+				})
+				local partes = {}
+				for i, variante in Config.VARIANTES do
+					total += 1
+					local c = { 105, 110, 125 }
+					if Formulas.tieneVariante(estado, id, i) then
+						tengo += 1
+						c = variante.color
+					end
+					table.insert(partes, `<font color="rgb({c[1]},{c[2]},{c[3]})">{variante.nombre}</font>`)
+				end
+				UI.texto(f, {
+					RichText = true, Text = table.concat(partes, "  ·  "), TextSize = 13, TextYAlignment = Enum.TextYAlignment.Top,
+					Size = UDim2.new(1, -112, 0, 68), Position = UDim2.fromOffset(106, 32), TextXAlignment = IZQ, ZIndex = 5,
+				})
+			end
+		end
+		local probs = {}
+		for i, p in Formulas.probVariantes(estado.suerte) do
+			table.insert(probs, string.format("%s %.1f%%", Config.VARIANTES[i].nombre, p * 100))
+		end
+		resumen.Text = `Conseguidos {tengo}/{total}\n{table.concat(probs, " · ")}`
+		resumen.Size = UDim2.new(1, -10, 0, 64)
+	end
+end
+
 ---------------------------------------------------------------- Tienda
 do
 	local v, lista = UI.ventana("Tienda", cerrar)
 	ventanas.tienda = v
 	function pintar.tienda()
 		UI.vaciar(lista)
-		for i, id in { "rifle", "suerte" } do
+		for i, id in { "rifle", "mira", "suerte" } do
 			local m, nivel = Config.MEJORAS[id], estado[id]
 			local coste = Formulas.costeMejora(id, nivel)
 			local f = UI.fila(lista, i)
@@ -255,12 +314,13 @@ end
 Remotes.Aviso.OnClientEvent:Connect(UI.aviso)
 Remotes.Estado.OnClientEvent:Connect(function(d, ing)
 	estado, ingreso = d, ing
+	Salvajes.nivelRifle = d.rifle
 	pintarBarra()
 	if #d.criaturas == 0 then
 		abrir("inicial")
 	elseif abierta == "inicial" then
 		cerrar()
-		UI.aviso("Ve a la LÍNEA DE TIRO y toca la pantalla para apuntar")
+		UI.aviso("Sube a la PLATAFORMA DE TIRO para sacar el arma")
 	elseif abierta and pintar[abierta] then
 		pintar[abierta]()
 	end

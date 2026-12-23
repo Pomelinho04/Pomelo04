@@ -8,20 +8,23 @@ local Config = require(Shared.Config)
 local Criaturas = require(Shared.Criaturas)
 local Formulas = require(Shared.Formulas)
 local Modelo = require(Shared.Modelo)
+local Rifle = require(Shared.Rifle)
 local Interfaz = require(script.Parent.Interfaz)
+local Huevo = require(script.Parent.Huevo)
 local Remotes = ReplicatedStorage.Remotes
 
 local Salvajes = {}
+Salvajes.nivelRifle = 0
 local jugador = Players.LocalPlayer
 local bloqueado = false -- hay una ventana abierta
 local apuntando = false
 
-local COLOR_RAREZA = {
+Salvajes.COLOR_RAREZA = {
 	["Común"] = Color3.fromRGB(235, 235, 235),
 	["Poco común"] = Color3.fromRGB(120, 230, 120),
-	["Rara"] = Color3.fromRGB(100, 170, 255),
-	["Épica"] = Color3.fromRGB(200, 110, 255),
-	["Legendaria"] = Color3.fromRGB(255, 200, 60),
+	["Raro"] = Color3.fromRGB(100, 170, 255),
+	["Épico"] = Color3.fromRGB(200, 110, 255),
+	["Legendario"] = Color3.fromRGB(255, 200, 60),
 }
 
 local vistas = {} -- [id] = { datos, modelo }
@@ -45,8 +48,8 @@ end
 local function poner(c)
 	quitar(c.id)
 	local e = Criaturas[c.e]
-	local m = Modelo.construir(c.e, false)
-	local etiqueta = Modelo.etiqueta(m, "", COLOR_RAREZA[e.rareza])
+	local m = Modelo.construir(c.e)
+	local etiqueta = Modelo.etiqueta(m, "", Salvajes.COLOR_RAREZA[e.rareza])
 	m.Parent = carpeta
 	vistas[c.id] = { datos = c, modelo = m, etiqueta = etiqueta }
 	ponerVida(vistas[c.id], Formulas.vidaSalvaje(c.e))
@@ -93,52 +96,135 @@ end
 local function enLaLinea()
 	local personaje = jugador.Character
 	return personaje ~= nil and personaje:GetPivot().Position.Z <= Config.FONDO_LINEA
+		and math.abs(personaje:GetPivot().Position.X) <= Config.MEDIO_ANCHO_LINEA
 end
 
-local botonApuntar, botonDisparar
-local function apuntar(si)
-	apuntando = si
-	mira.Enabled = si
-	jugador.CameraMode = if si then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
-	workspace.CurrentCamera.FieldOfView = if si then Config.ZOOM else 70
-	UserInputService.MouseDeltaSensitivity = if si then 0.3 else 1
-	UserInputService.MouseIconEnabled = not si
+-- El arma que ves en primera persona mientras la levantas
+local animacion = nil -- { partes, t }
 
+local function quitarArma()
+	if animacion then
+		for _, p in animacion.partes do
+			p:Destroy()
+		end
+		animacion = nil
+	end
+end
+
+local function rifleEnMano()
 	local personaje = jugador.Character
 	local mochila = jugador:FindFirstChild("Backpack")
-	local rifle = (personaje and personaje:FindFirstChild("Francotirador")) or (mochila and mochila:FindFirstChild("Francotirador"))
-	local humanoide = personaje and personaje:FindFirstChildOfClass("Humanoid")
-	if rifle and humanoide then
-		if si then
-			humanoide:EquipTool(rifle)
-		end
+	return (personaje and personaje:FindFirstChild("Francotirador")) or (mochila and mochila:FindFirstChild("Francotirador"))
+end
+
+local function ocultarRifle(si) -- que el de la mano no tape la vista
+	local rifle = rifleEnMano()
+	if rifle then
 		for _, p in rifle:GetDescendants() do
 			if p:IsA("BasePart") then
-				p.LocalTransparencyModifier = if si then 1 else 0 -- que no tape la mira
+				p.LocalTransparencyModifier = if si then 1 else 0
 			end
 		end
 	end
 end
 
+local function bajarArma()
+	quitarArma()
+	apuntando = false
+	mira.Enabled = false
+	jugador.CameraMode = Enum.CameraMode.Classic
+	workspace.CurrentCamera.FieldOfView = 70
+	UserInputService.MouseDeltaSensitivity = 1
+	UserInputService.MouseIconEnabled = true
+	ocultarRifle(false)
+end
+
+-- Saca el arma: primera persona mirando al carril, animación y, al acabar, la mira
+local function sacarArma()
+	if animacion or apuntando then
+		return
+	end
+	local personaje = jugador.Character
+	local humanoide = personaje and personaje:FindFirstChildOfClass("Humanoid")
+	local rifle = rifleEnMano()
+	if humanoide and rifle then
+		humanoide:EquipTool(rifle)
+	end
+	ocultarRifle(true)
+	jugador.CameraMode = Enum.CameraMode.LockFirstPerson
+	UserInputService.MouseIconEnabled = false
+	local camara = workspace.CurrentCamera
+	local ojo = camara.CFrame.Position
+	camara.CFrame = CFrame.lookAt(ojo, ojo + Vector3.new(0, -0.05, -1))
+	local partes = Rifle.crear(camara)
+	Rifle.pintar(partes, Salvajes.nivelRifle)
+	for _, p in partes do
+		p.Anchored = true
+	end
+	animacion = { partes = partes, t = 0 }
+end
+
+local function suave(a)
+	a = math.clamp(a, 0, 1)
+	return a * a * (3 - 2 * a)
+end
+
+local function animarArma(dt)
+	animacion.t += dt
+	local a = animacion.t / Config.TIEMPO_ANIMACION
+	local camara = workspace.CurrentCamera
+	if a >= 1 then
+		quitarArma()
+		apuntando = true
+		mira.Enabled = true
+		camara.FieldOfView = Config.ZOOM
+		UserInputService.MouseDeltaSensitivity = 0.3
+		return
+	end
+	-- 0 a 0,45: sube desde abajo · 0,45 a 0,7: carga el cerrojo · 0,7 a 1: se lo lleva al ojo
+	local sube, ojo = suave(a / 0.45), suave((a - 0.7) / 0.3)
+	local cerrojo = math.sin(math.clamp((a - 0.45) / 0.25, 0, 1) * math.pi)
+	local base = camara.CFrame
+		* CFrame.new(0.9 * (1 - ojo), -2.6 + 1.9 * sube + 0.05 * ojo, -2.2 + 0.5 * ojo)
+		* CFrame.Angles(-0.9 * (1 - sube) + cerrojo * 0.08, 0.5 * (1 - sube), -0.5 * (1 - sube) + cerrojo * 0.15)
+	for i, p in animacion.partes do
+		local pos = Rifle.PIEZAS[i][3]
+		if p.Name == "Cerrojo" then
+			pos += Vector3.new(0, 0, cerrojo * 0.6)
+		end
+		p.CFrame = base * CFrame.new(pos.X, pos.Y, pos.Z)
+	end
+	camara.FieldOfView = 70 - 30 * ojo
+end
+
 function Salvajes.bloquear(si)
 	bloqueado = si
-	if si and apuntando then
-		apuntar(false)
+	if si and (apuntando or animacion) then
+		bajarArma()
 	end
 end
 
-RunService.RenderStepped:Connect(function()
+local botonApuntar, botonDisparar
+local estabaDentro = false
+RunService.RenderStepped:Connect(function(dt)
 	local ahora = workspace:GetServerTimeNow()
 	for id, v in vistas do
 		local x, sentido = Formulas.posicion(v.datos, ahora)
 		local salto = math.abs(math.sin(ahora * 5 + id)) * 0.6
 		Modelo.colocar(v.modelo, Vector3.new(x, salto, -v.datos.z), Vector3.new(sentido, 0, 0.6))
 	end
-	local puede = enLaLinea() and not bloqueado
-	if apuntando and not puede then
-		apuntar(false)
+
+	local dentro = enLaLinea()
+	if dentro and not estabaDentro and not bloqueado then
+		sacarArma() -- al subir a la plataforma
+	elseif (not dentro or bloqueado) and (apuntando or animacion) then
+		bajarArma()
 	end
-	botonApuntar.Visible = puede
+	estabaDentro = dentro
+	if animacion then
+		animarArma(dt)
+	end
+	botonApuntar.Visible = dentro and not bloqueado and not animacion
 	botonApuntar.Text = if apuntando then "Salir de\nla mira" else "Apuntar"
 	botonDisparar.Visible = apuntando
 end)
@@ -181,9 +267,23 @@ local function retroceso()
 	end)
 end
 
+-- El huevo cae donde estaba el bicho
+local function soltarHuevo(c)
+	local huevo = Modelo.huevo(c.e)
+	huevo.Parent = carpeta
+	local x = Formulas.posicion(c, workspace:GetServerTimeNow())
+	local t = 0
+	while t < 1.4 do
+		t += RunService.RenderStepped:Wait()
+		local alto = math.abs(math.cos(t * 5)) * 5 * math.max(0, 1 - t)
+		Modelo.colocar(huevo, Vector3.new(x, alto, -c.z), Vector3.new(math.sin(t * 6), 0, 1))
+	end
+	huevo:Destroy()
+end
+
 local ultimo = -math.huge
 local function disparar()
-	if not apuntando or os.clock() - ultimo < Config.ESPERA_DISPARO then
+	if not apuntando or os.clock() - ultimo < Formulas.recarga(Salvajes.nivelRifle) then
 		return
 	end
 	ultimo = os.clock()
@@ -209,7 +309,8 @@ local function disparar()
 			ponerVida(v, r.vida)
 		end
 	else
-		Interfaz.aviso(`¡{Criaturas[v.datos.e].nombre} ya es tuyo!` .. (if r.dorada then " ¡Y es DORADO!" else ""))
+		task.spawn(soltarHuevo, v.datos)
+		Huevo.poner(r.huevo)
 	end
 end
 
@@ -217,13 +318,17 @@ local ROJO, AZUL = Color3.fromRGB(210, 60, 60), Color3.fromRGB(65, 120, 220)
 botonApuntar = Interfaz.boton(Interfaz.pantalla, "Apuntar", AZUL, {
 	AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, -70), Size = UDim2.fromOffset(100, 56), Visible = false,
 }, function()
-	apuntar(not apuntando)
+	if apuntando then
+		bajarArma()
+	else
+		sacarArma()
+	end
 end)
 botonDisparar = Interfaz.boton(Interfaz.pantalla, "DISPARAR", ROJO, {
 	AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 10), Size = UDim2.fromOffset(100, 90), Visible = false,
 }, disparar)
 
--- Ratón: clic para apuntar y para disparar; clic derecho o Q para salir de la mira
+-- Ratón: clic para sacar el arma y para disparar; clic derecho o Q para salir de la mira
 UserInputService.InputBegan:Connect(function(input, enInterfaz)
 	if enInterfaz or bloqueado then
 		return
@@ -232,16 +337,16 @@ UserInputService.InputBegan:Connect(function(input, enInterfaz)
 		if apuntando then
 			disparar()
 		elseif enLaLinea() then
-			apuntar(true)
+			sacarArma()
 		end
 	elseif apuntando and (input.UserInputType == Enum.UserInputType.MouseButton2 or input.KeyCode == Enum.KeyCode.Q) then
-		apuntar(false)
+		bajarArma()
 	end
 end)
 -- Móvil: toca para apuntar, arrastra para mover la mira y usa el botón DISPARAR
 UserInputService.TouchTapInWorld:Connect(function(_, enInterfaz)
 	if not enInterfaz and not bloqueado and not apuntando and enLaLinea() then
-		apuntar(true)
+		sacarArma()
 	end
 end)
 

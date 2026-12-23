@@ -3,8 +3,11 @@
 Juego de Roblox: ponte en la línea de tiro con tu francotirador, acierta a los bichos
 que cruzan el carril y quédatelos. Dan dinero, evolucionan y luchan contra 5 líderes.
 
-**PC:** clic para apuntar y disparar; clic derecho o Q para salir de la mira.
-**Móvil:** toca para apuntar, arrastra para mover la mira y pulsa DISPARAR.
+Al subir a la plataforma sacas el arma y apuntas. Cada bicho que tumbas suelta un huevo
+con una de 7 variantes: Normal, Grande, Muy grande, Gigante, Enorme, Gigantesco y Terraplano.
+
+**PC:** clic para disparar; clic derecho o Q para salir de la mira.
+**Móvil:** arrastra para mover la mira y pulsa DISPARAR.
 
 ## Jugarlo
 
@@ -22,7 +25,7 @@ que cruzan el carril y quédatelos. Dan dinero, evolucionan y luchan contra 5 l�
 
 | Quiero... | Archivo |
 |---|---|
-| Dificultad, precios, zonas, líderes | `src/shared/Config.luau` |
+| Dificultad, precios, biomas, variantes del huevo, líderes | `src/shared/Config.luau` |
 | Añadir o cambiar criaturas | `src/shared/Criaturas.luau` |
 | Dibujo de los bichos | `src/shared/Figuras.luau` |
 | Reglas del combate | `src/shared/Combate.luau` |
