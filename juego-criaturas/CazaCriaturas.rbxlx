@@ -1,0 +1,1773 @@
+<roblox version="4">
+  <Item class="ReplicatedStorage" referent="0">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="1">
+      <Properties>
+        <string name="Name">Remotes</string>
+      </Properties>
+      <Item class="RemoteFunction" referent="2">
+        <Properties>
+          <string name="Name">Accion</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="3">
+        <Properties>
+          <string name="Name">Aviso</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="4">
+        <Properties>
+          <string name="Name">Carril</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteFunction" referent="5">
+        <Properties>
+          <string name="Name">Combate</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="6">
+        <Properties>
+          <string name="Name">Estado</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteFunction" referent="7">
+        <Properties>
+          <string name="Name">Lanzar</string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="8">
+      <Properties>
+        <string name="Name">Shared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="9">
+        <Properties>
+          <string name="Name">Combate</string>
+          <string name="Source"><![CDATA[-- Combate por turnos. Reglas puras: el servidor lo ejecuta y el cliente solo lo dibuja.
+local Criaturas = require(script.Parent.Criaturas)
+local Formulas = require(script.Parent.Formulas)
+
+local Combate = {}
+
+local function luchador(especie, nivel, uid)
+	local e = Criaturas[especie]
+	local function stat(base)
+		return math.floor(base * 2 * nivel / 50) + 5
+	end
+	local vida = stat(e.vida) + nivel + 5
+	return {
+		uid = uid, especie = especie, nombre = e.nombre, tipo = e.tipo, nivel = nivel,
+		vida = vida, max = vida,
+		ataque = stat(e.ataque), defensa = stat(e.defensa), velocidad = stat(e.velocidad),
+	}
+end
+
+-- mios: criaturas del jugador ({e, n, uid})   rival: lista { {especie, nivel}, ... }
+function Combate.nuevo(mios, rival)
+	local s = { yo = { activo = 1, equipo = {} }, rival = { activo = 1, equipo = {} }, fin = nil }
+	for _, c in mios do
+		table.insert(s.yo.equipo, luchador(c.e, c.n, c.uid))
+	end
+	for _, r in rival do
+		table.insert(s.rival.equipo, luchador(r[1], r[2]))
+	end
+	return s
+end
+
+local function activo(lado)
+	return lado.equipo[lado.activo]
+end
+
+local function atacar(s, desde, hacia, ataque, azar, eventos)
+	local a, d = activo(s[desde]), activo(s[hacia])
+	local mult, poder = 1, 40
+	local texto = `{a.nombre} da un golpe.`
+	if ataque == "especial" then
+		texto = `{a.nombre} usa su ataque de {a.tipo}.`
+		if azar() >= 0.8 then
+			table.insert(eventos, texto .. " ¡Falla!")
+			return
+		end
+		mult, poder = Formulas.eficacia(a.tipo, d.tipo), 60
+	end
+	local dano = ((2 * a.nivel / 5 + 2) * poder * a.ataque / d.defensa / 50 + 2) * mult * (0.85 + 0.15 * azar())
+	dano = math.max(1, math.floor(dano))
+	d.vida = math.max(0, d.vida - dano)
+	if mult > 1 then
+		texto ..= " ¡Es muy eficaz!"
+	elseif mult < 1 then
+		texto ..= " No es muy eficaz..."
+	end
+	table.insert(eventos, `{texto} (-{dano})`)
+
+	if d.vida == 0 then
+		table.insert(eventos, `{d.nombre} se debilita.`)
+		for i, otro in s[hacia].equipo do
+			if otro.vida > 0 then
+				s[hacia].activo = i
+				table.insert(eventos, `¡Sale {otro.nombre}!`)
+				return
+			end
+		end
+		s.fin = if hacia == "rival" then "victoria" else "derrota"
+	end
+end
+
+-- accion: "golpe", "especial" o el número de la criatura a la que cambias.
+-- Devuelve la lista de textos del turno, o nil si la acción no vale.
+function Combate.turno(s, accion, azar)
+	if s.fin then
+		return nil
+	end
+	local eventos = {}
+	local cambio = type(accion) == "number"
+	if cambio then
+		local nuevo = s.yo.equipo[accion]
+		if not nuevo or nuevo.vida == 0 or accion == s.yo.activo then
+			return nil
+		end
+		s.yo.activo = accion
+		table.insert(eventos, `¡Adelante, {nuevo.nombre}!`)
+	elseif accion ~= "golpe" and accion ~= "especial" then
+		return nil
+	end
+
+	local yo, rival = activo(s.yo), activo(s.rival)
+	local ef = Formulas.eficacia(rival.tipo, yo.tipo)
+	local ataqueRival = if ef >= 1 and azar() < 0.7 then "especial" else "golpe"
+
+	if cambio then
+		atacar(s, "rival", "yo", ataqueRival, azar, eventos)
+	elseif yo.velocidad >= rival.velocidad then
+		atacar(s, "yo", "rival", accion, azar, eventos)
+		if rival.vida > 0 then
+			atacar(s, "rival", "yo", ataqueRival, azar, eventos)
+		end
+	else
+		atacar(s, "rival", "yo", ataqueRival, azar, eventos)
+		if yo.vida > 0 then
+			atacar(s, "yo", "rival", accion, azar, eventos)
+		end
+	end
+	return eventos
+end
+
+return Combate
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="10">
+        <Properties>
+          <string name="Name">Config</string>
+          <string name="Source"><![CDATA[-- Números del juego. Cambia aquí la dificultad sin tocar el resto del código.
+local Config = {}
+
+Config.DINERO_INICIAL = 50
+Config.MAX_CRIATURAS = 150
+Config.TAM_EQUIPO = 3
+Config.HUECOS_TERRENO = 8 -- las que más dinero dan se colocan solas en tu terreno
+Config.INICIALES = { "brasito", "gotin", "brotuelo" }
+
+Config.ALCANCE_INICIAL = 60
+Config.ALCANCE_MAX = 260
+Config.ESPERA_LANZAR = 0.8 -- segundos entre orbes
+Config.ESPERA_ENTRENAR = 0.35
+Config.ESPERA_TURNO = 0.4
+
+Config.ANCHO_CARRIL = 80
+Config.MAX_POR_ZONA = 7
+Config.VIDA_CRIATURA = 45 -- segundos antes de marcharse
+
+Config.MEJORAS = {
+	orbe = { nombre = "Orbe mejor", texto = "+25% de captura", base = 100, factor = 3, max = 8 },
+	suerte = { nombre = "Suerte", texto = "+1% de doradas (dan x3)", base = 150, factor = 3, max = 8 },
+}
+
+-- desde/hasta: distancia a la línea de lanzamiento. Necesitas ese alcance para llegar.
+Config.ZONAS = {
+	{
+		nombre = "Pradera", desde = 12, hasta = 58, nivelMin = 1, nivelMax = 4, color = { 110, 190, 90 },
+		especies = { brotuelo = 40, gotin = 30, brasito = 30, chispin = 8 },
+	},
+	{
+		nombre = "Pantano", desde = 66, hasta = 116, nivelMin = 5, nivelMax = 9, color = { 70, 120, 95 },
+		especies = { gotin = 35, brotuelo = 25, chispin = 25, pedrusco = 20, mareon = 3 },
+	},
+	{
+		nombre = "Volcán", desde = 126, hasta = 176, nivelMin = 10, nivelMax = 16, color = { 120, 60, 50 },
+		especies = { brasito = 35, pedrusco = 30, fogarron = 10, chispin = 15, umbrio = 4 },
+	},
+	{
+		nombre = "Cumbre Estelar", desde = 188, hasta = 256, nivelMin = 17, nivelMax = 25, color = { 170, 190, 230 },
+		especies = { tronarca = 20, montanon = 20, mareon = 20, selvarco = 20, umbrio = 12, auroral = 2 },
+	},
+}
+
+-- Rivales, en orden. equipo = { especie, nivel }
+Config.LIDERES = {
+	{ nombre = "Lola, la Jardinera", premio = 200, equipo = { { "brotuelo", 3 } } },
+	{ nombre = "Nico Mareas", premio = 800, equipo = { { "gotin", 7 }, { "gotin", 8 } } },
+	{ nombre = "Vera Voltio", premio = 3000, equipo = { { "chispin", 9 }, { "chispin", 10 }, { "tronarca", 10 } } },
+	{ nombre = "Bruno Lava", premio = 12000, equipo = { { "pedrusco", 16 }, { "fogarron", 17 }, { "fogarron", 18 } } },
+	{ nombre = "Campeona Nébula", premio = 50000, equipo = { { "montanon", 20 }, { "umbrio", 20 }, { "auroral", 21 } } },
+}
+
+return Config
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
+          <string name="Name">Criaturas</string>
+          <string name="Source"><![CDATA[-- Todas las especies. Para añadir una: copia un bloque, cambia los datos
+-- y ponla en alguna zona de Config.ZONAS.
+--   captura: probabilidad base (0 a 1)   ingreso: dinero por segundo a nivel 0
+return {
+	brasito = { nombre = "Brasito", tipo = "fuego", rareza = "Común", captura = 0.45, ingreso = 2, vida = 45, ataque = 52, defensa = 43, velocidad = 55, color = { 240, 110, 50 }, evoluciona = { a = "fogarron", nivel = 14 } },
+	fogarron = { nombre = "Fogarrón", tipo = "fuego", rareza = "Rara", captura = 0.15, ingreso = 12, vida = 75, ataque = 82, defensa = 70, velocidad = 80, color = { 200, 50, 30 }, escala = 1.5 },
+	gotin = { nombre = "Gotín", tipo = "agua", rareza = "Común", captura = 0.45, ingreso = 2, vida = 50, ataque = 48, defensa = 50, velocidad = 45, color = { 80, 160, 240 }, evoluciona = { a = "mareon", nivel = 14 } },
+	mareon = { nombre = "Mareón", tipo = "agua", rareza = "Rara", captura = 0.15, ingreso = 12, vida = 85, ataque = 76, defensa = 80, velocidad = 65, color = { 30, 90, 190 }, escala = 1.5 },
+	brotuelo = { nombre = "Brotuelo", tipo = "planta", rareza = "Común", captura = 0.5, ingreso = 2, vida = 50, ataque = 47, defensa = 50, velocidad = 48, color = { 110, 210, 90 }, evoluciona = { a = "selvarco", nivel = 14 } },
+	selvarco = { nombre = "Selvarco", tipo = "planta", rareza = "Rara", captura = 0.15, ingreso = 12, vida = 82, ataque = 78, defensa = 80, velocidad = 68, color = { 40, 130, 50 }, escala = 1.5 },
+	chispin = { nombre = "Chispín", tipo = "electrico", rareza = "Poco común", captura = 0.3, ingreso = 5, vida = 40, ataque = 56, defensa = 40, velocidad = 85, color = { 250, 215, 60 }, evoluciona = { a = "tronarca", nivel = 16 } },
+	tronarca = { nombre = "Tronarca", tipo = "electrico", rareza = "Rara", captura = 0.12, ingreso = 18, vida = 68, ataque = 88, defensa = 62, velocidad = 105, color = { 230, 170, 20 }, escala = 1.5 },
+	pedrusco = { nombre = "Pedrusco", tipo = "roca", rareza = "Poco común", captura = 0.3, ingreso = 5, vida = 55, ataque = 55, defensa = 70, velocidad = 25, color = { 150, 135, 115 }, evoluciona = { a = "montanon", nivel = 16 } },
+	montanon = { nombre = "Montañón", tipo = "roca", rareza = "Rara", captura = 0.12, ingreso = 18, vida = 92, ataque = 85, defensa = 105, velocidad = 35, color = { 105, 90, 80 }, escala = 1.6 },
+	umbrio = { nombre = "Umbrío", tipo = "sombra", rareza = "Épica", captura = 0.07, ingreso = 45, vida = 80, ataque = 98, defensa = 75, velocidad = 95, color = { 85, 50, 130 }, escala = 1.4 },
+	auroral = { nombre = "Auroral", tipo = "luz", rareza = "Legendaria", captura = 0.03, ingreso = 150, vida = 105, ataque = 105, defensa = 95, velocidad = 100, color = { 255, 235, 250 }, escala = 1.9 },
+}
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="12">
+        <Properties>
+          <string name="Name">Formulas</string>
+          <string name="Source"><![CDATA[-- Cálculos puros (sin nada de Roblox), compartidos por servidor y cliente.
+local Config = require(script.Parent.Config)
+local Criaturas = require(script.Parent.Criaturas)
+
+local Formulas = {}
+Formulas.NIVEL_MAX = 50
+
+local FUERTE = {
+	fuego = { planta = true },
+	agua = { fuego = true, roca = true },
+	planta = { agua = true, roca = true },
+	electrico = { agua = true },
+	roca = { fuego = true, electrico = true },
+	sombra = { luz = true },
+	luz = { sombra = true },
+}
+
+function Formulas.eficacia(ataca, defiende)
+	if FUERTE[ataca][defiende] then
+		return 2
+	elseif FUERTE[defiende][ataca] then
+		return 0.5
+	end
+	return 1
+end
+
+-- fallos: orbes que ya has fallado con esa misma criatura (se va cansando)
+function Formulas.probCaptura(especie, nivelOrbe, fallos)
+	local p = Criaturas[especie].captura * (1 + 0.25 * nivelOrbe) * (1 + 0.35 * fallos)
+	return math.min(p, 0.95)
+end
+
+function Formulas.probDorada(nivelSuerte)
+	return 0.01 * (1 + nivelSuerte)
+end
+
+function Formulas.ingreso(c)
+	local base = Criaturas[c.e].ingreso * (1 + 0.1 * c.n)
+	return if c.d then base * 3 else base
+end
+
+function Formulas.valorVenta(c)
+	return math.floor(Formulas.ingreso(c) * 10)
+end
+
+function Formulas.costeMejora(id, nivel)
+	local m = Config.MEJORAS[id]
+	if nivel >= m.max then
+		return nil
+	end
+	return m.base * m.factor ^ nivel
+end
+
+function Formulas.gananciaAlcance(alcance)
+	return 30 / alcance
+end
+
+function Formulas.xpNecesaria(nivel)
+	return math.floor(12 * nivel ^ 1.5)
+end
+
+-- Suma experiencia a la criatura. Devuelve niveles subidos y la especie anterior si evolucionó.
+function Formulas.darXp(c, xp)
+	local subidos, antes = 0, nil
+	c.xp += math.floor(xp)
+	while c.n < Formulas.NIVEL_MAX and c.xp >= Formulas.xpNecesaria(c.n) do
+		c.xp -= Formulas.xpNecesaria(c.n)
+		c.n += 1
+		subidos += 1
+	end
+	if c.n >= Formulas.NIVEL_MAX then
+		c.xp = 0
+	end
+	local evo = Criaturas[c.e].evoluciona
+	if evo and c.n >= evo.nivel then
+		antes = c.e
+		c.e = evo.a
+	end
+	return subidos, antes
+end
+
+function Formulas.elegirEspecie(zona, azar)
+	local ids, total = {}, 0
+	for id, peso in zona.especies do
+		table.insert(ids, id)
+		total += peso
+	end
+	table.sort(ids)
+	local r = azar() * total
+	for _, id in ids do
+		r -= zona.especies[id]
+		if r < 0 then
+			return id
+		end
+	end
+	return ids[#ids]
+end
+
+-- Las criaturas van y vienen a lo ancho del carril. Servidor y clientes calculan
+-- lo mismo a partir de la hora. Devuelve la X y el sentido (1 o -1).
+function Formulas.posicion(c, ahora)
+	local ancho = Config.ANCHO_CARRIL
+	local s = (c.fase + (ahora - c.t0) * c.vel) % (2 * ancho)
+	if s < ancho then
+		return s - ancho / 2, 1
+	end
+	return 1.5 * ancho - s, -1
+end
+
+function Formulas.corto(n)
+	n = math.floor(n)
+	for _, u in { { 1e12, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
+		if n >= u[1] then
+			return string.format("%.1f%s", math.floor(n / u[1] * 10) / 10, u[2])
+		end
+	end
+	return tostring(n)
+end
+
+return Formulas
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="13">
+        <Properties>
+          <string name="Name">Modelo</string>
+          <string name="Source"><![CDATA[-- Construye el cuerpo 3D de una criatura con piezas sencillas.
+-- Para usar tus propios modelos: mete en ReplicatedStorage una carpeta "Modelos" con
+-- un Model por especie (mismo id, p. ej. "brasito") que tenga PrimaryPart y mire a -Z.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Criaturas = require(script.Parent.Criaturas)
+
+local Modelo = {}
+
+local function pieza(modelo, nombre, forma, tam, cf, color, material)
+	local p = Instance.new("Part")
+	p.Name = nombre
+	p.Shape = forma
+	p.Size = tam
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = modelo
+	return p
+end
+
+local BOLA, BLOQUE = Enum.PartType.Ball, Enum.PartType.Block
+
+local function fabricar(especie, dorada)
+	local e = Criaturas[especie]
+	local color = if dorada then Color3.fromRGB(255, 200, 40) else Color3.fromRGB(e.color[1], e.color[2], e.color[3])
+	local claro = color:Lerp(Color3.new(1, 1, 1), 0.45)
+	local negro, blanco = Color3.new(0.05, 0.05, 0.08), Color3.new(1, 1, 1)
+	local m = Instance.new("Model")
+
+	m.PrimaryPart = pieza(m, "Cuerpo", BOLA, Vector3.new(4, 4, 4), CFrame.new(0, 2.6, 0), color, dorada and Enum.Material.Foil)
+	pieza(m, "Tripa", BOLA, Vector3.new(3, 3, 3), CFrame.new(0, 2.2, -0.75), claro)
+	for _, x in { -0.8, 0.8 } do
+		pieza(m, "Ojo", BOLA, Vector3.new(1, 1, 1), CFrame.new(x, 3.5, -1.5), blanco)
+		pieza(m, "Pupila", BOLA, Vector3.new(0.5, 0.5, 0.5), CFrame.new(x, 3.5, -1.95), negro)
+		pieza(m, "Pata", BOLA, Vector3.new(1.4, 1.4, 1.4), CFrame.new(x * 1.3, 0.7, -0.2), color)
+	end
+
+	-- Un rasgo distinto por tipo
+	local neon = Enum.Material.Neon
+	if e.tipo == "fuego" then
+		for i, y in { 4.9, 5.7, 6.3 } do
+			local t = 1.7 - i * 0.4
+			pieza(m, "Llama", BOLA, Vector3.new(t, t, t), CFrame.new(0, y, 0.3), Color3.fromRGB(255, 90 + i * 45, 30), neon)
+		end
+	elseif e.tipo == "agua" then
+		for _, x in { -2.1, 2.1 } do
+			pieza(m, "Aleta", BLOQUE, Vector3.new(1.6, 1.5, 0.3), CFrame.new(x, 2.8, 0) * CFrame.Angles(0, 0, x * 0.25), claro)
+		end
+		pieza(m, "Cresta", BLOQUE, Vector3.new(0.3, 1.4, 1.8), CFrame.new(0, 4.8, 0.3), claro)
+	elseif e.tipo == "planta" then
+		pieza(m, "Tallo", BLOQUE, Vector3.new(0.3, 1.4, 0.3), CFrame.new(0, 5, 0), Color3.fromRGB(80, 120, 40))
+		for _, x in { -0.8, 0.8 } do
+			pieza(m, "Hoja", BLOQUE, Vector3.new(1.7, 0.2, 0.9), CFrame.new(x, 5.7, 0) * CFrame.Angles(0, 0, x * 0.5), Color3.fromRGB(60, 180, 60))
+		end
+	elseif e.tipo == "electrico" then
+		for _, x in { -1, 1 } do
+			pieza(m, "Antena", BLOQUE, Vector3.new(0.3, 1.8, 0.3), CFrame.new(x, 5, 0) * CFrame.Angles(0, 0, -x * 0.3), negro)
+			pieza(m, "Chispa", BOLA, Vector3.new(0.8, 0.8, 0.8), CFrame.new(x * 1.3, 5.9, 0), Color3.fromRGB(255, 255, 120), neon)
+		end
+	elseif e.tipo == "roca" then
+		for i, x in { -1.3, 0, 1.3 } do
+			pieza(m, "Roca", BLOQUE, Vector3.new(1.3, 1.3, 1.3), CFrame.new(x, 4.3 + (i % 2) * -0.3, 0.7) * CFrame.Angles(i, i * 0.7, 0), color:Lerp(negro, 0.3), Enum.Material.Slate)
+		end
+	elseif e.tipo == "sombra" then
+		for _, x in { -1.2, 1.2 } do
+			pieza(m, "Cuerno", BLOQUE, Vector3.new(0.5, 2.2, 0.5), CFrame.new(x, 5, 0.2) * CFrame.Angles(0, 0, -x * 0.35), negro)
+			pieza(m, "Brillo", BOLA, Vector3.new(0.55, 0.55, 0.55), CFrame.new(x * 0.67, 3.5, -2), Color3.fromRGB(220, 60, 255), neon)
+		end
+	else
+		for i = 1, 8 do
+			local a = i / 8 * 2 * math.pi
+			pieza(m, "Halo", BOLA, Vector3.new(0.6, 0.6, 0.6), CFrame.new(math.cos(a) * 1.7, 5.8, math.sin(a) * 1.7), Color3.fromRGB(255, 240, 150), neon)
+		end
+	end
+	return m
+end
+
+function Modelo.construir(especie, dorada)
+	local propios = ReplicatedStorage:FindFirstChild("Modelos")
+	local propio = propios and propios:FindFirstChild(especie)
+	local m = if propio then propio:Clone() else fabricar(especie, dorada)
+	m.Name = especie
+	m:ScaleTo(m:GetScale() * (Criaturas[especie].escala or 1))
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanTouch = false
+			p.CanQuery = false
+		end
+	end
+	return m
+end
+
+-- Coloca la criatura con los pies en `pies`, mirando hacia `direccion`.
+function Modelo.colocar(m, pies, direccion)
+	local alto = 2.6 * m:GetScale()
+	local p = pies + Vector3.new(0, alto, 0)
+	m:PivotTo(CFrame.lookAt(p, p + direccion))
+end
+
+function Modelo.etiqueta(m, texto, color)
+	local b = Instance.new("BillboardGui")
+	b.Name = "Etiqueta"
+	b.Size = UDim2.fromOffset(170, 40)
+	b.StudsOffsetWorldSpace = Vector3.new(0, 5 * m:GetScale(), 0)
+	b.MaxDistance = 330
+	b.Adornee = m.PrimaryPart
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Text = texto
+	t.TextColor3 = color
+	t.TextStrokeTransparency = 0.3
+	t.Font = Enum.Font.GothamBold
+	t.TextSize = 14
+	t.Parent = b
+	b.Parent = m
+	return t
+end
+
+return Modelo
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="14">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="15">
+      <Properties>
+        <string name="Name">Servidor</string>
+      </Properties>
+      <Item class="ModuleScript" referent="16">
+        <Properties>
+          <string name="Name">Carril</string>
+          <string name="Source"><![CDATA[-- Aparición de criaturas salvajes. El servidor solo guarda datos;
+-- cada cliente dibuja y anima los modelos.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local remoto = ReplicatedStorage.Remotes.Carril
+
+local Carril = {}
+Carril.vivas = {} -- [id] = { id, e, n, z, zona, fase, vel, t0 }
+
+local fallos = {} -- [id] = { [Player] = orbes fallados }
+local sigId = 1
+
+local function crear(numZona)
+	local zona = Config.ZONAS[numZona]
+	local c = {
+		id = sigId,
+		e = Formulas.elegirEspecie(zona, math.random),
+		n = math.random(zona.nivelMin, zona.nivelMax),
+		z = math.random(zona.desde, zona.hasta),
+		zona = numZona,
+		fase = math.random() * 2 * Config.ANCHO_CARRIL,
+		vel = 5 + math.random() * 6,
+		t0 = workspace:GetServerTimeNow(),
+	}
+	sigId += 1
+	Carril.vivas[c.id] = c
+	fallos[c.id] = {}
+	remoto:FireAllClients("aparece", c)
+end
+
+function Carril.quitar(id)
+	Carril.vivas[id] = nil
+	fallos[id] = nil
+	remoto:FireAllClients("quita", id)
+end
+
+function Carril.fallos(id, jugador)
+	return fallos[id][jugador] or 0
+end
+
+function Carril.sumarFallo(id, jugador)
+	fallos[id][jugador] = Carril.fallos(id, jugador) + 1
+end
+
+function Carril.paso()
+	local ahora = workspace:GetServerTimeNow()
+	local cuenta = {}
+	for id, c in Carril.vivas do
+		if ahora - c.t0 > Config.VIDA_CRIATURA then
+			Carril.quitar(id)
+		else
+			cuenta[c.zona] = (cuenta[c.zona] or 0) + 1
+		end
+	end
+	for i in Config.ZONAS do
+		if (cuenta[i] or 0) < Config.MAX_POR_ZONA then
+			crear(i)
+		end
+	end
+end
+
+function Carril.enviarTodo(jugador)
+	local lista = {}
+	for _, c in Carril.vivas do
+		table.insert(lista, c)
+	end
+	remoto:FireClient(jugador, "todo", lista)
+end
+
+return Carril
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="17">
+        <Properties>
+          <string name="Name">Datos</string>
+          <string name="Source"><![CDATA[-- Carga y guarda la partida de cada jugador.
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Criaturas = require(ReplicatedStorage.Shared.Criaturas)
+
+local Datos = {}
+Datos.de = {} -- [Player] = datos
+
+local noGuardar = {} -- jugadores cuya carga falló: no pisamos su partida buena
+local almacen
+pcall(function()
+	-- Falla si el juego aún no está publicado; entonces se juega sin guardar
+	almacen = DataStoreService:GetDataStore("CazaCriaturas_v1")
+end)
+
+local function nuevos()
+	return {
+		dinero = Config.DINERO_INICIAL,
+		alcance = Config.ALCANCE_INICIAL,
+		orbe = 0,
+		suerte = 0,
+		lider = 0, -- líderes vencidos
+		sigUid = 1,
+		criaturas = {}, -- { uid, e = especie, n = nivel, xp, d = dorada }
+		equipo = {}, -- uids
+	}
+end
+
+local function intentar(f)
+	local ok, r
+	for i = 1, 3 do
+		ok, r = pcall(f)
+		if ok then
+			return true, r
+		end
+		if i < 3 then
+			task.wait(i)
+		end
+	end
+	warn("[Datos] " .. tostring(r))
+	return false, nil
+end
+
+-- Devuelve los datos y si la partida se podrá guardar.
+function Datos.cargar(jugador)
+	local d = nuevos()
+	local ok, guardado = false, nil
+	if almacen then
+		ok, guardado = intentar(function()
+			return almacen:GetAsync("j_" .. jugador.UserId)
+		end)
+	end
+	if ok and guardado then
+		for k, v in guardado do
+			d[k] = v
+		end
+		-- Por si quitas una especie del juego más adelante
+		for i = #d.criaturas, 1, -1 do
+			if not Criaturas[d.criaturas[i].e] then
+				table.remove(d.criaturas, i)
+			end
+		end
+		for i = #d.equipo, 1, -1 do
+			if not Datos.buscar(d, d.equipo[i]) then
+				table.remove(d.equipo, i)
+			end
+		end
+	end
+	if not jugador.Parent then
+		return nil, false -- se fue mientras cargaba
+	end
+	noGuardar[jugador] = not ok or nil
+	Datos.de[jugador] = d
+	return d, ok
+end
+
+function Datos.guardar(jugador)
+	local d = Datos.de[jugador]
+	if not d or noGuardar[jugador] or not almacen then
+		return
+	end
+	intentar(function()
+		almacen:UpdateAsync("j_" .. jugador.UserId, function()
+			return d
+		end)
+	end)
+end
+
+function Datos.soltar(jugador)
+	Datos.guardar(jugador)
+	Datos.de[jugador] = nil
+	noGuardar[jugador] = nil
+end
+
+function Datos.buscar(d, uid)
+	for i, c in d.criaturas do
+		if c.uid == uid then
+			return c, i
+		end
+	end
+	return nil
+end
+
+function Datos.anadir(d, especie, nivel, dorada)
+	local c = { uid = d.sigUid, e = especie, n = nivel, xp = 0, d = dorada }
+	d.sigUid += 1
+	table.insert(d.criaturas, c)
+	if #d.equipo < Config.TAM_EQUIPO then
+		table.insert(d.equipo, c.uid)
+	end
+	return c
+end
+
+return Datos
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="18">
+        <Properties>
+          <string name="Name">Main</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[-- Servidor: aquí se decide todo (capturas, dinero, combates). El cliente solo pide.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Criaturas = require(Shared.Criaturas)
+local Formulas = require(Shared.Formulas)
+local Combate = require(Shared.Combate)
+local Datos = require(script.Parent.Datos)
+local Mundo = require(script.Parent.Mundo)
+local Carril = require(script.Parent.Carril)
+local Remotes = ReplicatedStorage.Remotes
+
+local sesiones = {} -- [Player] = { ingreso, ultimo = {}, combate, numLider }
+
+local function mejores(d)
+	local lista = table.clone(d.criaturas)
+	table.sort(lista, function(a, b)
+		local ia, ib = Formulas.ingreso(a), Formulas.ingreso(b)
+		if ia == ib then
+			return a.uid < b.uid
+		end
+		return ia > ib
+	end)
+	local r = {}
+	for i = 1, math.min(#lista, Config.HUECOS_TERRENO) do
+		r[i] = lista[i]
+	end
+	return r
+end
+
+local function verDinero(jugador, d)
+	jugador:SetAttribute("Dinero", d.dinero)
+	jugador.leaderstats.Dinero.Value = math.floor(d.dinero)
+	jugador.leaderstats["Líderes"].Value = d.lider
+end
+
+-- Llamar siempre que cambien los datos del jugador
+local function actualizar(jugador, cambianCriaturas)
+	local d, s = Datos.de[jugador], sesiones[jugador]
+	if not d or not s then
+		return
+	end
+	if cambianCriaturas then
+		local lista = mejores(d)
+		s.ingreso = 0
+		for _, c in lista do
+			s.ingreso += Formulas.ingreso(c)
+		end
+		Mundo.mostrar(jugador, lista)
+	end
+	verDinero(jugador, d)
+	Remotes.Estado:FireClient(jugador, d, s.ingreso)
+end
+
+local function espera(s, clave, segundos)
+	local ahora = os.clock()
+	if ahora - (s.ultimo[clave] or -math.huge) < segundos then
+		return false
+	end
+	s.ultimo[clave] = ahora
+	return true
+end
+
+local function darXpEquipo(jugador, d, xp)
+	for _, uid in d.equipo do
+		local c = Datos.buscar(d, uid)
+		if c then
+			local subidos, antes = Formulas.darXp(c, xp)
+			if antes then
+				Remotes.Aviso:FireClient(jugador, `¡{Criaturas[antes].nombre} evoluciona a {Criaturas[c.e].nombre}!`)
+			elseif subidos > 0 then
+				Remotes.Aviso:FireClient(jugador, `{Criaturas[c.e].nombre} sube al nivel {c.n}`)
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------- Lanzar orbes
+Remotes.Lanzar.OnServerInvoke = function(jugador, id)
+	local d, s = Datos.de[jugador], sesiones[jugador]
+	if not d or not s or type(id) ~= "number" then
+		return nil
+	end
+	local c = Carril.vivas[id]
+	if not c then
+		return { motivo = "Se ha escapado" }
+	elseif #d.criaturas == 0 then
+		return { motivo = "Elige primero tu compañero" }
+	elseif c.z > d.alcance then
+		return { motivo = `Está a {c.z}: tu alcance es {math.floor(d.alcance)}. ¡Entrena con los muñecos!` }
+	elseif #d.criaturas >= Config.MAX_CRIATURAS then
+		return { motivo = "No te caben más. Suelta alguna en Equipo" }
+	elseif not espera(s, "lanzar", Config.ESPERA_LANZAR) then
+		return nil
+	end
+
+	local p = Formulas.probCaptura(c.e, d.orbe, Carril.fallos(id, jugador))
+	if math.random() >= p then
+		Carril.sumarFallo(id, jugador)
+		return { lanzado = true }
+	end
+	Carril.quitar(id)
+	local dorada = math.random() < Formulas.probDorada(d.suerte)
+	Datos.anadir(d, c.e, c.n, dorada)
+	darXpEquipo(jugador, d, 4 + c.n * 2)
+	actualizar(jugador, true)
+	return { lanzado = true, atrapada = true, dorada = dorada }
+end
+
+---------------------------------------------------------------- Equipo y tienda
+local acciones = {}
+
+function acciones.inicial(jugador, d, especie)
+	if #d.criaturas == 0 and table.find(Config.INICIALES, especie) then
+		Datos.anadir(d, especie, 5, false)
+		actualizar(jugador, true)
+	end
+end
+
+function acciones.equipo(jugador, d, uid)
+	local i = table.find(d.equipo, uid)
+	if i then
+		if #d.equipo == 1 then
+			return "Tu equipo no puede quedarse vacío"
+		end
+		table.remove(d.equipo, i)
+	elseif not Datos.buscar(d, uid) then
+		return nil
+	elseif #d.equipo >= Config.TAM_EQUIPO then
+		return `Máximo {Config.TAM_EQUIPO} en el equipo`
+	else
+		table.insert(d.equipo, uid)
+	end
+	actualizar(jugador, false)
+	return nil
+end
+
+function acciones.soltar(jugador, d, uid)
+	local c, i = Datos.buscar(d, uid)
+	if not c then
+		return nil
+	elseif table.find(d.equipo, uid) then
+		return "Sácala antes del equipo"
+	end
+	table.remove(d.criaturas, i)
+	d.dinero += Formulas.valorVenta(c)
+	actualizar(jugador, true)
+	return nil
+end
+
+function acciones.mejora(jugador, d, id)
+	if type(id) ~= "string" or not Config.MEJORAS[id] then
+		return nil
+	end
+	local coste = Formulas.costeMejora(id, d[id])
+	if not coste then
+		return "Ya está al máximo"
+	elseif d.dinero < coste then
+		return "Te falta dinero"
+	end
+	d.dinero -= coste
+	d[id] += 1
+	actualizar(jugador, false)
+	return nil
+end
+
+Remotes.Accion.OnServerInvoke = function(jugador, nombre, arg)
+	local d = Datos.de[jugador]
+	if not d or not sesiones[jugador] or type(nombre) ~= "string" or arg == nil then
+		return nil
+	end
+	local f = acciones[nombre]
+	return f and f(jugador, d, arg)
+end
+
+---------------------------------------------------------------- Combates
+Remotes.Combate.OnServerInvoke = function(jugador, orden, arg)
+	local d, s = Datos.de[jugador], sesiones[jugador]
+	if not d or not s then
+		return nil
+	end
+
+	if orden == "iniciar" then
+		local lider = type(arg) == "number" and Config.LIDERES[arg]
+		if not lider or arg > d.lider + 1 or #d.equipo == 0 then
+			return nil
+		end
+		local mios = {}
+		for _, uid in d.equipo do
+			table.insert(mios, (Datos.buscar(d, uid)))
+		end
+		s.combate = Combate.nuevo(mios, lider.equipo)
+		s.numLider = arg
+		return s.combate, { `¡{lider.nombre} te desafía!` }
+	elseif orden == "rendirse" then
+		s.combate = nil
+		return nil
+	elseif orden ~= "turno" or not s.combate or not espera(s, "turno", Config.ESPERA_TURNO) then
+		return nil
+	end
+
+	local combate = s.combate
+	local eventos = Combate.turno(combate, arg, math.random)
+	if not eventos then
+		return nil
+	end
+	if combate.fin then
+		s.combate = nil
+		local lider = Config.LIDERES[s.numLider]
+		local xp = 0
+		for _, r in lider.equipo do
+			xp += r[2] * 8
+		end
+		if combate.fin == "victoria" then
+			local primera = s.numLider > d.lider
+			local premio = if primera then lider.premio else math.floor(lider.premio * 0.1)
+			d.dinero += premio
+			d.lider = math.max(d.lider, s.numLider)
+			table.insert(eventos, `¡Has ganado! +${Formulas.corto(premio)}`)
+			darXpEquipo(jugador, d, xp)
+		else
+			table.insert(eventos, "Has perdido, pero tu equipo aprende algo.")
+			darXpEquipo(jugador, d, xp * 0.25)
+		end
+		actualizar(jugador, true)
+	end
+	return combate, eventos
+end
+
+---------------------------------------------------------------- Jugadores
+local function entrar(jugador)
+	if sesiones[jugador] then
+		return
+	end
+	local s = { ingreso = 0, ultimo = {} }
+	sesiones[jugador] = s
+
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	for _, nombre in { "Dinero", "Líderes" } do
+		local v = Instance.new("NumberValue")
+		v.Name = nombre
+		v.Parent = stats
+	end
+	stats.Parent = jugador
+
+	local d, guarda = Datos.cargar(jugador)
+	if not d then
+		sesiones[jugador] = nil
+		return
+	end
+	Mundo.asignar(jugador)
+	Carril.enviarTodo(jugador)
+	actualizar(jugador, true)
+	if not guarda then
+		Remotes.Aviso:FireClient(jugador, "Aviso: esta partida no se guardará")
+	end
+end
+
+local function salir(jugador)
+	Mundo.liberar(jugador)
+	sesiones[jugador] = nil
+	Datos.soltar(jugador)
+end
+
+Mundo.construir()
+
+for _, click in Mundo.munecos do
+	click.MouseClick:Connect(function(jugador)
+		local d, s = Datos.de[jugador], sesiones[jugador]
+		if d and s and d.alcance < Config.ALCANCE_MAX and espera(s, "entrenar", Config.ESPERA_ENTRENAR) then
+			d.alcance = math.min(Config.ALCANCE_MAX, d.alcance + Formulas.gananciaAlcance(d.alcance))
+			actualizar(jugador, false)
+		end
+	end)
+end
+
+Players.PlayerAdded:Connect(entrar)
+Players.PlayerRemoving:Connect(salir)
+for _, jugador in Players:GetPlayers() do
+	task.spawn(entrar, jugador)
+end
+
+game:BindToClose(function()
+	local pendientes = 0
+	for jugador in Datos.de do
+		pendientes += 1
+		task.spawn(function()
+			Datos.guardar(jugador)
+			pendientes -= 1
+		end)
+	end
+	while pendientes > 0 do
+		task.wait()
+	end
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(120)
+		for _, jugador in Players:GetPlayers() do
+			task.spawn(Datos.guardar, jugador)
+		end
+	end
+end)
+
+while true do
+	Carril.paso()
+	for jugador, s in sesiones do
+		local d = Datos.de[jugador]
+		if d then
+			d.dinero += s.ingreso
+			verDinero(jugador, d)
+		end
+	end
+	task.wait(1)
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="19">
+        <Properties>
+          <string name="Name">Mundo</string>
+          <string name="Source"><![CDATA[-- Construye el mapa: carril con zonas, muñecos de entrenamiento y terrenos.
+-- La línea de lanzamiento está en Z = 0; el carril va hacia -Z y los terrenos hacia +Z.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Criaturas = require(Shared.Criaturas)
+local Formulas = require(Shared.Formulas)
+local Modelo = require(Shared.Modelo)
+
+local Mundo = {}
+Mundo.munecos = {}
+Mundo.terrenos = {}
+
+local mapa = Instance.new("Folder")
+mapa.Name = "Mapa"
+
+local function bloque(nombre, tam, pos, color, material)
+	local p = Instance.new("Part")
+	p.Name = nombre
+	p.Anchored = true
+	p.Size = tam
+	p.Position = pos
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.Parent = mapa
+	return p
+end
+
+local function cartel(parte, texto, alto)
+	local b = Instance.new("BillboardGui")
+	b.Size = UDim2.fromOffset(240, 50)
+	b.StudsOffsetWorldSpace = Vector3.new(0, alto, 0)
+	b.MaxDistance = 350
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.TextColor3 = Color3.new(1, 1, 1)
+	t.TextStrokeTransparency = 0.2
+	t.Font = Enum.Font.GothamBold
+	t.TextSize = 18
+	t.Text = texto
+	t.Parent = b
+	b.Parent = parte
+	return t
+end
+
+function Mundo.construir()
+	local rgb = Color3.fromRGB
+	bloque("Plaza", Vector3.new(220, 2, 130), Vector3.new(0, -1, 65), rgb(120, 200, 110), Enum.Material.Grass)
+	bloque("Linea", Vector3.new(100, 0.4, 2), Vector3.new(0, 0.1, 1), rgb(255, 255, 255), Enum.Material.Neon)
+
+	local anterior = 0
+	for i, z in Config.ZONAS do
+		local sig = Config.ZONAS[i + 1]
+		local fin = if sig then (z.hasta + sig.desde) / 2 else z.hasta + 8
+		local suelo = bloque(
+			z.nombre,
+			Vector3.new(Config.ANCHO_CARRIL + 20, 2, fin - anterior),
+			Vector3.new(0, -1, -(anterior + fin) / 2),
+			rgb(z.color[1], z.color[2], z.color[3]),
+			Enum.Material.Ground
+		)
+		suelo.CanQuery = false
+		local poste = bloque("Poste", Vector3.new(1, 12, 1), Vector3.new(-(Config.ANCHO_CARRIL / 2 + 8), 6, -z.desde), rgb(90, 60, 40), Enum.Material.Wood)
+		cartel(poste, `{z.nombre}\nAlcance {z.desde}+`, 8)
+		anterior = fin
+	end
+
+	-- Muros invisibles: nadie entra al carril ni se cae
+	for _, m in {
+		{ Vector3.new(220, 60, 1), Vector3.new(0, 30, -0.5) },
+		{ Vector3.new(220, 60, 1), Vector3.new(0, 30, 130) },
+		{ Vector3.new(1, 60, 130), Vector3.new(-110, 30, 65) },
+		{ Vector3.new(1, 60, 130), Vector3.new(110, 30, 65) },
+	} do
+		local muro = bloque("Muro", m[1], m[2], rgb(255, 255, 255))
+		muro.Transparency = 1
+		muro.CanQuery = false
+	end
+
+	for _, x in { -80, -70, -60, 60, 70, 80 } do
+		local cuerpo = bloque("Muneco", Vector3.new(3, 6, 2), Vector3.new(x, 3, 14), rgb(200, 150, 90), Enum.Material.Wood)
+		cartel(cuerpo, "¡Tócame para\nentrenar alcance!", 5)
+		local click = Instance.new("ClickDetector")
+		click.MaxActivationDistance = 25
+		click.Parent = cuerpo
+		table.insert(Mundo.munecos, click)
+	end
+
+	for i = 1, 8 do
+		local col, fila = (i - 1) % 4, (i - 1) // 4
+		local centro = Vector3.new(-78 + col * 52, 0, 62 + fila * 42)
+		local base = bloque("Terreno" .. i, Vector3.new(44, 0.6, 32), centro + Vector3.new(0, 0.1, 0), rgb(205, 180, 140), Enum.Material.WoodPlanks)
+		Mundo.terrenos[i] = { centro = centro, texto = cartel(base, "Terreno libre", 11), dueno = nil, modelos = {} }
+	end
+
+	local inicio = Instance.new("SpawnLocation")
+	inicio.Size = Vector3.new(14, 0.4, 8)
+	inicio.Position = Vector3.new(0, 0.2, 24)
+	inicio.Anchored = true
+	inicio.Neutral = true
+	inicio.Color = rgb(90, 140, 240)
+	inicio.Parent = mapa
+	mapa.Parent = workspace
+end
+
+function Mundo.asignar(jugador)
+	for _, t in Mundo.terrenos do
+		if not t.dueno then
+			t.dueno = jugador
+			t.texto.Text = "Terreno de " .. jugador.DisplayName
+			return
+		end
+	end
+end
+
+local function limpiar(t)
+	for _, m in t.modelos do
+		m:Destroy()
+	end
+	t.modelos = {}
+end
+
+function Mundo.liberar(jugador)
+	for _, t in Mundo.terrenos do
+		if t.dueno == jugador then
+			limpiar(t)
+			t.dueno = nil
+			t.texto.Text = "Terreno libre"
+		end
+	end
+end
+
+function Mundo.mostrar(jugador, criaturas)
+	for _, t in Mundo.terrenos do
+		if t.dueno == jugador then
+			limpiar(t)
+			for i, c in criaturas do
+				local m = Modelo.construir(c.e, c.d)
+				local x, z = -15 + ((i - 1) % 4) * 10, if i <= 4 then -7 else 7
+				Modelo.colocar(m, t.centro + Vector3.new(x, 0.4, z), Vector3.new(0, 0, -1))
+				local nombre = `{Criaturas[c.e].nombre} Nv.{c.n}\n+{Formulas.corto(Formulas.ingreso(c))}/s`
+				Modelo.etiqueta(m, nombre, Color3.new(1, 1, 1))
+				m.Parent = workspace
+				table.insert(t.modelos, m)
+			end
+		end
+	end
+end
+
+return Mundo
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="20">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="21">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="22">
+        <Properties>
+          <string name="Name">Cliente</string>
+        </Properties>
+        <Item class="ModuleScript" referent="23">
+          <Properties>
+            <string name="Name">Interfaz</string>
+            <string name="Source"><![CDATA[-- Piezas básicas para dibujar la interfaz.
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
+
+local Interfaz = {}
+local OSCURO = Color3.fromRGB(28, 32, 48)
+
+function Interfaz.nuevo(clase, props, padre)
+	local o = Instance.new(clase)
+	for k, v in props do
+		o[k] = v
+	end
+	o.Parent = padre
+	return o
+end
+local nuevo = Interfaz.nuevo
+
+function Interfaz.redondo(o, r)
+	nuevo("UICorner", { CornerRadius = UDim.new(0, r or 10) }, o)
+	return o
+end
+
+function Interfaz.texto(padre, props)
+	local t = nuevo("TextLabel", {
+		BackgroundTransparency = 1,
+		TextColor3 = Color3.new(1, 1, 1),
+		Font = Enum.Font.GothamMedium,
+		TextSize = 16,
+		TextWrapped = true,
+	}, padre)
+	for k, v in props do
+		t[k] = v
+	end
+	return t
+end
+
+function Interfaz.boton(padre, texto, color, props, alPulsar)
+	local b = nuevo("TextButton", {
+		Text = texto,
+		BackgroundColor3 = color,
+		TextColor3 = Color3.new(1, 1, 1),
+		Font = Enum.Font.GothamBold,
+		TextSize = 16,
+		TextWrapped = true,
+	}, padre)
+	for k, v in props do
+		b[k] = v
+	end
+	Interfaz.redondo(b, 8)
+	b.Activated:Connect(alPulsar)
+	return b
+end
+
+Interfaz.pantalla = nuevo("ScreenGui", { Name = "CazaCriaturas", ResetOnSpawn = false }, Players.LocalPlayer:WaitForChild("PlayerGui"))
+
+-- Ventana centrada que cabe también en el móvil. Devuelve marco y contenido con scroll.
+function Interfaz.ventana(titulo, alCerrar)
+	local f = Interfaz.redondo(nuevo("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.92, 0.8),
+		BackgroundColor3 = OSCURO,
+		Visible = false,
+		ZIndex = 5,
+	}, Interfaz.pantalla))
+	nuevo("UISizeConstraint", { MaxSize = Vector2.new(560, 460) }, f)
+	Interfaz.texto(f, { Text = titulo, TextSize = 22, Font = Enum.Font.GothamBold, Size = UDim2.new(1, 0, 0, 44), ZIndex = 5 })
+	if alCerrar then
+		Interfaz.boton(f, "X", Color3.fromRGB(210, 70, 70), {
+			Size = UDim2.fromOffset(36, 36), Position = UDim2.new(1, -42, 0, 6), ZIndex = 6,
+		}, alCerrar)
+	end
+	local lista = nuevo("ScrollingFrame", {
+		Position = UDim2.fromOffset(10, 48),
+		Size = UDim2.new(1, -20, 1, -58),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollBarThickness = 6,
+		ZIndex = 5,
+	}, f)
+	nuevo("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, lista)
+	return f, lista
+end
+
+function Interfaz.fila(lista, orden)
+	return Interfaz.redondo(nuevo("Frame", {
+		Size = UDim2.new(1, -10, 0, 54),
+		BackgroundColor3 = Color3.fromRGB(45, 52, 76),
+		LayoutOrder = orden,
+		ZIndex = 5,
+	}, lista), 8)
+end
+
+function Interfaz.vaciar(lista)
+	for _, h in lista:GetChildren() do
+		if h:IsA("GuiObject") then
+			h:Destroy()
+		end
+	end
+end
+
+local avisos = nuevo("Frame", {
+	BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 62), Size = UDim2.new(0.8, 0, 0, 160),
+}, Interfaz.pantalla)
+nuevo("UIListLayout", { Padding = UDim.new(0, 4), HorizontalAlignment = Enum.HorizontalAlignment.Center }, avisos)
+
+function Interfaz.aviso(texto)
+	local t = Interfaz.texto(avisos, {
+		Text = texto, Font = Enum.Font.GothamBold, TextSize = 18,
+		AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 24), TextStrokeTransparency = 0.3, ZIndex = 9,
+	})
+	task.delay(2.5, function()
+		TweenService:Create(t, TweenInfo.new(0.5), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		task.wait(0.5)
+		t:Destroy()
+	end)
+end
+
+return Interfaz
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="24">
+          <Properties>
+            <string name="Name">Main</string>
+            <string name="Source"><![CDATA[-- Cliente: barra superior, ventanas de equipo, tienda y combate.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local Config = require(Shared:WaitForChild("Config"))
+local Criaturas = require(Shared:WaitForChild("Criaturas"))
+local Formulas = require(Shared:WaitForChild("Formulas"))
+local UI = require(script.Parent:WaitForChild("Interfaz"))
+local Salvajes = require(script.Parent:WaitForChild("Salvajes"))
+
+local jugador = Players.LocalPlayer
+local rgb = Color3.fromRGB
+local VERDE, AZUL, ROJO, NARANJA, GRIS = rgb(60, 170, 90), rgb(65, 120, 220), rgb(200, 70, 70), rgb(225, 140, 40), rgb(95, 100, 115)
+local IZQ = Enum.TextXAlignment.Left
+local TIPO = { fuego = "Fuego", agua = "Agua", planta = "Planta", electrico = "Eléctrico", roca = "Roca", sombra = "Sombra", luz = "Luz" }
+
+local estado, ingreso = nil, 0
+local ventanas, pintar = {}, {}
+local abierta = nil
+
+local function abrir(nombre)
+	abierta = nombre
+	for n, v in ventanas do
+		v.Visible = n == nombre
+	end
+	Salvajes.bloqueado = nombre ~= nil
+	if nombre and pintar[nombre] then
+		pintar[nombre]()
+	end
+end
+local function cerrar()
+	abrir(nil)
+end
+
+local function accion(nombre, arg)
+	local error = Remotes.Accion:InvokeServer(nombre, arg)
+	if error then
+		UI.aviso(error)
+	end
+end
+
+---------------------------------------------------------------- Barra superior y botones
+local barra = UI.redondo(UI.nuevo("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.new(0.6, 0, 0, 46),
+	BackgroundColor3 = rgb(28, 32, 48), BackgroundTransparency = 0.2,
+}, UI.pantalla))
+UI.nuevo("UISizeConstraint", { MaxSize = Vector2.new(460, 46) }, barra)
+local textoDinero = UI.texto(barra, { Size = UDim2.fromScale(0.5, 1), Font = Enum.Font.GothamBold, TextColor3 = rgb(140, 240, 140) })
+local textoAlcance = UI.texto(barra, { Size = UDim2.fromScale(0.5, 1), Position = UDim2.fromScale(0.5, 0) })
+
+local function pintarBarra()
+	textoDinero.Text = `${Formulas.corto(jugador:GetAttribute("Dinero") or 0)}  (+{Formulas.corto(ingreso)}/s)`
+	textoAlcance.Text = `Alcance: {estado and math.floor(estado.alcance) or 0}`
+end
+jugador:GetAttributeChangedSignal("Dinero"):Connect(pintarBarra)
+
+for i, b in { { "Equipo", "equipo", VERDE }, { "Tienda", "tienda", AZUL }, { "Combates", "lideres", ROJO } } do
+	UI.boton(UI.pantalla, b[1], b[3], {
+		Position = UDim2.new(0, 8, 0.5, -84 + (i - 1) * 56), Size = UDim2.fromOffset(100, 48),
+	}, function()
+		if estado and #estado.criaturas > 0 and abierta ~= "combate" then
+			abrir(if abierta == b[2] then nil else b[2])
+		end
+	end)
+end
+
+---------------------------------------------------------------- Elegir compañero inicial
+do
+	local v, lista = UI.ventana("Elige tu compañero", nil)
+	ventanas.inicial = v
+	for i, id in Config.INICIALES do
+		local e = Criaturas[id]
+		local c = rgb(e.color[1], e.color[2], e.color[3])
+		UI.boton(lista, `{e.nombre}\nTipo {TIPO[e.tipo]}`, c:Lerp(Color3.new(0, 0, 0), 0.3), {
+			Size = UDim2.new(1, -10, 0, 80), LayoutOrder = i, ZIndex = 6, TextSize = 20,
+		}, function()
+			accion("inicial", id)
+		end)
+	end
+end
+
+---------------------------------------------------------------- Equipo
+do
+	local v, lista = UI.ventana("Tus criaturas", cerrar)
+	ventanas.equipo = v
+	function pintar.equipo()
+		UI.vaciar(lista)
+		local orden = table.clone(estado.criaturas)
+		table.sort(orden, function(a, b)
+			local ea, eb = table.find(estado.equipo, a.uid) ~= nil, table.find(estado.equipo, b.uid) ~= nil
+			if ea ~= eb then
+				return ea
+			end
+			local ia, ib = Formulas.ingreso(a), Formulas.ingreso(b)
+			if ia ~= ib then
+				return ia > ib
+			end
+			return a.uid < b.uid
+		end)
+		for i, c in orden do
+			local e = Criaturas[c.e]
+			local enEquipo = table.find(estado.equipo, c.uid) ~= nil
+			local f = UI.fila(lista, i)
+			UI.texto(f, {
+				Text = `{e.nombre}{if c.d then " (dorada)" else ""} Nv.{c.n} · {TIPO[e.tipo]}\n+{Formulas.corto(Formulas.ingreso(c))}/s · Exp {c.xp}/{Formulas.xpNecesaria(c.n)}`,
+				Size = UDim2.new(1, -190, 1, 0), Position = UDim2.fromOffset(10, 0), TextXAlignment = IZQ, TextSize = 14, ZIndex = 5,
+				TextColor3 = if c.d then rgb(255, 215, 80) else Color3.new(1, 1, 1),
+			})
+			UI.boton(f, if enEquipo then "En equipo" else "Al equipo", if enEquipo then VERDE else GRIS, {
+				Size = UDim2.fromOffset(84, 40), Position = UDim2.new(1, -178, 0, 7), TextSize = 13, ZIndex = 6,
+			}, function()
+				accion("equipo", c.uid)
+			end)
+			local seguro = false
+			local soltar
+			soltar = UI.boton(f, `Soltar\n+${Formulas.corto(Formulas.valorVenta(c))}`, ROJO, {
+				Size = UDim2.fromOffset(84, 40), Position = UDim2.new(1, -90, 0, 7), TextSize = 13, ZIndex = 6,
+			}, function()
+				if seguro then
+					accion("soltar", c.uid)
+				else
+					seguro = true
+					soltar.Text = "¿Seguro?"
+				end
+			end)
+		end
+	end
+end
+
+---------------------------------------------------------------- Tienda
+do
+	local v, lista = UI.ventana("Tienda", cerrar)
+	ventanas.tienda = v
+	function pintar.tienda()
+		UI.vaciar(lista)
+		for i, id in { "orbe", "suerte" } do
+			local m, nivel = Config.MEJORAS[id], estado[id]
+			local coste = Formulas.costeMejora(id, nivel)
+			local f = UI.fila(lista, i)
+			UI.texto(f, {
+				Text = `{m.nombre}  {nivel}/{m.max}\n{m.texto}`, TextXAlignment = IZQ, ZIndex = 5, TextSize = 14,
+				Size = UDim2.new(1, -140, 1, 0), Position = UDim2.fromOffset(10, 0),
+			})
+			UI.boton(f, if coste then "$" .. Formulas.corto(coste) else "Máximo", if coste then VERDE else GRIS, {
+				Size = UDim2.fromOffset(110, 40), Position = UDim2.new(1, -118, 0, 7), ZIndex = 6,
+			}, function()
+				accion("mejora", id)
+			end)
+		end
+	end
+end
+
+---------------------------------------------------------------- Combate
+do
+	local v, lista = UI.ventana("Combate", nil)
+	ventanas.combate = v
+	local ocupado = false
+	local dibujar
+
+	local function pedir(orden, arg)
+		if ocupado then
+			return
+		end
+		ocupado = true
+		local ok, combate, eventos = pcall(function()
+			return Remotes.Combate:InvokeServer(orden, arg)
+		end)
+		ocupado = false
+		if ok and combate then
+			abrir("combate")
+			dibujar(combate, eventos)
+		end
+	end
+
+	local function barraVida(orden, titulo, l, color)
+		local f = UI.fila(lista, orden)
+		UI.texto(f, {
+			Text = `{titulo}: {l.nombre} Nv.{l.nivel} · {TIPO[l.tipo]}   {l.vida}/{l.max}`,
+			Size = UDim2.new(1, -20, 0, 28), Position = UDim2.fromOffset(10, 0), TextXAlignment = IZQ, TextSize = 14, ZIndex = 5,
+		})
+		local fondo = UI.redondo(UI.nuevo("Frame", {
+			Size = UDim2.new(1, -20, 0, 14), Position = UDim2.fromOffset(10, 32), BackgroundColor3 = rgb(20, 22, 32), ZIndex = 5,
+		}, f), 6)
+		UI.redondo(UI.nuevo("Frame", { Size = UDim2.fromScale(l.vida / l.max, 1), BackgroundColor3 = color, ZIndex = 6 }, fondo), 6)
+	end
+
+	function dibujar(c, eventos)
+		UI.vaciar(lista)
+		local yo = c.yo.equipo[c.yo.activo]
+		barraVida(1, "Rival", c.rival.equipo[c.rival.activo], ROJO)
+		barraVida(2, "Tú", yo, VERDE)
+		UI.texto(lista, {
+			Text = table.concat(eventos, "\n"), LayoutOrder = 3, Size = UDim2.new(1, -10, 0, 90),
+			AutomaticSize = Enum.AutomaticSize.Y, TextSize = 15, ZIndex = 5,
+		})
+		if c.fin then
+			UI.boton(lista, "Continuar", AZUL, { Size = UDim2.new(1, -10, 0, 48), LayoutOrder = 4, ZIndex = 6 }, function()
+				abrir("lideres")
+			end)
+			return
+		end
+		local function boton(orden, texto, color, pulsar)
+			UI.boton(lista, texto, color, { Size = UDim2.new(1, -10, 0, 40), LayoutOrder = orden, ZIndex = 6 }, pulsar)
+		end
+		boton(4, "Golpe (nunca falla)", AZUL, function()
+			pedir("turno", "golpe")
+		end)
+		boton(5, `Ataque de {TIPO[yo.tipo]} (más fuerte, 80%)`, NARANJA, function()
+			pedir("turno", "especial")
+		end)
+		for i, l in c.yo.equipo do
+			if i ~= c.yo.activo and l.vida > 0 then
+				boton(5 + i, `Cambiar a {l.nombre} ({TIPO[l.tipo]}, {l.vida}/{l.max})`, VERDE, function()
+					pedir("turno", i)
+				end)
+			end
+		end
+		boton(20, "Rendirse", GRIS, function()
+			if not ocupado then
+				Remotes.Combate:InvokeServer("rendirse")
+				abrir("lideres")
+			end
+		end)
+	end
+
+	local vl, listaLideres = UI.ventana("Líderes", cerrar)
+	ventanas.lideres = vl
+	function pintar.lideres()
+		UI.vaciar(listaLideres)
+		for i, l in Config.LIDERES do
+			local vencido, libre = i <= estado.lider, i <= estado.lider + 1
+			local f = UI.fila(listaLideres, i)
+			local equipo = {}
+			for _, r in l.equipo do
+				table.insert(equipo, `{Criaturas[r[1]].nombre} {r[2]}`)
+			end
+			UI.texto(f, {
+				Text = `{l.nombre}{if vencido then " (vencido)" else ""}\n{table.concat(equipo, ", ")}`,
+				Size = UDim2.new(1, -140, 1, 0), Position = UDim2.fromOffset(10, 0), TextXAlignment = IZQ, TextSize = 14, ZIndex = 5,
+			})
+			local premio = if vencido then math.floor(l.premio * 0.1) else l.premio
+			UI.boton(f, if libre then `Luchar\n${Formulas.corto(premio)}` else "Bloqueado", if libre then ROJO else GRIS, {
+				Size = UDim2.fromOffset(110, 40), Position = UDim2.new(1, -118, 0, 7), TextSize = 14, ZIndex = 6,
+			}, function()
+				if libre then
+					pedir("iniciar", i)
+				end
+			end)
+		end
+	end
+end
+
+---------------------------------------------------------------- Datos del servidor
+Remotes.Aviso.OnClientEvent:Connect(UI.aviso)
+Remotes.Estado.OnClientEvent:Connect(function(d, ing)
+	estado, ingreso = d, ing
+	pintarBarra()
+	if #d.criaturas == 0 then
+		abrir("inicial")
+	elseif abierta == "inicial" then
+		cerrar()
+		UI.aviso("Toca una criatura del carril para lanzarle un orbe")
+	elseif abierta and pintar[abierta] then
+		pintar[abierta]()
+	end
+end)
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="25">
+          <Properties>
+            <string name="Name">Salvajes</string>
+            <string name="Source"><![CDATA[-- Dibuja las criaturas del carril y lanza los orbes al tocarlas.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Players = game:GetService("Players")
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Criaturas = require(Shared.Criaturas)
+local Formulas = require(Shared.Formulas)
+local Modelo = require(Shared.Modelo)
+local Interfaz = require(script.Parent.Interfaz)
+local Remotes = ReplicatedStorage.Remotes
+
+local Salvajes = {}
+Salvajes.bloqueado = false -- true mientras hay una ventana abierta
+
+local COLOR_RAREZA = {
+	["Común"] = Color3.fromRGB(235, 235, 235),
+	["Poco común"] = Color3.fromRGB(120, 230, 120),
+	["Rara"] = Color3.fromRGB(100, 170, 255),
+	["Épica"] = Color3.fromRGB(200, 110, 255),
+	["Legendaria"] = Color3.fromRGB(255, 200, 60),
+}
+
+local vistas = {} -- [id] = { datos, modelo }
+local capturando = {} -- el modelo espera a que llegue el orbe
+local carpeta = Instance.new("Folder")
+carpeta.Name = "Salvajes"
+carpeta.Parent = workspace
+
+local function quitar(id)
+	local v = vistas[id]
+	if v then
+		vistas[id] = nil
+		v.modelo:Destroy()
+	end
+end
+
+local function poner(c)
+	quitar(c.id)
+	local e = Criaturas[c.e]
+	local m = Modelo.construir(c.e, false)
+	Modelo.etiqueta(m, `{e.nombre} Nv.{c.n}\n{e.rareza} · {c.z}`, COLOR_RAREZA[e.rareza])
+	m.Parent = carpeta
+	vistas[c.id] = { datos = c, modelo = m }
+end
+
+Remotes.Carril.OnClientEvent:Connect(function(que, dato)
+	if que == "aparece" then
+		poner(dato)
+	elseif que == "todo" then
+		for _, c in dato do
+			poner(c)
+		end
+	elseif not capturando[dato] then
+		quitar(dato)
+	end
+end)
+
+RunService.RenderStepped:Connect(function()
+	local ahora = workspace:GetServerTimeNow()
+	for id, v in vistas do
+		if not capturando[id] then
+			local x, sentido = Formulas.posicion(v.datos, ahora)
+			local salto = math.abs(math.sin(ahora * 5 + id)) * 0.6
+			Modelo.colocar(v.modelo, Vector3.new(x, salto, -v.datos.z), Vector3.new(sentido, 0, 0.6))
+		end
+	end
+end)
+
+local function volarOrbe(destino)
+	local personaje = Players.LocalPlayer.Character
+	local origen = if personaje then personaje:GetPivot().Position + Vector3.new(0, 2, 0) else Vector3.new(0, 5, 5)
+	local orbe = Instance.new("Part")
+	orbe.Shape = Enum.PartType.Ball
+	orbe.Size = Vector3.new(1.6, 1.6, 1.6)
+	orbe.Color = Color3.fromRGB(80, 220, 255)
+	orbe.Material = Enum.Material.Neon
+	orbe.Anchored = true
+	orbe.CanCollide = false
+	orbe.CanQuery = false
+	orbe.Parent = carpeta
+	local dist = (destino - origen).Magnitude
+	local dur = math.clamp(dist / 220, 0.25, 0.9)
+	local t = 0
+	while t < dur do
+		t += RunService.RenderStepped:Wait()
+		local a = math.min(t / dur, 1)
+		orbe.Position = origen:Lerp(destino, a) + Vector3.new(0, math.sin(a * math.pi) * dist * 0.15, 0)
+	end
+	orbe:Destroy()
+end
+
+-- La criatura más cercana al dedo o al ratón (con margen, para que sea fácil en móvil)
+local function elegir(pos)
+	local mejor, menor = nil, 70
+	for id, v in vistas do
+		local p, visible = workspace.CurrentCamera:WorldToViewportPoint(v.modelo:GetPivot().Position)
+		if visible and not capturando[id] then
+			local dist = (Vector2.new(p.X, p.Y) - pos).Magnitude
+			if dist < menor then
+				mejor, menor = id, dist
+			end
+		end
+	end
+	return mejor
+end
+
+local ultimo = -math.huge
+local function lanzar(pos)
+	if Salvajes.bloqueado or os.clock() - ultimo < Config.ESPERA_LANZAR then
+		return
+	end
+	local id = elegir(pos)
+	if not id then
+		return
+	end
+	ultimo = os.clock()
+	local v = vistas[id]
+	capturando[id] = true
+	local ok, r = pcall(function()
+		return Remotes.Lanzar:InvokeServer(id)
+	end)
+	r = ok and r or nil
+	if r and r.lanzado then
+		volarOrbe(v.modelo:GetPivot().Position)
+		if r.atrapada then
+			quitar(id)
+			Interfaz.aviso(`¡Has atrapado a {Criaturas[v.datos.e].nombre}!` .. (if r.dorada then " ¡Es DORADA!" else ""))
+		else
+			Interfaz.aviso("¡Se ha soltado! Está más cansada, prueba otra vez")
+		end
+	elseif r then
+		Interfaz.aviso(r.motivo)
+		if r.motivo == "Se ha escapado" then
+			quitar(id)
+		end
+	end
+	capturando[id] = nil
+	-- Pudo marcharse (o la atrapó otro) mientras volaba el orbe
+	if vistas[id] and workspace:GetServerTimeNow() - v.datos.t0 > Config.VIDA_CRIATURA then
+		quitar(id)
+	end
+end
+
+UserInputService.InputBegan:Connect(function(input, enInterfaz)
+	if not enInterfaz and input.UserInputType == Enum.UserInputType.MouseButton1 then
+		lanzar(UserInputService:GetMouseLocation())
+	end
+end)
+UserInputService.TouchTapInWorld:Connect(function(pos, enInterfaz)
+	if not enInterfaz then
+		lanzar(pos)
+	end
+end)
+
+return Salvajes
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+</roblox>

@@ -1,0 +1,22 @@
+{
+  "name": "CazaCriaturas",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" },
+      "Remotes": {
+        "$className": "Folder",
+        "Estado": { "$className": "RemoteEvent" },
+        "Carril": { "$className": "RemoteEvent" },
+        "Aviso": { "$className": "RemoteEvent" },
+        "Lanzar": { "$className": "RemoteFunction" },
+        "Accion": { "$className": "RemoteFunction" },
+        "Combate": { "$className": "RemoteFunction" }
+      }
+    },
+    "ServerScriptService": { "Servidor": { "$path": "src/server" } },
+    "StarterPlayer": {
+      "StarterPlayerScripts": { "Cliente": { "$path": "src/client" } }
+    }
+  }
+}
