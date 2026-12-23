@@ -163,6 +163,14 @@ RunService.Heartbeat:Connect(Boss.step)
 RunService.Heartbeat:Connect(Carry.step)
 
 task.spawn(function()
+	task.wait(Config.WildRefresh.First)
+	while true do
+		Monsters.refreshWild(layout.spots)
+		task.wait(Config.WildRefresh.Every)
+	end
+end)
+
+task.spawn(function()
 	while true do
 		task.wait(1)
 		Coins.step()

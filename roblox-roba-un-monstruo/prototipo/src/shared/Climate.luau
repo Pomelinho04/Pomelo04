@@ -9,22 +9,23 @@ local Climate = {}
 -- Dark: cuánto se oscurece el cielo, de 0 a 1.
 Climate.Kinds = {
 	Lluvia = { Label = "Lluvia", Icon = "🌧️", Color = "#6FB7FF", Time = 60, Tip = "Tranquilo, solo moja", Dark = 0.45 },
-	Tormenta = { Label = "Tormenta eléctrica", Icon = "⛈️", Color = "#FFE53B", Time = 45, Tip = "¡Sal de los círculos o ve a tu base!", Dark = 0.8 },
-	Meteoritos = { Label = "Lluvia de meteoritos", Icon = "☄️", Color = "#FF6A13", Time = 45, Tip = "¡Sal de los círculos o ve a tu base!", Dark = 0.55 },
-	Huracan = { Label = "Huracán", Icon = "🌪️", Color = "#C9D3E6", Time = 50, Tip = "¡Te arrastra! Aléjate o ve a tu base", Dark = 0.65 },
-	Volcan = { Label = "Erupción volcánica", Icon = "🌋", Color = "#FF4A1C", Time = 50, Tip = "¡Llueve lava en todo el mapa! No pises los charcos", Dark = 0.6 },
+	Tormenta = { Label = "Tormenta eléctrica", Icon = "⛈️", Color = "#FFE53B", Time = 60, Tip = "¡Sal de los círculos o ve a tu base!", Dark = 0.8 },
+	Meteoritos = { Label = "Lluvia de meteoritos", Icon = "☄️", Color = "#FF6A13", Time = 60, Tip = "¡Sal de los círculos o ve a tu base!", Dark = 0.55 },
+	Huracan = { Label = "Huracán", Icon = "🌪️", Color = "#C9D3E6", Time = 60, Tip = "¡Te arrastra y caen rayos! Ve a tu base", Dark = 0.65 },
+	Volcan = { Label = "Erupción volcánica", Icon = "🌋", Color = "#FF4A1C", Time = 60, Tip = "¡Llueve lava en todo el mapa! No pises los charcos", Dark = 0.6 },
 } :: { [string]: Kind }
 Climate.Order = { "Lluvia", "Tormenta", "Meteoritos", "Huracan", "Volcan" }
 
 -- Rayos, meteoritos, bombas de lava y pisotones del jefe (que no es un evento: lo lanza Boss). Every: segundos entre caídas. Warn: aviso en el suelo.
 -- Chance: con qué frecuencia caen cerca (Near) de un jugador. Linger: segundos que quema el charco que dejan.
 Climate.Strikes = {
-	Tormenta = { Every = 1.5, Warn = 1.6, Radius = 6, Near = 12, Chance = 0.7, Linger = 0, Text = "⚡ Te ha caído un rayo" },
-	Meteoritos = { Every = 0.9, Warn = 2.2, Radius = 8, Near = 16, Chance = 0.7, Linger = 0, Text = "☄️ Te ha aplastado un meteorito" },
-	Volcan = { Every = 0.2, Warn = 2.8, Radius = 7, Near = 16, Chance = 0.13, Linger = 7, Text = "🌋 Te ha quemado la lava" },
+	Tormenta = { Every = 0.6, Warn = 1.6, Radius = 6, Near = 14, Chance = 0.45, Linger = 0, Text = "⚡ Te ha caído un rayo" },
+	Meteoritos = { Every = 0.45, Warn = 2.2, Radius = 8, Near = 18, Chance = 0.5, Linger = 0, Text = "☄️ Te ha aplastado un meteorito" },
+	Huracan = { Every = 1.2, Warn = 1.6, Radius = 6, Near = 14, Chance = 0.4, Linger = 0, Text = "⚡ Te ha caído un rayo", Color = "#FFE53B" },
+	Volcan = { Every = 0.14, Warn = 2.8, Radius = 7, Near = 16, Chance = 0.13, Linger = 7, Text = "🌋 Te ha quemado la lava" },
 	Jefe = { Every = 0, Warn = 1.6, Radius = 11, Near = 0, Chance = 0, Linger = 0, Text = "👹 Te ha pisado el jefe", Color = "#C02CFF" },
 } :: { [string]: Strike }
-Climate.Tornado = { Speed = 13, Kill = 8, Pull = 65, PullSpeed = 24, BaseGap = 50, Text = "🌪️ Te ha tragado el huracán" }
+Climate.Tornado = { Speed = 16, Kill = 8, Pull = 65, PullSpeed = 24, BaseGap = 50, Text = "🌪️ Te ha tragado el huracán" }
 
 -- Fuerza de 0 a 1: crece durante `fade` segundos y mengua antes del final.
 function Climate.strength(now: number, startAt: number, endAt: number, fade: number): number

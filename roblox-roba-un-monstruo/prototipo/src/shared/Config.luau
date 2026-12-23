@@ -20,6 +20,9 @@ local Config = {
 	HoldWild = 1,
 	HoldSteal = 2,
 	FleeSpeed = 45, -- velocidad del monstruo al escapar
+	-- Cada Every segundos se cambian todos los salvajes por otros, sin avisar. First cae lejos de eventos y jefes.
+	-- Un dorado o arcoíris con un jugador a menos de Near se queda.
+	WildRefresh = { First = 100, Every = 300, Near = 40 },
 	WildRespawn = 8,
 	BotRefill = 30,
 	StartSlots = 6,

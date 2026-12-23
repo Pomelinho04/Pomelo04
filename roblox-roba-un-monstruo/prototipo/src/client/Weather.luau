@@ -179,7 +179,7 @@ local function stepStrikes(now)
 			for _, object in { strike.ring, strike.fill, strike.rock } do
 				object:Destroy()
 			end
-			if strike.kind == "Tormenta" then
+			if strike.kind == "Tormenta" or strike.kind == "Huracan" then
 				lightning(strike.position)
 			else
 				Weather.boom(strike.position + Vector3.new(0, 2, 0), strike.rule.Radius)

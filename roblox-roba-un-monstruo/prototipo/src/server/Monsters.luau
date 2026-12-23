@@ -3,6 +3,7 @@
 --   spot         -> salvaje
 -- state: "Home" (en su sitio), "Carried" (lo llevan), "Fleeing" (vuelve corriendo)
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -124,7 +125,33 @@ function Monsters.spawnWild(spot)
 	end
 	monster.part:SetAttribute("Zone", spot.zone)
 	monster.spot = spot
+	spot.monster = monster
 	return monster
+end
+
+local function playerNear(position, range)
+	for _, player in Players:GetPlayers() do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and (root.Position - position).Magnitude < range then
+			return true
+		end
+	end
+	return false
+end
+
+-- Cambia los salvajes que están en su sitio por otros nuevos, poco a poco para no dar tirones.
+-- No toca los que alguien lleva o vuelven corriendo.
+function Monsters.refreshWild(spots)
+	for _, spot in spots do
+		local monster = spot.monster
+		if monster and not monster.destroyed and monster.spot == spot and monster.state == "Home" then
+			if monster.variant == "" or not playerNear(monster.home, Config.WildRefresh.Near) then
+				Monsters.destroy(monster)
+				Monsters.spawnWild(spot)
+				task.wait(0.05)
+			end
+		end
+	end
 end
 
 function Monsters.placeHome(monster)

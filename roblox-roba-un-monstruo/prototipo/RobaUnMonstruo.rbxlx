@@ -497,22 +497,23 @@ local Climate = {}
 -- Dark: cuánto se oscurece el cielo, de 0 a 1.
 Climate.Kinds = {
 	Lluvia = { Label = "Lluvia", Icon = "🌧️", Color = "#6FB7FF", Time = 60, Tip = "Tranquilo, solo moja", Dark = 0.45 },
-	Tormenta = { Label = "Tormenta eléctrica", Icon = "⛈️", Color = "#FFE53B", Time = 45, Tip = "¡Sal de los círculos o ve a tu base!", Dark = 0.8 },
-	Meteoritos = { Label = "Lluvia de meteoritos", Icon = "☄️", Color = "#FF6A13", Time = 45, Tip = "¡Sal de los círculos o ve a tu base!", Dark = 0.55 },
-	Huracan = { Label = "Huracán", Icon = "🌪️", Color = "#C9D3E6", Time = 50, Tip = "¡Te arrastra! Aléjate o ve a tu base", Dark = 0.65 },
-	Volcan = { Label = "Erupción volcánica", Icon = "🌋", Color = "#FF4A1C", Time = 50, Tip = "¡Llueve lava en todo el mapa! No pises los charcos", Dark = 0.6 },
+	Tormenta = { Label = "Tormenta eléctrica", Icon = "⛈️", Color = "#FFE53B", Time = 60, Tip = "¡Sal de los círculos o ve a tu base!", Dark = 0.8 },
+	Meteoritos = { Label = "Lluvia de meteoritos", Icon = "☄️", Color = "#FF6A13", Time = 60, Tip = "¡Sal de los círculos o ve a tu base!", Dark = 0.55 },
+	Huracan = { Label = "Huracán", Icon = "🌪️", Color = "#C9D3E6", Time = 60, Tip = "¡Te arrastra y caen rayos! Ve a tu base", Dark = 0.65 },
+	Volcan = { Label = "Erupción volcánica", Icon = "🌋", Color = "#FF4A1C", Time = 60, Tip = "¡Llueve lava en todo el mapa! No pises los charcos", Dark = 0.6 },
 } :: { [string]: Kind }
 Climate.Order = { "Lluvia", "Tormenta", "Meteoritos", "Huracan", "Volcan" }
 
 -- Rayos, meteoritos, bombas de lava y pisotones del jefe (que no es un evento: lo lanza Boss). Every: segundos entre caídas. Warn: aviso en el suelo.
 -- Chance: con qué frecuencia caen cerca (Near) de un jugador. Linger: segundos que quema el charco que dejan.
 Climate.Strikes = {
-	Tormenta = { Every = 1.5, Warn = 1.6, Radius = 6, Near = 12, Chance = 0.7, Linger = 0, Text = "⚡ Te ha caído un rayo" },
-	Meteoritos = { Every = 0.9, Warn = 2.2, Radius = 8, Near = 16, Chance = 0.7, Linger = 0, Text = "☄️ Te ha aplastado un meteorito" },
-	Volcan = { Every = 0.2, Warn = 2.8, Radius = 7, Near = 16, Chance = 0.13, Linger = 7, Text = "🌋 Te ha quemado la lava" },
+	Tormenta = { Every = 0.6, Warn = 1.6, Radius = 6, Near = 14, Chance = 0.45, Linger = 0, Text = "⚡ Te ha caído un rayo" },
+	Meteoritos = { Every = 0.45, Warn = 2.2, Radius = 8, Near = 18, Chance = 0.5, Linger = 0, Text = "☄️ Te ha aplastado un meteorito" },
+	Huracan = { Every = 1.2, Warn = 1.6, Radius = 6, Near = 14, Chance = 0.4, Linger = 0, Text = "⚡ Te ha caído un rayo", Color = "#FFE53B" },
+	Volcan = { Every = 0.14, Warn = 2.8, Radius = 7, Near = 16, Chance = 0.13, Linger = 7, Text = "🌋 Te ha quemado la lava" },
 	Jefe = { Every = 0, Warn = 1.6, Radius = 11, Near = 0, Chance = 0, Linger = 0, Text = "👹 Te ha pisado el jefe", Color = "#C02CFF" },
 } :: { [string]: Strike }
-Climate.Tornado = { Speed = 13, Kill = 8, Pull = 65, PullSpeed = 24, BaseGap = 50, Text = "🌪️ Te ha tragado el huracán" }
+Climate.Tornado = { Speed = 16, Kill = 8, Pull = 65, PullSpeed = 24, BaseGap = 50, Text = "🌪️ Te ha tragado el huracán" }
 
 -- Fuerza de 0 a 1: crece durante `fade` segundos y mengua antes del final.
 function Climate.strength(now: number, startAt: number, endAt: number, fade: number): number
@@ -559,6 +560,9 @@ local Config = {
 	HoldWild = 1,
 	HoldSteal = 2,
 	FleeSpeed = 45, -- velocidad del monstruo al escapar
+	-- Cada Every segundos se cambian todos los salvajes por otros, sin avisar. First cae lejos de eventos y jefes.
+	-- Un dorado o arcoíris con un jugador a menos de Near se queda.
+	WildRefresh = { First = 100, Every = 300, Near = 40 },
 	WildRespawn = 8,
 	BotRefill = 30,
 	StartSlots = 6,
@@ -4335,6 +4339,14 @@ RunService.Heartbeat:Connect(Boss.step)
 RunService.Heartbeat:Connect(Carry.step)
 
 task.spawn(function()
+	task.wait(Config.WildRefresh.First)
+	while true do
+		Monsters.refreshWild(layout.spots)
+		task.wait(Config.WildRefresh.Every)
+	end
+end)
+
+task.spawn(function()
 	while true do
 		task.wait(1)
 		Coins.step()
@@ -4452,6 +4464,7 @@ return Missions
 --   spot         -> salvaje
 -- state: "Home" (en su sitio), "Carried" (lo llevan), "Fleeing" (vuelve corriendo)
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -4573,7 +4586,33 @@ function Monsters.spawnWild(spot)
 	end
 	monster.part:SetAttribute("Zone", spot.zone)
 	monster.spot = spot
+	spot.monster = monster
 	return monster
+end
+
+local function playerNear(position, range)
+	for _, player in Players:GetPlayers() do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and (root.Position - position).Magnitude < range then
+			return true
+		end
+	end
+	return false
+end
+
+-- Cambia los salvajes que están en su sitio por otros nuevos, poco a poco para no dar tirones.
+-- No toca los que alguien lleva o vuelven corriendo.
+function Monsters.refreshWild(spots)
+	for _, spot in spots do
+		local monster = spot.monster
+		if monster and not monster.destroyed and monster.spot == spot and monster.state == "Home" then
+			if monster.variant == "" or not playerNear(monster.home, Config.WildRefresh.Near) then
+				Monsters.destroy(monster)
+				Monsters.spawnWild(spot)
+				task.wait(0.05)
+			end
+		end
+	end
 end
 
 function Monsters.placeHome(monster)
@@ -7999,15 +8038,15 @@ local SoundService = game:GetService("SoundService")
 local Sounds = {}
 
 local IDS = {
-	Rain = { Id = "rbxassetid://9112853422", Volume = 0.5 }, -- Rain Heavy Rainfall Grass Wooden Roof 1
-	Wind = { Id = "rbxasset://sounds/action_falling.ogg", Volume = 0.8, Speed = 0.7 },
-	Rumble = { Id = "rbxassetid://9112795463", Volume = 0.8 }, -- Hollow Rumble 1
-	Warning = { Id = "rbxassetid://9120018695", Volume = 0.6 }, -- Thunder Distant Rumble 2
-	Thunder = { Id = "rbxassetid://12222030", Volume = 1 }, -- HalloweenThunder
-	Explosion = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 0.9 },
-	Launch = { Id = "rbxassetid://9120705982", Volume = 0.7, Speed = 0.8 }, -- Whoosh Explosion 1
-	Roar = { Id = "rbxassetid://9114628818", Volume = 1, Speed = 0.6 }, -- Goliath Vocal Deep Growling Voice 22
-	Fall = { Id = "rbxasset://sounds/action_falling.ogg", Volume = 0.5, Speed = 1.4 },
+	Rain = { Id = "rbxassetid://9112853422", Volume = 0.3 }, -- Rain Heavy Rainfall Grass Wooden Roof 1
+	Wind = { Id = "rbxasset://sounds/action_falling.ogg", Volume = 0.45, Speed = 0.7 },
+	Rumble = { Id = "rbxassetid://9112795463", Volume = 0.4 }, -- Hollow Rumble 1
+	Warning = { Id = "rbxassetid://9120018695", Volume = 0.35 }, -- Thunder Distant Rumble 2
+	Thunder = { Id = "rbxassetid://12222030", Volume = 0.45 }, -- HalloweenThunder
+	Explosion = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 0.4 },
+	Launch = { Id = "rbxassetid://9120705982", Volume = 0.3, Speed = 0.8 }, -- Whoosh Explosion 1
+	Roar = { Id = "rbxassetid://9114628818", Volume = 0.5, Speed = 0.6 }, -- Goliath Vocal Deep Growling Voice 22
+	Fall = { Id = "rbxasset://sounds/action_falling.ogg", Volume = 0.25, Speed = 1.4 },
 }
 local HEAR = 260 -- más lejos no se oye, ni se crea
 
@@ -8714,7 +8753,7 @@ local function stepStrikes(now)
 			for _, object in { strike.ring, strike.fill, strike.rock } do
 				object:Destroy()
 			end
-			if strike.kind == "Tormenta" then
+			if strike.kind == "Tormenta" or strike.kind == "Huracan" then
 				lightning(strike.position)
 			else
 				Weather.boom(strike.position + Vector3.new(0, 2, 0), strike.rule.Radius)

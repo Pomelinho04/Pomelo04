@@ -59,7 +59,9 @@ El **índice** guarda los que has tenido alguna vez, también los robados, y no 
 
 Otras dos pestañas enseñan los arcoíris y todas las auras, con cómo se consigue cada una.
 
-**Arcoíris:** 1 de cada 30.000 salvajes. Cambia de color sin parar y da **25 veces más**. El servidor avisa de cuál ha salido, pero no de dónde. Solo salen monstruos nuevos cuando alguien se lleva los que hay: con seis jugadores capturando sin parar puede tardar decenas de horas. Para verlos más, baja `Config > Variants > Rainbow > Odds`.
+**Arcoíris:** 1 de cada 30.000 salvajes. Cambia de color sin parar y da **25 veces más**. El servidor avisa de cuál ha salido, pero no de dónde. Aun con la renovación, puede tardar decenas de horas en salir uno. Para verlos más, baja `Config > Variants > Rainbow > Odds`.
+
+**Renovación:** cada 5 minutos se cambian todos los salvajes por otros nuevos, sin avisar. Se quedan los que alguien lleva y los dorados o arcoíris con un jugador cerca. Está en `Config > WildRefresh`.
 
 ## Tienda con Robux
 
@@ -105,12 +107,12 @@ Empieza uno cada 5 minutos, con 10 segundos de aviso. Nunca hay dos a la vez ni 
 | Evento | Dura | Peligro |
 |---|---|---|
 | Lluvia | 60 s | Ninguno |
-| Tormenta eléctrica | 45 s | Los rayos matan dentro del círculo marcado en el suelo |
-| Lluvia de meteoritos | 45 s | Matan dentro del círculo, que es más grande |
-| Huracán | 50 s | Te arrastra desde 65 studs. De cerca solo se escapa corriendo; tocarlo mata |
-| Erupción volcánica | 50 s | Los tres volcanes lanzan unas 160 bombas de lava por todo el mapa. Mata el impacto y también el charco, que dura 7 s |
+| Tormenta eléctrica | 60 s | Hasta 80 rayos. Los rayos matan dentro del círculo marcado en el suelo |
+| Lluvia de meteoritos | 60 s | Hasta 110. Matan dentro del círculo, que es más grande |
+| Huracán | 60 s | También caen rayos. Te arrastra desde 65 studs. De cerca solo se escapa corriendo; tocarlo mata |
+| Erupción volcánica | 60 s | Los tres volcanes lanzan hasta 320 bombas de lava por todo el mapa. Mata el impacto y también el charco, que dura 7 s |
 
-Cada evento tiene su sonido. Están en `src/client/Sounds.luau`: para cambiar uno, basta con cambiar su número.
+Cada evento tiene su sonido. Están en `src/client/Sounds.luau`: para cambiar uno, basta con cambiar su número; para subirlo o bajarlo, su `Volume`.
 
 El tiempo entre eventos está en `Config > Weather`; todo lo demás, en `Climate`.
 
